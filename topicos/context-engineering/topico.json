@@ -1,0 +1,162 @@
+{
+  "id": "context-engineering",
+  "titulo": "Context engineering",
+  "subtitulo": "O que o agente de IA vê antes de escrever uma linha: AGENTS.md, skills, memória e specs",
+  "grupo": "Decisões e contexto",
+  "ordem": 3,
+  "prioridade": "alta",
+  "tempo_min": 45,
+  "resumo": "Context engineering é a curadoria de tudo o que entra na janela de contexto de um agente de IA, a cada passo: regras do projeto, ferramentas, arquivos, histórico e specs. Como a precisão do modelo cai quando o contexto incha (context rot), saber o que colocar no AGENTS.md, o que virar skill e o que deixar na spec decide se o agente acerta de primeira.",
+  "aula": "topicos/context-engineering/aula.html",
+  "videos": [
+    {
+      "titulo": "Claude Code best practices | Code w/ Claude",
+      "canal": "Anthropic",
+      "url": "https://www.youtube.com/watch?v=gv0WHhKelSE",
+      "id": "gv0WHhKelSE",
+      "idioma": "en",
+      "duracao": "26 min",
+      "por_que": "Cal Rueb, da Anthropic, mostra como usar CLAUDE.md, gerenciar contexto e planejar antes de codar."
+    },
+    {
+      "titulo": "Context Engineering: a habilidade MAIS importante para programar com IA (RIP Prompt Engineering)",
+      "canal": "Rafael Quintanilha – QuantBrasil",
+      "url": "https://www.youtube.com/watch?v=qcvXSMKpVww",
+      "id": "qcvXSMKpVww",
+      "idioma": "pt",
+      "duracao": "34 min",
+      "por_que": "Boa porta de entrada em português para a virada de prompt para contexto."
+    },
+    {
+      "titulo": "How Anthropic uses Claude Code: Agentic Software Engineering at Scale - Daisy Hollman",
+      "canal": "NDC Conferences",
+      "url": "https://www.youtube.com/watch?v=shZgedW15vg",
+      "id": "shZgedW15vg",
+      "idioma": "en",
+      "duracao": "60 min",
+      "por_que": "Palestra de uma engenheira da Anthropic sobre as peças de context engineering (plugins, skills, subagentes) no uso real."
+    }
+  ],
+  "leituras": [
+    {
+      "titulo": "Effective context engineering for AI agents",
+      "autor": "Applied AI team, Anthropic",
+      "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "tipo": "artigo",
+      "por_que": "Fonte principal: definição, context rot, altitude certa, compactação, notas e subagentes."
+    },
+    {
+      "titulo": "How Claude remembers your project",
+      "autor": "Documentação do Claude Code (Anthropic)",
+      "url": "https://code.claude.com/docs/en/memory",
+      "tipo": "doc",
+      "por_que": "Tudo sobre CLAUDE.md, AGENTS.md, rules e memória automática, com os limites atuais."
+    },
+    {
+      "titulo": "AGENTS.md",
+      "autor": "Agentic AI Foundation (Linux Foundation)",
+      "url": "https://agents.md/",
+      "tipo": "doc",
+      "por_que": "Site oficial do formato aberto, curto e com exemplos."
+    },
+    {
+      "titulo": "Context Engineering for Coding Agents",
+      "autor": "Birgitta Böckeler (martinfowler.com)",
+      "url": "https://martinfowler.com/articles/exploring-gen-ai/context-engineering-coding-agents.html",
+      "tipo": "artigo",
+      "por_que": "Mapa claro de rules, skills, subagentes, MCP e hooks, com quem decide carregar cada um."
+    },
+    {
+      "titulo": "Context Rot: How Increasing Input Tokens Impacts LLM Performance",
+      "autor": "Kelly Hong, Anton Troynikov e Jeff Huber (Chroma)",
+      "url": "https://research.trychroma.com/context-rot",
+      "tipo": "artigo",
+      "por_que": "Os experimentos com 18 modelos que mostram a queda de desempenho com contexto longo."
+    }
+  ],
+  "praticas": [
+    {
+      "titulo": "AGENTS.md enxuto para o todo-app",
+      "descricao": "Escreva, num arquivo à parte, um AGENTS.md de até ~30 linhas para ~/Estudos/SDD-OpenSpec/laboratorio/todo-app (sem alterar o laboratório). Para cada linha, pergunte: o agente descobriria isso lendo os arquivos? Se sim, corte. Compare com o exemplo da aula."
+    },
+    {
+      "titulo": "Auditar um arquivo de regras real",
+      "descricao": "Pegue o AGENTS.md ou CLAUDE.md de um projeto seu (ou gere um com /init numa cópia). Marque cada linha como: manter, mover para skill, mover para rule por caminho, mover para spec ou apagar. Meta: ficar abaixo de 200 linhas e sem instruções vagas."
+    }
+  ],
+  "cards": [
+    {
+      "frente": "O que é context engineering, na definição da Anthropic?",
+      "verso": "O conjunto de estratégias para escolher e manter o melhor conjunto de tokens na janela do modelo durante a inferência, incluindo tudo além do prompt."
+    },
+    {
+      "frente": "Qual a diferença de momento entre prompt engineering e context engineering?",
+      "verso": "Prompt engineering acontece ao escrever o prompt. Context engineering é <b>iterativo</b>: a curadoria acontece a cada passo do agente."
+    },
+    {
+      "frente": "O que é context rot?",
+      "verso": "A queda na precisão do modelo para recuperar informação conforme cresce o número de tokens na janela."
+    },
+    {
+      "frente": "Por que a atenção do modelo se dilui com contexto longo?",
+      "verso": "No transformer cada token se relaciona com todos os outros: <i>n²</i> relações para <i>n</i> tokens. A atenção é um orçamento finito."
+    },
+    {
+      "frente": "Princípio-guia do artigo da Anthropic sobre contexto",
+      "verso": "Encontrar o <b>menor conjunto possível de tokens de alto sinal</b> que maximiza a chance do resultado desejado."
+    },
+    {
+      "frente": "O que é o AGENTS.md?",
+      "verso": "Um formato aberto, em Markdown sem campos obrigatórios: um “README para agentes” na raiz do repositório."
+    },
+    {
+      "frente": "Quem mantém hoje o formato AGENTS.md?",
+      "verso": "A Agentic AI Foundation, sob a Linux Foundation."
+    },
+    {
+      "frente": "Num monorepo com vários AGENTS.md, qual vale?",
+      "verso": "O mais próximo do arquivo editado. Um pedido explícito no chat vence todos."
+    },
+    {
+      "frente": "Por padrão, quando o Claude Code lê o AGENTS.md?",
+      "verso": "Só quando não existe CLAUDE.md no diretório de trabalho ou acima. Para usar os dois: <code>@AGENTS.md</code> dentro do CLAUDE.md, ou link simbólico."
+    },
+    {
+      "frente": "Tamanho-alvo de um CLAUDE.md segundo a documentação",
+      "verso": "Menos de 200 linhas por arquivo. Mais que isso gasta contexto e reduz a adesão."
+    },
+    {
+      "frente": "Importar arquivos com <code>@caminho</code> no CLAUDE.md economiza contexto?",
+      "verso": "Não. Organiza, mas o arquivo importado é carregado junto."
+    },
+    {
+      "frente": "O CLAUDE.md garante que uma regra será cumprida?",
+      "verso": "Não. É contexto, não configuração imposta. Para bloquear algo sempre, use um <b>hook</b>."
+    },
+    {
+      "frente": "Quatro gatilhos para acrescentar algo ao CLAUDE.md",
+      "verso": "Erro repetido do agente; code review pegou algo do projeto; mesma correção digitada de novo; uma pessoa nova precisaria saber."
+    },
+    {
+      "frente": "Para onde vai um procedimento longo usado só às vezes?",
+      "verso": "Para uma <b>skill</b>: só nome e descrição ficam sempre carregados; o SKILL.md é lido quando a tarefa pede."
+    },
+    {
+      "frente": "O que é progressive disclosure em skills?",
+      "verso": "Carregar em níveis: nome e descrição no início, SKILL.md quando relevante, arquivos extras só se necessário."
+    },
+    {
+      "frente": "Três técnicas da Anthropic para tarefas longas",
+      "verso": "Compactação, notas estruturadas (memória fora da janela) e subagentes."
+    },
+    {
+      "frente": "O que um subagente devolve ao agente principal?",
+      "verso": "Só um resumo destilado (muitas vezes 1.000 a 2.000 tokens), mesmo que tenha usado dezenas de milhares."
+    },
+    {
+      "frente": "AGENTS.md x spec do OpenSpec: o que cada um responde?",
+      "verso": "AGENTS.md: <b>como</b> trabalhamos aqui (toda sessão). Spec: <b>o que</b> o sistema faz (carregada na tarefa)."
+    }
+  ],
+  "anki_deck": "Pensar antes de codar::03 Context engineering"
+}

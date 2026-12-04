@@ -1,0 +1,162 @@
+{
+  "id": "para-zettelkasten",
+  "titulo": "PARA e Zettelkasten",
+  "subtitulo": "Organizar materiais por ação e ideias em rede, no seu cofre do Obsidian",
+  "grupo": "Modelagem e organização",
+  "ordem": 12,
+  "prioridade": "complementar",
+  "tempo_min": 40,
+  "resumo": "PARA (Tiago Forte) organiza arquivos por acionabilidade em Projetos, Áreas, Recursos e Arquivo; o Zettelkasten (Niklas Luhmann) transforma leitura em notas atômicas e permanentes ligadas em rede. Juntos, fazem o que você estuda virar conhecimento que dá para achar e reutilizar, inclusive ao escrever specs.",
+  "aula": "topicos/para-zettelkasten/aula.html",
+  "videos": [
+    {
+      "titulo": "Tiago Forte | The PARA Method: Simplify, Organize, and Master Your Digital Life | Talks at Google",
+      "canal": "Talks at Google",
+      "url": "https://www.youtube.com/watch?v=UrmUYWOOyFg",
+      "id": "UrmUYWOOyFg",
+      "idioma": "en",
+      "duracao": "61 min",
+      "por_que": "O criador do PARA explica o método, sua origem e como usá-lo para decidir."
+    },
+    {
+      "titulo": "Interview and Q&A with Sönke Ahrens on How to Take Smart Notes",
+      "canal": "Tiago Forte",
+      "url": "https://www.youtube.com/watch?v=kXnR7qX3BDc",
+      "id": "kXnR7qX3BDc",
+      "idioma": "en",
+      "duracao": "56 min",
+      "por_que": "O autor de How to Take Smart Notes conversa com o criador do PARA sobre como começar."
+    },
+    {
+      "titulo": "Meu Zettelkasten no Obsidian. Parte Final",
+      "canal": "Edison Carlos",
+      "url": "https://www.youtube.com/watch?v=7PF5nm45pM0",
+      "id": "7PF5nm45pM0",
+      "idioma": "pt",
+      "duracao": "8 min",
+      "por_que": "Notas permanentes e atômicas no Obsidian, na prática e em português."
+    }
+  ],
+  "leituras": [
+    {
+      "titulo": "The PARA Method: The Simple System for Organizing Your Digital Life in Seconds",
+      "autor": "Tiago Forte",
+      "url": "https://fortelabs.com/blog/para/",
+      "tipo": "artigo",
+      "por_que": "O texto de referência do método, pelo autor."
+    },
+    {
+      "titulo": "Introduction to the Zettelkasten Method",
+      "autor": "Sascha Fast (zettelkasten.de)",
+      "url": "https://zettelkasten.de/introduction/",
+      "tipo": "guia",
+      "por_que": "A introdução mais completa ao método: atomicidade, links, IDs e notas de estrutura."
+    },
+    {
+      "titulo": "How to Take Smart Notes",
+      "autor": "Sönke Ahrens",
+      "url": "https://www.soenkeahrens.de/en/takesmartnotes",
+      "tipo": "livro",
+      "por_que": "O livro que popularizou as notas efêmeras, de literatura e permanentes."
+    },
+    {
+      "titulo": "Niklas Luhmann-Archiv",
+      "autor": "Universidade de Bielefeld",
+      "url": "https://niklas-luhmann-archiv.de/",
+      "tipo": "doc",
+      "por_que": "A caixa original de Luhmann digitalizada."
+    },
+    {
+      "titulo": "Templates",
+      "autor": "Obsidian Help",
+      "url": "https://obsidian.md/help/plugins/templates",
+      "tipo": "doc",
+      "por_que": "Como configurar a pasta de modelos e usar {{title}} e {{date}}."
+    }
+  ],
+  "praticas": [
+    {
+      "titulo": "Uma aula em 3 notas permanentes",
+      "descricao": "Escolha uma aula já estudada e escreva no Obsidian 3 notas permanentes com o modelo da aula: uma ideia por nota, título em forma de afirmação, 3 a 8 frases com suas palavras sem consultar a aula, um exemplo seu e ao menos um link com o porquê."
+    },
+    {
+      "titulo": "Configurar os modelos no cofre",
+      "descricao": "Em Configurações > Plugins principais > Templates, aponte a pasta de modelos para topicos/para-zettelkasten/modelos e teste o comando 'Templates: Insert template' numa nota nova. Opcional: crie as pastas 0-Entrada e Zettelkasten ao lado das que já existem, sem mover SDD-OpenSpec, topicos ou _compartilhado."
+    },
+    {
+      "titulo": "Nota de decisão sobre o laboratório",
+      "descricao": "Sem alterar ~/Estudos/SDD-OpenSpec/laboratorio/todo-app, leia o design.md de uma change arquivada e reescreva a decisão principal com o modelo 'Nota de decisão', ligando-a a uma nota permanente sua."
+    }
+  ],
+  "cards": [
+    {
+      "frente": "O que significa a sigla PARA?",
+      "verso": "<b>P</b>rojects, <b>A</b>reas, <b>R</b>esources, <b>A</b>rchives."
+    },
+    {
+      "frente": "Quem criou o método PARA?",
+      "verso": "Tiago Forte (Forte Labs), autor de <i>Building a Second Brain</i>."
+    },
+    {
+      "frente": "Critério de organização do PARA",
+      "verso": "<b>Acionabilidade</b>: para que vou usar isto agora? Não “de que assunto é?”."
+    },
+    {
+      "frente": "Projeto x área no PARA",
+      "verso": "Projeto tem <b>objetivo e fim</b>. Área é responsabilidade <b>contínua</b>, sem fim."
+    },
+    {
+      "frente": "O que vai para Archives no PARA?",
+      "verso": "Itens de projetos, áreas ou recursos que <b>deixaram de estar ativos</b>, mas valem guardar."
+    },
+    {
+      "frente": "O que significa Zettelkasten?",
+      "verso": "“Caixa de fichas” em alemão."
+    },
+    {
+      "frente": "Quantas fichas tem a caixa de Luhmann?",
+      "verso": "Cerca de <b>90 mil</b>, segundo o arquivo da Universidade de Bielefeld."
+    },
+    {
+      "frente": "Princípio da atomicidade",
+      "verso": "<b>Uma ideia por nota</b>, para poder ligá-la a muitas outras."
+    },
+    {
+      "frente": "O que todo link no Zettelkasten deveria ter?",
+      "verso": "Uma explicação de <b>por que</b> as notas se conectam."
+    },
+    {
+      "frente": "Nota efêmera (fleeting)",
+      "verso": "Lembrete rápido. Processe em 1 ou 2 dias e descarte."
+    },
+    {
+      "frente": "Nota de literatura",
+      "verso": "O que a <b>fonte</b> diz, curto, com <b>suas palavras</b> e a referência."
+    },
+    {
+      "frente": "Nota permanente",
+      "verso": "Uma ideia <b>sua</b>, em frases completas, que se entende sozinha e está ligada a outras."
+    },
+    {
+      "frente": "Quem popularizou os tipos efêmera/literatura/permanente?",
+      "verso": "Sönke Ahrens, em <i>How to Take Smart Notes</i> (2017)."
+    },
+    {
+      "frente": "O que é um MOC no Obsidian?",
+      "verso": "<i>Map of Content</i>: nota de estrutura que indexa notas de um assunto."
+    },
+    {
+      "frente": "Bom título de nota permanente",
+      "verso": "Uma <b>afirmação</b>: “Bounded contexts seguem as fronteiras da linguagem”, não “DDD”."
+    },
+    {
+      "frente": "Como usar modelos no Obsidian?",
+      "verso": "Defina a pasta em <b>Templates → Template folder location</b> e rode <code>Templates: Insert template</code>."
+    },
+    {
+      "frente": "Que parte do OpenSpec lembra o Archives do PARA?",
+      "verso": "<code>openspec/changes/archive/</code>: a change concluída sai do caminho sem ser apagada."
+    }
+  ],
+  "anki_deck": "Pensar antes de codar::12 PARA e Zettelkasten"
+}

@@ -1,0 +1,160 @@
+{
+  "id": "escrita-tecnica",
+  "titulo": "Escrita técnica clara",
+  "subtitulo": "Conclusão primeiro, uma ideia por frase e termos consistentes, para pessoas e IA",
+  "grupo": "Requisitos e escrita",
+  "ordem": 10,
+  "prioridade": "complementar",
+  "tempo_min": 40,
+  "resumo": "Regras práticas de escrita técnica, baseadas nos cursos gratuitos da Google: pirâmide invertida (BLUF), uma ideia por frase, voz ativa, listas e tabelas e termos consistentes. Em SDD, a spec, o PR e o prompt são textos técnicos: escrita confusa vira código confuso.",
+  "aula": "topicos/escrita-tecnica/aula.html",
+  "videos": [
+    {
+      "titulo": "5 dicas para melhorar a sua escrita técnica como desenvolvedor",
+      "canal": "Heidi Makes",
+      "url": "https://www.youtube.com/watch?v=V5cFgutCy6U",
+      "id": "V5cFgutCy6U",
+      "idioma": "pt",
+      "duracao": "5 min",
+      "por_que": "Introdução curta, em português, com dicas práticas para devs."
+    },
+    {
+      "titulo": "Every Engineer is also a Writer",
+      "canal": "Google Open Online Education",
+      "url": "https://www.youtube.com/watch?v=hKKeqDERssg",
+      "id": "hKKeqDERssg",
+      "idioma": "en",
+      "duracao": "1 min",
+      "por_que": "Apresentação oficial dos cursos gratuitos de escrita técnica da Google."
+    },
+    {
+      "titulo": "Don't Say Simply - Jim Fisher",
+      "canal": "Write the Docs",
+      "url": "https://www.youtube.com/watch?v=gsT2BBWBVmM",
+      "id": "gsT2BBWBVmM",
+      "idioma": "en",
+      "duracao": "30 min",
+      "por_que": "Palestra clássica sobre palavras que soam inofensivas e afastam o leitor."
+    },
+    {
+      "titulo": "The Joy of Docs: Technical Writing for Developers and Engineers by Dana Scheider",
+      "canal": "Ruby Australia",
+      "url": "https://www.youtube.com/watch?v=l8pFr1y14f8",
+      "id": "l8pFr1y14f8",
+      "idioma": "en",
+      "duracao": "31 min",
+      "por_que": "Por que escrita técnica é habilidade de engenharia e como melhorar nela."
+    }
+  ],
+  "leituras": [
+    {
+      "titulo": "Technical Writing",
+      "autor": "Google for Developers",
+      "url": "https://developers.google.com/tech-writing",
+      "tipo": "guia",
+      "por_que": "Página dos quatro cursos gratuitos de escrita técnica para engenheiros."
+    },
+    {
+      "titulo": "Technical Writing One",
+      "autor": "Google for Developers",
+      "url": "https://developers.google.com/tech-writing/one",
+      "tipo": "guia",
+      "por_que": "O curso base: frases curtas, voz ativa, listas, parágrafos e público."
+    },
+    {
+      "titulo": "Google developer documentation style guide",
+      "autor": "Google for Developers",
+      "url": "https://developers.google.com/style",
+      "tipo": "doc",
+      "por_que": "Referência para consultar dúvidas pontuais de estilo."
+    },
+    {
+      "titulo": "Prompting best practices",
+      "autor": "Anthropic",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices",
+      "tipo": "doc",
+      "por_que": "A seção 'Be clear and direct' aplica escrita técnica a prompts."
+    }
+  ],
+  "praticas": [
+    {
+      "titulo": "Reescrever um parágrafo técnico confuso",
+      "descricao": "Reescreva a descrição de PR confusa da aula (refatoração de notificações) com BLUF, uma ideia por frase, voz ativa, lista de mudanças e um único termo para quem recebe notificações. Meta: um revisor entende o que fazer em 15 segundos."
+    },
+    {
+      "titulo": "Revisar um proposal.md do laboratório",
+      "descricao": "Leia um proposal.md arquivado em ~/Estudos/SDD-OpenSpec/laboratorio/todo-app/openspec/changes/archive (sem alterar nada) e passe pelo roteiro de 7 perguntas da aula. Escreva num arquivo seu a versão revisada da seção Why."
+    }
+  ],
+  "cards": [
+    {
+      "frente": "O que é BLUF?",
+      "verso": "<i>Bottom Line Up Front</i>: a conclusão ou o pedido na <b>primeira frase</b>. Detalhes depois."
+    },
+    {
+      "frente": "Qual a ordem da pirâmide invertida?",
+      "verso": "1. Conclusão/pedido<br>2. Contexto essencial<br>3. Detalhes<br>4. Referências"
+    },
+    {
+      "frente": "Por que não escrever em ordem cronológica?",
+      "verso": "É a ordem em que <b>você</b> viveu, não a que o leitor precisa. Cronologia vai para os detalhes."
+    },
+    {
+      "frente": "Quais as 3 perguntas sobre o leitor antes de escrever?",
+      "verso": "Quem vai ler? O que já sabe? O que precisa <b>fazer</b> depois de ler?"
+    },
+    {
+      "frente": "Regra do Technical Writing One para frases?",
+      "verso": "Frases curtas, com <b>uma ideia</b> cada."
+    },
+    {
+      "frente": "O que a primeira frase de um parágrafo deve fazer?",
+      "verso": "Dizer o <b>ponto central</b> do parágrafo. Muitos leitores só leem ela."
+    },
+    {
+      "frente": "Tamanho de parágrafo sugerido pelo curso da Google?",
+      "verso": "De <b>três a cinco frases</b>, um tema por parágrafo."
+    },
+    {
+      "frente": "Por que preferir voz ativa?",
+      "verso": "Mostra <b>quem faz o quê</b>, costuma ser mais curta e não esconde o agente da ação."
+    },
+    {
+      "frente": "Como detectar voz passiva em português?",
+      "verso": "<b>ser/estar + particípio</b> (é enviado, foi decidido) e o <b>se</b> apassivador (valida-se)."
+    },
+    {
+      "frente": "Quando usar lista numerada, marcadores ou tabela?",
+      "verso": "Numerada: passos em ordem. Marcadores: itens sem ordem. Tabela: itens comparados por vários atributos."
+    },
+    {
+      "frente": "O que é \"lista paralela\"?",
+      "verso": "Todos os itens com a mesma forma gramatical (ex.: todos começam com verbo)."
+    },
+    {
+      "frente": "Por que sinônimo é bug em texto técnico?",
+      "verso": "O leitor (e a IA) pode achar que são <b>coisas diferentes</b>. Na spec, vira duas entidades no código."
+    },
+    {
+      "frente": "Como tratar siglas?",
+      "verso": "Defina na primeira vez: \"acordo de nível de serviço (SLA)\". Depois use só a sigla."
+    },
+    {
+      "frente": "Qual o problema de \"simplesmente\" e \"basta\" em docs?",
+      "verso": "Frustram quem não conseguiu. Tema da palestra <i>Don't Say Simply</i> (Jim Fisher, Write the Docs)."
+    },
+    {
+      "frente": "Como o guia da Anthropic sugere pensar no Claude?",
+      "verso": "Como um <b>funcionário brilhante, mas novo</b>, sem contexto sobre suas normas e fluxos."
+    },
+    {
+      "frente": "Teste de clareza de prompt sugerido pela Anthropic?",
+      "verso": "Mostrar o prompt a um <b>colega com pouco contexto</b>. Se ele ficaria confuso, o modelo também."
+    },
+    {
+      "frente": "Quais cursos de escrita técnica a Google oferece?",
+      "verso": "Technical Writing One, Technical Writing Two, Tech Writing for Accessibility, Writing Helpful Error Messages."
+    }
+  ],
+  "anki_deck": "Pensar antes de codar::10 Escrita técnica clara"
+}

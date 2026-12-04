@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Decomposição de problemas e fatiamento vertical</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<style>
+  .videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+  .video { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; font-size: .92rem; }
+  .video img { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
+  .video div { padding: .6rem .8rem; }
+  .video b { display: block; line-height: 1.3; margin-bottom: .2rem; }
+  .video .meta { color: var(--muted); font-size: .85rem; }
+  ul.leituras li { margin-bottom: .5rem; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Trilha Pensar antes de codar · Requisitos e escrita</p>
+  <h1>Decomposição de problemas e fatiamento vertical</h1>
+  <p class="lead">Ao final desta aula você vai quebrar uma feature grande em fatias verticais que entregam valor sozinhas, usar os padrões de fatiamento de Richard Lawrence, começar por um walking skeleton e transformar cada fatia numa change pequena do OpenSpec com um <code>tasks.md</code> enxuto.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#problema">O problema da feature gigante</a></li>
+    <li><a href="#fatias">Fatia horizontal x fatia vertical</a></li>
+    <li><a href="#esqueleto">Walking skeleton: o primeiro fio ponta a ponta</a></li>
+    <li><a href="#padroes">Padrões para fatiar stories</a></li>
+    <li><a href="#avaliar">Como escolher entre fatiamentos</a></li>
+    <li><a href="#mvp">MVP x MMF</a></li>
+    <li><a href="#openspec">Ligação com SDD/OpenSpec</a></li>
+    <li><a href="#exercicio">Exercício prático</a></li>
+    <li><a href="#videos">Vídeos</a></li>
+    <li><a href="#leituras">Leituras</a></li>
+    <li><a href="#quiz">Quiz de fixação</a></li>
+  </ol>
+</nav>
+
+<h2 id="problema">1. O problema da feature gigante</h2>
+<p>Chega o pedido: “cobrança recorrente automática, com cartão, Pix e boleto, retentativa, aviso ao cliente e relatório para o financeiro”. Se você implementar tudo de uma vez, acontece o de sempre:</p>
+<ul>
+  <li>O PR fica com milhares de linhas e ninguém revisa de verdade.</li>
+  <li>O primeiro feedback do usuário chega depois de semanas.</li>
+  <li>Quando algo dá errado, é difícil saber qual parte causou o problema.</li>
+  <li>Com IA, o agente perde o fio: contexto grande demais, decisões demais por sessão.</li>
+</ul>
+<div class="ideia"><b>Ideia central</b>
+Decompor é quebrar um problema grande em partes que você consegue <b>entender, entregar e verificar</b> uma de cada vez. Fatiar <b>verticalmente</b> é escolher partes que atravessam todas as camadas e já mudam o comportamento do sistema para alguém.</div>
+
+<h2 id="fatias">2. Fatia horizontal x fatia vertical</h2>
+<p>Pense na arquitetura como um bolo de camadas: tela, API, regra de negócio, banco. Dá para cortar de dois jeitos.</p>
+<figure>
+  <img src="assets/horizontal-vs-vertical.svg" alt="Dois blocos. Fatia horizontal: sprint 1 todas as tabelas, sprint 2 toda a API, sprint 3 todas as telas, e só no fim o usuário vê valor. Fatia vertical: fatia 1 com tela, API e tabela de um caso simples, que já gera feedback do usuário; depois fatia 2 com mais uma regra e fatia 3 com mais uma variação.">
+  <figcaption>A fatia horizontal só gera valor quando todas as camadas terminam. A vertical gera valor (e feedback) na primeira entrega.</figcaption>
+</figure>
+<table>
+  <tr><th></th><th>Fatia horizontal (por camada)</th><th>Fatia vertical (por comportamento)</th></tr>
+  <tr><td><b>Unidade</b></td><td>“Criar tabelas de cobrança”, “criar endpoints”</td><td>“Cobrar a mensalidade no cartão de um assinante”</td></tr>
+  <tr><td><b>Valor ao terminar</b></td><td>Nenhum visível até a última camada</td><td>Algum, já na primeira fatia</td></tr>
+  <tr><td><b>Teste</b></td><td>Só de unidade, sem fluxo real</td><td>Teste ponta a ponta do comportamento</td></tr>
+  <tr><td><b>Risco de integração</b></td><td>Aparece no fim, quando é caro</td><td>Aparece no começo, quando é barato</td></tr>
+  <tr><td><b>INVEST</b></td><td>Pode ser pequena, mas falha em Independent e Valuable</td><td>Pequena, independente e valiosa</td></tr>
+</table>
+<p>O guia da Humanizing Work define a fatia vertical como “um item de trabalho que entrega uma mudança valiosa no comportamento do sistema”. Ele avisa que fatiar por camada até deixa o item pequeno, mas falha nos critérios <b>independente</b> e <b>valioso</b>.</p>
+
+<div class="analogia"><b>Analogia</b>
+Fatia horizontal é servir um bolo de aniversário uma camada por vez: primeiro todo o pão de ló, depois todo o recheio, depois toda a cobertura. Ninguém come bolo até o fim. Fatia vertical é cortar um pedaço pequeno com todas as camadas. É pequeno, mas já é bolo.</div>
+
+<div class="armadilha"><b>Armadilha comum</b>
+Achar que fatia vertical significa “pouco código em cada camada, sem qualidade”. A primeira fatia é pequena em <b>escopo</b>, não em qualidade: tem teste, tratamento de erro e passa pelo fluxo real de deploy.</div>
+
+<h2 id="esqueleto">3. Walking skeleton: o primeiro fio ponta a ponta</h2>
+<p>Alistair Cockburn definiu o termo assim (citado no wiki C2):</p>
+<div class="fonte"><b>Walking Skeleton</b>
+“Uma implementação minúscula do sistema que executa uma pequena função de ponta a ponta. Ela não precisa usar a arquitetura final, mas deve ligar os principais componentes da arquitetura. A arquitetura e a funcionalidade podem então evoluir em paralelo.” (tradução livre)</div>
+<p>Na prática, o esqueleto andante é a <b>primeira fatia vertical</b> de um sistema ou módulo novo. Ele prova que as peças conversam: tela chama API, API grava no banco, o job roda, o deploy funciona, o log aparece.</p>
+<p>Exemplo para a cobrança recorrente:</p>
+<pre><code><span class="c"># Walking skeleton da cobrança recorrente</span>
+Um job diário encontra 1 assinatura com vencimento hoje,
+cria a cobrança com valor fixo no gateway de cartão (sandbox),
+grava o resultado no banco e mostra "paga" ou "falhou" na tela do financeiro.
+<span class="c"># Fora: Pix, boleto, retentativa, aviso, pro rata, relatório.</span></code></pre>
+<div class="armadilha"><b>Armadilha comum</b>
+Confundir walking skeleton com protótipo descartável. O esqueleto é código de produção, com teste e deploy real. Ele vai ganhar músculos, não ser jogado fora.</div>
+
+<h2 id="padroes">4. Padrões para fatiar stories</h2>
+<p>Richard Lawrence publicou um fluxograma de fatiamento de stories, que a Humanizing Work (dele e de Peter Green) mantém num guia atualizado e num <a href="https://www.humanizingwork.com/wp-content/uploads/2020/10/HW-Story-Splitting-Flowchart.pdf" target="_blank" rel="noopener">pôster em PDF</a>. O fluxo tem três passos: preparar a story de entrada, aplicar os padrões e avaliar o corte.</p>
+<p><b>Passo 1, preparar</b>: a story atende ao INVEST, exceto talvez o “Small”? Se não tem valor nem dá para testar, não adianta fatiar: corte um pedaço sem valor e você continua com pedaços sem valor.</p>
+<p><b>Passo 2, aplicar os padrões</b>. Os nove padrões, com exemplos da cobrança recorrente:</p>
+<table>
+  <tr><th>#</th><th>Padrão</th><th>Quando usar</th><th>Exemplo de fatia</th></tr>
+  <tr><td>1</td><td><b>Workflow Steps</b> (passos do fluxo)</td><td>A story é um fluxo com várias etapas</td><td>Primeiro só cobrar; depois avisar o cliente; depois conciliar</td></tr>
+  <tr><td>2</td><td><b>Operations</b> (operações, ex.: CRUD)</td><td>A story fala em “gerenciar” algo</td><td>Cadastrar forma de pagamento; depois trocar; depois remover</td></tr>
+  <tr><td>3</td><td><b>Business Rule Variations</b> (variações de regra)</td><td>A mesma ação tem regras diferentes</td><td>Mensalidade cheia; depois pro rata na troca de plano; depois desconto de fidelidade</td></tr>
+  <tr><td>4</td><td><b>Variations in Data</b> (variações de dados)</td><td>A mesma ação lida com tipos de dado diferentes</td><td>Cartão; depois Pix; depois boleto</td></tr>
+  <tr><td>5</td><td><b>Data Entry Methods</b> (formas de entrada)</td><td>A interface de entrada é complexa</td><td>Digitar dados do cartão num formulário simples; depois leitura por câmera</td></tr>
+  <tr><td>6</td><td><b>Major Effort</b> (esforço maior no primeiro)</td><td>O primeiro caso é difícil, os seguintes são fáceis</td><td>Integrar o primeiro gateway; depois adicionar os outros</td></tr>
+  <tr><td>7</td><td><b>Simple/Complex</b> (simples/complexo)</td><td>Existe um núcleo simples e várias complicações</td><td>Cobrança que dá certo; depois retentativa quando falha</td></tr>
+  <tr><td>8</td><td><b>Defer Performance</b> (adiar desempenho)</td><td>Fazer funcionar é diferente de fazer rápido</td><td>Job processa em série; depois em lotes paralelos</td></tr>
+  <tr><td>9</td><td><b>Break Out a Spike</b> (separar uma investigação)</td><td>Há incerteza demais para estimar</td><td>Spike de 1 dia para testar a API de recorrência do gateway</td></tr>
+</table>
+<p>Por cima dos nove, o guia propõe um <b>meta-padrão</b>: encontre onde está a complexidade e reduza as variações. Faça primeiro uma variação completa, ponta a ponta, e depois adicione as outras.</p>
+<div class="ideia"><b>SPIDR, de Mike Cohn</b>
+Outra lista conhecida é o SPIDR: <b>S</b>pike, <b>P</b>aths (caminhos do fluxo), <b>I</b>nterfaces, <b>D</b>ata e <b>R</b>ules. Cobre quase os mesmos cortes com um acrônimo fácil de lembrar.</div>
+
+<h2 id="avaliar">5. Como escolher entre fatiamentos</h2>
+<p><b>Passo 3, avaliar</b>. Normalmente mais de um padrão serve. O guia dá duas regras práticas:</p>
+<ol>
+  <li><b>Escolha o corte que permite despriorizar ou jogar fora uma das stories.</b> Se, depois de fatiar, uma parte claramente vale menos, você descobriu escopo que talvez nem precise existir.</li>
+  <li><b>Escolha o corte que gera stories pequenas de tamanho parecido.</b> Uma fatia de 1 dia e outra de 3 semanas não resolveram o problema.</li>
+</ol>
+<p>Exemplo: cortar por forma de pagamento (cartão, Pix, boleto) revela que 80% da base paga por Pix. Ótimo: o Pix vira a primeira fatia e o boleto talvez vá para depois. Cortar por camada nunca revela isso.</p>
+<div class="armadilha"><b>Armadilha comum</b>
+Fatiar por tarefa técnica e chamar de story: “criar migration”, “criar endpoint”, “criar tela”. Isso é fatia horizontal disfarçada. Essas tarefas existem, mas moram <b>dentro</b> de uma fatia vertical, no <code>tasks.md</code>.</div>
+
+<h2 id="mvp">6. MVP x MMF</h2>
+<p>Duas siglas aparecem quando se fala em “a menor entrega que faz sentido”. Elas respondem a perguntas diferentes.</p>
+<table>
+  <tr><th></th><th>MVP</th><th>MMF</th></tr>
+  <tr><td><b>Nome</b></td><td>Minimum Viable Product (produto mínimo viável)</td><td>Minimum Marketable Feature (funcionalidade mínima comercializável)</td></tr>
+  <tr><td><b>Origem</b></td><td>Lean Startup, popularizado por Eric Ries</td><td>Livro <i>Software by Numbers</i>, de Mark Denne e Jane Cleland-Huang (2004)</td></tr>
+  <tr><td><b>Pergunta</b></td><td>Vale a pena construir isso? O cliente quer?</td><td>Qual o menor pedaço que já entrega valor real ao cliente?</td></tr>
+  <tr><td><b>Objetivo</b></td><td><b>Aprender</b> com o mínimo de esforço</td><td><b>Entregar valor</b> (receita, economia, proteção) cedo</td></tr>
+  <tr><td><b>Exemplo</b></td><td>Oferecer débito automático a 50 assinantes, operando parte à mão, para ver se aderem</td><td>Cobrança recorrente no Pix para todos os assinantes</td></tr>
+</table>
+<p>A relação com fatias: um MMF costuma ser composto de algumas fatias verticais. Cada fatia é entregue e testada; o conjunto que já pode ir para todos os clientes é o MMF. O MVP é um experimento: ele pode até ser feito sem software completo.</p>
+<div class="analogia"><b>Analogia</b>
+O MVP é a barraca de teste na feira para ver se as pessoas compram seu pão. O MMF é o primeiro pão que você coloca de verdade na padaria. A fatia vertical é cada fornada pequena que você assa e prova no caminho.</div>
+
+<h2 id="openspec">7. Ligação com SDD/OpenSpec</h2>
+<p>No OpenSpec, a unidade de trabalho é a <b>change</b>. Fatiar bem é decidir quantas changes uma feature vira e o que vai em cada uma.</p>
+<figure>
+  <img src="assets/da-feature-ao-tasks.svg" alt="Fluxo vertical: a feature grande pagamentos recorrentes passa por walking skeleton e padrões de fatiamento, gerando uma lista de fatias verticais. Cada fatia vira uma change: add-cobranca-mensal-cartao, add-retentativa-cobranca, add-cobranca-pix. A primeira change tem um tasks.md com 2 a 6 tarefas com verificação.">
+  <figcaption>Uma fatia vertical vira uma change. As tarefas técnicas por camada ficam dentro do <code>tasks.md</code> dela.</figcaption>
+</figure>
+<table>
+  <tr><th>Conceito desta aula</th><th>No OpenSpec</th></tr>
+  <tr><td>Uma fatia vertical</td><td>Uma change, com nome de verbo + objeto (<code>add-retentativa-cobranca</code>)</td></tr>
+  <tr><td>Comportamento novo da fatia</td><td>Poucos Requirements no delta de <code>specs/</code>, com cenários</td></tr>
+  <tr><td>Por que essa fatia vem agora</td><td><code>proposal.md</code>, seção Why</td></tr>
+  <tr><td>O que ficou para as próximas fatias</td><td><code>design.md</code>, seção Non-Goals</td></tr>
+  <tr><td>Tarefas por camada (migration, endpoint, tela)</td><td>Itens <code>- [ ] X.Y</code> do <code>tasks.md</code>, cada um com verificação</td></tr>
+  <tr><td>Spike</td><td><code>/openspec-explore</code>, antes de propor a change</td></tr>
+</table>
+<p>Um <code>tasks.md</code> de uma fatia bem cortada:</p>
+<pre><code># Tasks
+
+## 1. Retentativa de cobrança no cartão
+
+- [ ] 1.1 Registrar tentativas de cobrança com status e verificar com teste
+      que uma falha grava status "falhou" e data da próxima tentativa
+- [ ] 1.2 Agendar nova tentativa 2 dias após a falha, até 3 tentativas, e
+      verificar com o cenário "terceira falha suspende a cobrança"
+- [ ] 1.3 Mostrar o número de tentativas na tela do financeiro e verificar
+      manualmente com uma assinatura de teste no sandbox</code></pre>
+<div class="ideia"><b>Sinais de que a change está grande demais</b>
+Mais de 2 ou 3 capabilities tocadas, mais de uns 8 a 10 itens no <code>tasks.md</code>, um <code>proposal.md</code> com “e também” na seção What Changes, ou um delta que você não consegue revisar de uma vez. Quando isso acontecer, volte aos padrões da seção 4 e quebre em duas changes.</div>
+<p>Com agentes de IA, changes pequenas têm vantagem extra: cabem numa sessão, o contexto fica limpo e o <code>/openspec-apply-change</code> termina com todos os checkboxes marcados, em vez de parar no meio.</p>
+
+<h2 id="exercicio">8. Exercício prático</h2>
+<div class="pratica"><b>Sua vez: fatie uma feature grande</b>
+Feature pedida pelo negócio:<br>
+<i>“Portal do assinante: o cliente deve poder ver suas faturas, baixar 2ª via, pagar com Pix ou cartão, abrir chamado técnico, acompanhar o chamado e trocar de plano.”</i><br>
+Entregue: (a) o walking skeleton, (b) uma lista de 5 a 8 fatias verticais em ordem, cada uma indicando o padrão usado, (c) os nomes das changes OpenSpec e (d) o <code>tasks.md</code> da primeira change.</div>
+<details><summary>Dica 1: o que pensar</summary>
+Comece pelos <b>passos do fluxo</b> (padrão 1): ver, pagar, pedir suporte, trocar plano são fluxos separados. Depois, dentro de cada um, procure <b>variações de dados</b> (Pix x cartão) e <b>simples/complexo</b> (troca de plano sem e com pro rata). Pergunte: qual fatia o negócio poderia jogar fora?</details>
+<details><summary>Dica 2: estrutura</summary>
+O walking skeleton deve ser o caminho mais curto que liga login, consulta ao sistema de faturamento e uma tela. Por exemplo: o assinante entra e vê a lista de faturas, só leitura. Cada fatia seguinte deve ser testável ponta a ponta e caber numa change com no máximo uns 6 itens no <code>tasks.md</code>.</details>
+<details><summary>Exemplo de resposta</summary>
+<p><b>Walking skeleton</b>: assinante faz login e vê a lista das últimas 6 faturas (valor, vencimento, status), lidas do faturamento.</p>
+<table>
+  <tr><th>#</th><th>Fatia</th><th>Padrão</th><th>Change</th></tr>
+  <tr><td>1</td><td>Ver lista de faturas</td><td>Walking skeleton</td><td><code>add-portal-lista-faturas</code></td></tr>
+  <tr><td>2</td><td>Baixar 2ª via em PDF de fatura em aberto</td><td>Workflow Steps</td><td><code>add-segunda-via-pdf</code></td></tr>
+  <tr><td>3</td><td>Pagar fatura com Pix (QR Code)</td><td>Variations in Data</td><td><code>add-pagamento-pix</code></td></tr>
+  <tr><td>4</td><td>Pagar fatura com cartão</td><td>Variations in Data / Major Effort</td><td><code>add-pagamento-cartao</code></td></tr>
+  <tr><td>5</td><td>Abrir chamado técnico (texto livre)</td><td>Workflow Steps / Simple</td><td><code>add-abertura-chamado</code></td></tr>
+  <tr><td>6</td><td>Acompanhar status do chamado</td><td>Operations</td><td><code>add-acompanhamento-chamado</code></td></tr>
+  <tr><td>7</td><td>Trocar para plano mais caro, sem pro rata</td><td>Simple/Complex</td><td><code>add-upgrade-plano</code></td></tr>
+  <tr><td>8</td><td>Troca de plano com pro rata e downgrade</td><td>Business Rule Variations</td><td><code>add-troca-plano-pro-rata</code></td></tr>
+</table>
+<pre><code># Tasks
+
+## 1. Lista de faturas no portal
+
+- [ ] 1.1 Criar consulta das 6 últimas faturas do assinante logado e verificar
+      com teste que não retorna faturas de outro assinante
+- [ ] 1.2 Expor a consulta na API do portal e verificar com teste de
+      integração que um usuário sem login recebe 401
+- [ ] 1.3 Criar a tela com valor, vencimento e status e verificar
+      manualmente com o assinante de teste 1042
+- [ ] 1.4 Publicar no ambiente de homologação e verificar que o log
+      registra cada consulta com o id do assinante</code></pre>
+<p>Repare que a fatia 1 já gera valor (o cliente para de ligar para perguntar quanto deve) e testa toda a arquitetura. A ordem 3 antes de 4 supõe que a maioria paga com Pix; com dados diferentes, a ordem muda.</p>
+</details>
+
+<h2 id="videos">9. Vídeos</h2>
+<div class="videos">
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=VOCWB45s44g" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/VOCWB45s44g/hqdefault.jpg" alt="Miniatura: Como fatiar histórias de usuário"></a>
+    <div><b>COMO FATIAR HISTÓRIAS DE USUÁRIO? | Aula #17 | Fundamentos de Gestão de Backlog</b>
+    <span class="meta">CANAL VALOR · pt · 11 min</span><br>
+    Em português, mostra fatiamento por fluxo, por papel e por regra de negócio.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=irorOjThcD8" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/irorOjThcD8/hqdefault.jpg" alt="Miniatura: How to Split a User Story"></a>
+    <div><b>How to Split a User Story</b>
+    <span class="meta">Humanizing Work · en · 10 min</span><br>
+    Richard Lawrence percorre o próprio fluxograma de fatiamento.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=zIWmIX2wr3Y" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/zIWmIX2wr3Y/hqdefault.jpg" alt="Miniatura: Lessons from 15 Years of Teaching Story Splitting with Richard Lawrence"></a>
+    <div><b>Lessons from 15 Years of Teaching Story Splitting with Richard Lawrence</b>
+    <span class="meta">Scrum Masters of the Universe · en · 55 min</span><br>
+    Conversa longa com o autor sobre os erros mais comuns ao fatiar.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=tnVeBny9UOM" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/tnVeBny9UOM/hqdefault.jpg" alt="Miniatura: Evolutionary Design: Walking Skeleton"></a>
+    <div><b>Evolutionary Design: Walking Skeleton</b>
+    <span class="meta">#ModernAgileShow · en · 2 min</span><br>
+    Explicação curta do walking skeleton como ponto de partida do design evolutivo.</div>
+  </div>
+</div>
+
+<h2 id="leituras">10. Leituras</h2>
+<ul class="leituras">
+  <li><a href="https://www.humanizingwork.com/the-humanizing-work-guide-to-splitting-user-stories/" target="_blank" rel="noopener">The Humanizing Work Guide to Splitting User Stories</a>, Richard Lawrence e Peter Green. A fonte dos nove padrões, com exemplos e o fluxograma.</li>
+  <li><a href="https://wiki.c2.com/?WalkingSkeleton" target="_blank" rel="noopener">Walking Skeleton</a>, wiki C2, com a definição de Alistair Cockburn. Curto, com discussão sobre a diferença para spike.</li>
+  <li><a href="https://www.mountaingoatsoftware.com/blog/five-simple-but-powerful-ways-to-split-user-stories" target="_blank" rel="noopener">Five Simple but Powerful Ways to Split User Stories</a>, Mike Cohn. O SPIDR explicado pelo autor.</li>
+  <li><a href="https://www.agilealliance.org/glossary/mmf/" target="_blank" rel="noopener">Minimum Marketable Feature (MMF)</a>, Agile Alliance (glossário). Definição e origem do MMF.</li>
+  <li><a href="https://www.agilealliance.org/glossary/mvp/" target="_blank" rel="noopener">Minimum Viable Product (MVP)</a>, Agile Alliance (glossário). Para não confundir MVP com “primeira versão”.</li>
+</ul>
+
+<h2 id="quiz">11. Quiz de fixação</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="A fatia vertical atravessa as camadas e muda o comportamento para alguém. As outras opções são cortes por camada.">
+  <div class="q">1. Qual destes itens é uma fatia vertical?</div>
+  <button class="op">Criar todas as tabelas do módulo de cobrança no banco</button>
+  <button class="op">Assinante paga a fatura do mês com Pix pelo portal</button>
+  <button class="op">Criar todos os endpoints REST do módulo de cobrança</button>
+  <button class="op">Desenhar todas as telas do portal antes de codar</button>
+</div>
+
+<div class="quiz" data-certa="3" data-porque="Cockburn define o walking skeleton como uma implementação minúscula, ponta a ponta, que liga os principais componentes. É código de produção, não protótipo.">
+  <div class="q">2. O que caracteriza um walking skeleton?</div>
+  <button class="op">Um protótipo descartável feito só para mostrar ao cliente</button>
+  <button class="op">Um documento de arquitetura com todos os componentes</button>
+  <button class="op">Uma investigação de 1 dia para reduzir a incerteza técnica</button>
+  <button class="op">Uma função mínima de ponta a ponta ligando os componentes</button>
+</div>
+
+<div class="quiz" data-certa="0" data-porque="Variations in Data separa a mesma ação por tipo de dado: cartão, Pix e boleto são variações do meio de pagamento.">
+  <div class="q">3. Separar “cobrar no cartão”, “cobrar no Pix” e “cobrar no boleto” usa qual padrão?</div>
+  <button class="op">Variations in Data, porque muda o tipo de dado tratado</button>
+  <button class="op">Workflow Steps, porque cada uma é uma etapa do fluxo</button>
+  <button class="op">Defer Performance, porque adia a otimização para depois</button>
+  <button class="op">Break Out a Spike, porque há incerteza técnica demais</button>
+</div>
+
+<div class="quiz" data-certa="2" data-porque="O MVP serve para aprender se vale a pena construir. O MMF é o menor pedaço que já entrega valor real ao cliente.">
+  <div class="q">4. Qual a diferença principal entre MVP e MMF?</div>
+  <button class="op">MVP é sempre maior que MMF, pois junta várias features</button>
+  <button class="op">MMF é usado só em startups, e MVP só em empresas grandes</button>
+  <button class="op">MVP busca aprender; MMF busca entregar valor real cedo</button>
+  <button class="op">Os dois são sinônimos criados por autores diferentes</button>
+</div>
+
+<div class="quiz" data-certa="1" data-porque="Tarefas por camada moram dentro de uma fatia vertical, como itens do tasks.md. A change em si representa o comportamento novo.">
+  <div class="q">5. No OpenSpec, onde entram “criar migration”, “criar endpoint” e “criar tela”?</div>
+  <button class="op">Cada uma vira uma change separada com spec própria</button>
+  <button class="op">Viram itens do tasks.md dentro da change da fatia</button>
+  <button class="op">Viram Requirements com SHALL no delta da spec</button>
+  <button class="op">Vão na seção Why do proposal.md, como motivação</button>
+</div>
+
+<footer class="fim">
+  Dúvidas? Pergunte ao Professor no chat.<br>
+  <a href="../../painel.html">Voltar ao painel</a>
+</footer>
+</main>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

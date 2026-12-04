@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 520" font-family="IBM Plex Sans, Arial, sans-serif" role="img">
+  <title>Mapa do Diátaxis: quatro tipos de documentação em dois eixos</title>
+  <rect width="720" height="520" fill="#ffffff"/>
+  <text x="230" y="32" text-anchor="middle" font-size="17" font-weight="600" fill="#0B7A75">ESTUDO (adquirir habilidade)</text>
+  <text x="550" y="32" text-anchor="middle" font-size="17" font-weight="600" fill="#0B7A75">TRABALHO (aplicar habilidade)</text>
+  <text x="40" y="160" text-anchor="middle" font-size="17" font-weight="600" fill="#14213D" transform="rotate(-90 40 160)">AÇÃO (fazer)</text>
+  <text x="40" y="390" text-anchor="middle" font-size="17" font-weight="600" fill="#14213D" transform="rotate(-90 40 390)">COGNIÇÃO (saber)</text>
+  <rect x="70" y="50" width="320" height="220" rx="8" fill="#E3EEF0" stroke="#0B7A75" stroke-width="2"/>
+  <rect x="400" y="50" width="300" height="220" rx="8" fill="#FFF4E0" stroke="#9A5B00" stroke-width="2"/>
+  <rect x="70" y="280" width="320" height="220" rx="8" fill="#F1EEF9" stroke="#6B5BA8" stroke-width="2"/>
+  <rect x="400" y="280" width="300" height="220" rx="8" fill="#EAF5EE" stroke="#1D6B3A" stroke-width="2"/>
+  <g fill="#14213D" text-anchor="middle">
+    <text x="230" y="100" font-size="24" font-weight="700">TUTORIAL</text>
+    <text x="230" y="140" font-size="16">Uma aula guiada.</text>
+    <text x="230" y="166" font-size="16">“Vamos criar seu primeiro</text>
+    <text x="230" y="190" font-size="16">projeto com OpenSpec.”</text>
+    <text x="230" y="236" font-size="15" font-style="italic" fill="#4A5872">orientado ao aprendizado</text>
+
+    <text x="550" y="100" font-size="24" font-weight="700">GUIA HOW-TO</text>
+    <text x="550" y="140" font-size="16">Receita para um objetivo real.</text>
+    <text x="550" y="166" font-size="16">“Como desligar a telemetria</text>
+    <text x="550" y="190" font-size="16">do OpenSpec.”</text>
+    <text x="550" y="236" font-size="15" font-style="italic" fill="#4A5872">orientado à tarefa</text>
+
+    <text x="230" y="330" font-size="24" font-weight="700">EXPLICAÇÃO</text>
+    <text x="230" y="370" font-size="16">Contexto e porquê.</text>
+    <text x="230" y="396" font-size="16">“Por que o OpenSpec separa</text>
+    <text x="230" y="420" font-size="16">specs de changes.”</text>
+    <text x="230" y="466" font-size="15" font-style="italic" fill="#4A5872">orientado ao entendimento</text>
+
+    <text x="550" y="330" font-size="24" font-weight="700">REFERÊNCIA</text>
+    <text x="550" y="370" font-size="16">Fatos exatos e completos.</text>
+    <text x="550" y="396" font-size="16">“Todas as opções do</text>
+    <text x="550" y="420" font-size="16">comando openspec validate.”</text>
+    <text x="550" y="466" font-size="15" font-style="italic" fill="#4A5872">orientado à informação</text>
+  </g>
+</svg>

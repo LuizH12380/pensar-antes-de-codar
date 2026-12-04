@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Engenharia de requisitos para devs</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<style>
+  .videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+  .video { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; font-size: .92rem; }
+  .video img { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
+  .video div { padding: .6rem .8rem; }
+  .video b { display: block; line-height: 1.3; margin-bottom: .2rem; }
+  .video .meta { color: var(--muted); font-size: .85rem; }
+  ul.leituras li { margin-bottom: .5rem; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Trilha Pensar antes de codar · Requisitos e escrita</p>
+  <h1>Engenharia de requisitos para devs: do pedido vago ao requisito testável</h1>
+  <p class="lead">Ao final desta aula você vai separar requisito funcional de não funcional, escrever user stories que passam no INVEST, transformar palavras perigosas em números e redigir requisitos com RFC 2119 e EARS, prontos para virar cenários no OpenSpec.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#porque">Por que requisito é assunto de dev</a></li>
+    <li><a href="#tipos">Funcional x não funcional</a></li>
+    <li><a href="#stories">User stories e o critério INVEST</a></li>
+    <li><a href="#aceite">Critérios de aceite</a></li>
+    <li><a href="#ambiguidade">Ambiguidade e palavras perigosas</a></li>
+    <li><a href="#rfc">RFC 2119: MUST, SHALL, SHOULD</a></li>
+    <li><a href="#ears">EARS: cinco moldes de frase</a></li>
+    <li><a href="#perguntas">Perguntas para levantar requisitos</a></li>
+    <li><a href="#openspec">Ligação com SDD/OpenSpec</a></li>
+    <li><a href="#exercicio">Exercício prático</a></li>
+    <li><a href="#videos">Vídeos</a></li>
+    <li><a href="#leituras">Leituras</a></li>
+    <li><a href="#quiz">Quiz de fixação</a></li>
+  </ol>
+</nav>
+
+<h2 id="porque">1. Por que requisito é assunto de dev</h2>
+<p>Um requisito é uma afirmação sobre o que o sistema precisa fazer ou como precisa se comportar. Parece trabalho de analista. Na prática, quem descobre que o requisito estava ruim é o dev, no meio da implementação ou, pior, depois do deploy.</p>
+<p>Com agentes de IA isso piora. O agente não pergunta “rápido quanto?”. Ele escolhe um valor sozinho e segue em frente. Toda lacuna no requisito vira uma decisão que alguém tomou sem você ver.</p>
+
+<div class="ideia"><b>Ideia central</b>
+Um bom requisito é <b>verificável</b>: dá para escrever um teste que passa ou falha sem discussão. Se duas pessoas podem ler o requisito e chegar a resultados diferentes, ele ainda não está pronto.</div>
+
+<figure>
+  <img src="assets/do-pedido-ao-teste.svg" alt="Fluxo vertical: pedido do negócio vago, perguntas sobre quem, quando, quanto e o que acontece se falhar, que geram requisito testável e requisitos não funcionais com número; ambos viram critérios de aceite em GIVEN WHEN THEN, que viram teste automatizado. Dúvidas novas voltam para as perguntas.">
+  <figcaption>O caminho de um pedido até um teste. As perguntas no meio são o trabalho de engenharia de requisitos.</figcaption>
+</figure>
+
+<div class="analogia"><b>Analogia</b>
+Requisito é como receita de bolo. “Asse até ficar bom” funciona para a sua avó, que já sabe o ponto. Para um estranho (ou uma IA), você precisa escrever “180 °C por 35 minutos, até o palito sair limpo”. A última parte é o critério de aceite.</div>
+
+<h2 id="tipos">2. Funcional x não funcional</h2>
+<p>A divisão clássica separa <b>o que</b> o sistema faz de <b>como bem</b> ele faz.</p>
+<table>
+  <tr><th></th><th>Requisito funcional</th><th>Requisito não funcional (NFR)</th></tr>
+  <tr><td><b>Responde</b></td><td>O que o sistema faz?</td><td>Com que qualidade e sob quais restrições?</td></tr>
+  <tr><td><b>Exemplo</b></td><td>O sistema SHALL gerar a 2ª via do boleto em PDF.</td><td>O PDF SHALL ser gerado em até 3 s para 95% das requisições (p95).</td></tr>
+  <tr><td><b>Categorias comuns</b></td><td>Cadastros, cálculos, regras de negócio, integrações, relatórios</td><td>Desempenho, disponibilidade, segurança, privacidade (LGPD), acessibilidade, compatibilidade, observabilidade</td></tr>
+  <tr><td><b>Como testar</b></td><td>Teste de unidade, integração ou ponta a ponta</td><td>Teste de carga, scan de segurança, auditoria, monitoramento em produção</td></tr>
+</table>
+<p>NFR (<i>non-functional requirement</i>) também aparece como “atributo de qualidade”. O nome importa pouco. O que importa é que <b>todo NFR precisa de um número e de uma condição</b>. “Ser seguro” não é requisito. “Senhas SHALL ser armazenadas com hash bcrypt, custo mínimo 12” é.</p>
+
+<div class="armadilha"><b>Armadilha comum</b>
+Esquecer os NFRs porque o negócio só fala de funcionalidades. Ninguém pede “não caia na Black Friday” até ela cair. Pergunte ativamente: quantos usuários? que tempo de resposta? quais dados são pessoais? funciona em celular?</div>
+
+<h2 id="stories">3. User stories e o critério INVEST</h2>
+<p>User story (história de usuário) é uma forma curta de registrar uma necessidade do ponto de vista de quem usa. O molde mais conhecido:</p>
+<pre><code><span class="k">Como</span> assinante inadimplente
+<span class="k">quero</span> emitir a 2ª via do boleto pelo app
+<span class="k">para</span> pagar sem ligar para o suporte</code></pre>
+<p>Ron Jeffries descreveu a story com três Cs: <b>Card</b> (o cartão, só um lembrete), <b>Conversation</b> (a conversa que detalha) e <b>Confirmation</b> (os testes de aceite que confirmam). O cartão sozinho não é o requisito. O requisito nasce da conversa e fica preso nos testes.</p>
+<p>Bill Wake criou em 2003 o acrônimo <b>INVEST</b> para avaliar se uma story está boa:</p>
+<table>
+  <tr><th>Letra</th><th>Significa</th><th>Pergunta de checagem</th></tr>
+  <tr><td><b>I</b>ndependent</td><td>Independente</td><td>Dá para entregar sem esperar outra story?</td></tr>
+  <tr><td><b>N</b>egotiable</td><td>Negociável</td><td>Descreve a essência, deixando detalhes para a conversa?</td></tr>
+  <tr><td><b>V</b>aluable</td><td>Valiosa</td><td>Alguém de fora do time percebe valor quando ela fica pronta?</td></tr>
+  <tr><td><b>E</b>stimable</td><td>Estimável</td><td>O time entende o bastante para estimar?</td></tr>
+  <tr><td><b>S</b>mall</td><td>Pequena</td><td>Cabe em poucos dias de trabalho?</td></tr>
+  <tr><td><b>T</b>estable</td><td>Testável</td><td>Dá para escrever um teste para ela?</td></tr>
+</table>
+
+<div class="armadilha"><b>Armadilha comum</b>
+“Como desenvolvedor, quero criar a tabela de boletos.” Isso não é user story: não tem usuário real nem valor percebido. É uma <b>tarefa</b>. Ela vai para o <code>tasks.md</code>, não para a spec. Na aula de fatiamento vertical você vai ver como evitar isso.</div>
+
+<h2 id="aceite">4. Critérios de aceite</h2>
+<p>Critérios de aceite (<i>acceptance criteria</i>) são as condições que a entrega precisa cumprir para ser aceita. São a parte “Confirmation” da story. Dois formatos comuns:</p>
+<ul>
+  <li><b>Lista de regras</b>: “O boleto vence em 3 dias úteis”, “Juros de 1% ao mês são somados ao valor”.</li>
+  <li><b>Cenários</b> GIVEN / WHEN / THEN (dado / quando / então), que você já usa no OpenSpec.</li>
+</ul>
+<pre><code><span class="k">#### Scenario:</span> 2ª via de fatura vencida há 10 dias
+- <span class="k">GIVEN</span> uma fatura de R$ 100,00 vencida há 10 dias
+- <span class="k">WHEN</span> o assinante pede a 2ª via
+- <span class="k">THEN</span> o boleto é gerado com valor R$ 102,33 (multa de 2% + juros de 1% ao mês pro rata)
+- <span class="k">AND</span> o novo vencimento é 3 dias úteis após hoje</code></pre>
+<p>Repare nos números concretos. Um cenário com “valor atualizado” no lugar de “R$ 102,33” não pega bug de arredondamento. Exemplos concretos são o que tornam o critério testável.</p>
+<div class="ideia"><b>Regra prática</b>
+Para cada story, escreva pelo menos: 1 cenário de caminho feliz, 1 de erro ou borda, e 1 que diga o que <b>não</b> acontece (por exemplo, “fatura cancelada não gera 2ª via”).</div>
+
+<h2 id="ambiguidade">5. Ambiguidade e palavras perigosas</h2>
+<p>Algumas palavras soam claras mas não dizem nada testável. Quando aparecem num requisito, acenda o alerta.</p>
+<table>
+  <tr><th>Palavra perigosa</th><th>Por que é ruim</th><th>Como reescrever</th></tr>
+  <tr><td>rápido, ágil, performático</td><td>Rápido para quem? Medido onde?</td><td>“Responde em até 300 ms no p95 com 200 req/s”</td></tr>
+  <tr><td>fácil, intuitivo, amigável</td><td>Opinião, não comportamento</td><td>“Um usuário novo conclui o cadastro em até 3 telas, sem ajuda”</td></tr>
+  <tr><td>etc., entre outros, e afins</td><td>Lista aberta: ninguém sabe onde termina</td><td>Liste todos os itens ou diga a regra que define a lista</td></tr>
+  <tr><td>deve suportar muitos usuários</td><td>Quantos é “muitos”?</td><td>“10 mil sessões simultâneas”</td></tr>
+  <tr><td>se possível, idealmente, talvez</td><td>Requisito opcional disfarçado</td><td>Decida: é MUST, SHOULD ou sai da lista</td></tr>
+  <tr><td>sempre, nunca, todos</td><td>Absolutos raramente são verdade</td><td>Confirme as exceções e escreva-as como cenários</td></tr>
+  <tr><td>e/ou</td><td>Não diz se é um, outro ou ambos</td><td>Escreva as combinações permitidas</td></tr>
+  <tr><td>adequado, apropriado, razoável</td><td>Empurra a decisão para quem implementa</td><td>Troque pelo critério que define “adequado”</td></tr>
+</table>
+<p>Além das palavras, cuidado com dois tipos de ambiguidade estrutural:</p>
+<ul>
+  <li><b>Sujeito escondido</b>: “o e-mail é enviado”. Por quem? Quando? Voz passiva esconde o responsável.</li>
+  <li><b>Pronome solto</b>: “quando o cliente cancela o pedido, ele é estornado”. O cliente ou o pedido?</li>
+</ul>
+<div class="analogia"><b>Analogia</b>
+Palavra perigosa é como “perto” numa indicação de caminho. Para quem mora na rua, perto é 200 m. Para quem está a pé com mala, 200 m é longe. Requisito bom dá o número, não a sensação.</div>
+
+<h2 id="rfc">6. RFC 2119: MUST, SHALL, SHOULD</h2>
+<p>A RFC 2119, escrita por Scott Bradner em 1997 para padrões da internet, define o peso de algumas palavras-chave. Specs do OpenSpec usam o mesmo vocabulário.</p>
+<table>
+  <tr><th>Palavra</th><th>Significado</th><th>Uso em spec de produto</th></tr>
+  <tr><td><code>MUST</code> / <code>SHALL</code> / <code>REQUIRED</code></td><td>Obrigatório, sem exceção</td><td>A regra que o teste vai cobrar</td></tr>
+  <tr><td><code>MUST NOT</code> / <code>SHALL NOT</code></td><td>Proibido</td><td>Restrições de segurança, privacidade, regra legal</td></tr>
+  <tr><td><code>SHOULD</code> / <code>RECOMMENDED</code></td><td>Esperado, mas pode haver motivo válido para não fazer, desde que entendido</td><td>Use pouco: exige registrar quando a exceção vale</td></tr>
+  <tr><td><code>MAY</code> / <code>OPTIONAL</code></td><td>Opcional de verdade</td><td>Raro em spec de produto</td></tr>
+</table>
+<p>A RFC 8174 (Barry Leiba, 2017) esclareceu um detalhe: as palavras só têm esse sentido especial quando estão em <b>MAIÚSCULAS</b>. Em minúsculas, “must” é inglês comum.</p>
+<div class="armadilha"><b>Armadilha comum</b>
+Usar <code>SHOULD</code> para tudo “para não se comprometer”. Para a IA e para o teste, SHOULD é um convite a não fazer. Se é importante, é <code>SHALL</code>. Se não é, talvez nem precise estar na spec.</div>
+
+<h2 id="ears">7. EARS: cinco moldes de frase</h2>
+<p><b>EARS</b> (<i>Easy Approach to Requirements Syntax</i>, abordagem fácil para sintaxe de requisitos) foi criada por Alistair Mavin e colegas na Rolls-Royce, ao analisar regulamentos de aeronavegabilidade do sistema de controle de um motor a jato. Foi publicada em 2009. A ideia é simples: quase todo requisito cabe num de poucos moldes, e cada molde começa com uma palavra-chave.</p>
+
+<figure>
+  <img src="assets/padroes-ears.svg" alt="Árvore de decisão: o comportamento depende de quê? De nada, padrão ubíquo. De um evento, WHEN. De um estado que dura, WHILE. De uma opção instalada, WHERE. De algo indesejado, IF e THEN.">
+  <figcaption>Escolha o molde pela pergunta “o comportamento depende de quê?”. Os moldes podem ser combinados no padrão complexo.</figcaption>
+</figure>
+
+<table>
+  <tr><th>Padrão</th><th>Molde</th><th>Exemplo num sistema de provedor de internet</th></tr>
+  <tr><td>Ubíquo</td><td>O &lt;sistema&gt; SHALL &lt;resposta&gt;</td><td>O portal SHALL exibir valores em reais com duas casas decimais.</td></tr>
+  <tr><td>Por evento</td><td><b>WHEN</b> &lt;gatilho&gt;, o &lt;sistema&gt; SHALL &lt;resposta&gt;</td><td>WHEN o pagamento de uma fatura em atraso é confirmado, o sistema SHALL desbloquear a conexão do assinante em até 5 minutos.</td></tr>
+  <tr><td>Por estado</td><td><b>WHILE</b> &lt;estado&gt;, o &lt;sistema&gt; SHALL &lt;resposta&gt;</td><td>WHILE o contrato estiver suspenso, o sistema SHALL recusar abertura de chamados técnicos.</td></tr>
+  <tr><td>Opcional</td><td><b>WHERE</b> &lt;recurso&gt;, o &lt;sistema&gt; SHALL &lt;resposta&gt;</td><td>WHERE o módulo de Pix estiver habilitado, o sistema SHALL incluir QR Code na fatura.</td></tr>
+  <tr><td>Indesejado</td><td><b>IF</b> &lt;condição&gt;, <b>THEN</b> o &lt;sistema&gt; SHALL &lt;resposta&gt;</td><td>IF o gateway de pagamento não responder em 10 s, THEN o sistema SHALL registrar a tentativa como pendente e reprocessar em 15 minutos.</td></tr>
+  <tr><td>Complexo</td><td>Combina, nesta ordem: WHILE, WHEN, IF/THEN</td><td>WHILE o assinante estiver em período de carência, WHEN a fatura vencer, o sistema SHALL adiar o bloqueio por 5 dias.</td></tr>
+</table>
+<p>O ganho do EARS é forçar você a dizer <b>o gatilho</b> e <b>o sistema responsável</b>. O molde “IF ... THEN” é ótimo para lembrar dos casos de falha, que são os mais esquecidos.</p>
+<div class="ideia"><b>EARS x GIVEN/WHEN/THEN</b>
+São complementares. EARS escreve a <b>regra</b> (o “Requirement” do OpenSpec). GIVEN/WHEN/THEN escreve <b>exemplos</b> dessa regra (os “Scenarios”). A regra generaliza, o cenário prova com dados concretos.</div>
+
+<h2 id="perguntas">8. Perguntas para levantar requisitos com o negócio</h2>
+<p>Levantar requisito (<i>elicitation</i>) é fazer as perguntas certas antes de escrever. Tenha este roteiro à mão na próxima conversa com o negócio:</p>
+<table>
+  <tr><th>Tema</th><th>Perguntas</th></tr>
+  <tr><td><b>Problema</b></td><td>Que problema isso resolve? Como é feito hoje? O que acontece se não fizermos?</td></tr>
+  <tr><td><b>Usuário</b></td><td>Quem usa? Com que frequência? Em que dispositivo? Tem perfis com permissões diferentes?</td></tr>
+  <tr><td><b>Sucesso</b></td><td>Como saberemos que deu certo? Que número deve mudar?</td></tr>
+  <tr><td><b>Regras</b></td><td>Quais são as regras de cálculo? Têm exceções? Quem decide quando a regra muda?</td></tr>
+  <tr><td><b>Exemplos</b></td><td>Pode me dar um caso real, com valores? E um caso que deve dar erro?</td></tr>
+  <tr><td><b>Limites</b></td><td>Qual o volume? Qual o tempo aceitável? O que acontece se um serviço externo cair?</td></tr>
+  <tr><td><b>Dados</b></td><td>Que dados são pessoais ou sensíveis? Por quanto tempo guardamos?</td></tr>
+  <tr><td><b>Fora do escopo</b></td><td>O que <b>não</b> faz parte desta entrega?</td></tr>
+</table>
+<div class="armadilha"><b>Armadilha comum</b>
+Perguntar “como você quer a tela?”. A resposta vem em forma de solução e trava o design. Pergunte sobre o problema e os exemplos. A tela é consequência.</div>
+
+<h2 id="openspec">9. Ligação com SDD/OpenSpec</h2>
+<p>Tudo nesta aula desemboca no arquivo <code>specs/&lt;capability&gt;/spec.md</code> de uma change:</p>
+<table>
+  <tr><th>Conceito desta aula</th><th>Onde aparece no OpenSpec</th></tr>
+  <tr><td>Problema, valor, “para quê” da user story</td><td><code>proposal.md</code>, seção <b>Why</b></td></tr>
+  <tr><td>O que fica fora do escopo</td><td><code>proposal.md</code> (What Changes) e <code>design.md</code> (Non-Goals)</td></tr>
+  <tr><td>Requisito com SHALL, escrito com molde EARS</td><td><code>### Requirement:</code> no delta da spec</td></tr>
+  <tr><td>Critérios de aceite com exemplos concretos</td><td><code>#### Scenario:</code> com WHEN / THEN</td></tr>
+  <tr><td>NFR com número</td><td>Requirement próprio (por exemplo, “Tempo de geração do PDF”) com cenário mensurável</td></tr>
+  <tr><td>Perguntas que ninguém soube responder</td><td><code>design.md</code>, seção <b>Open Questions</b>, e a fase <code>/openspec-explore</code></td></tr>
+</table>
+<pre><code><span class="k">### Requirement:</span> Desbloqueio após pagamento
+WHEN o pagamento de uma fatura em atraso é confirmado, o sistema SHALL
+desbloquear a conexão do assinante em até 5 minutos.
+
+<span class="k">#### Scenario:</span> Pagamento confirmado por Pix
+- <span class="k">GIVEN</span> o assinante 1042 bloqueado por fatura vencida
+- <span class="k">WHEN</span> o banco confirma o Pix da fatura às 10:00
+- <span class="k">THEN</span> a conexão do assinante 1042 está liberada até 10:05
+
+<span class="k">#### Scenario:</span> Pagamento parcial
+- <span class="k">GIVEN</span> uma fatura de R$ 120,00 em atraso
+- <span class="k">WHEN</span> o banco confirma pagamento de R$ 60,00
+- <span class="k">THEN</span> a conexão continua bloqueada</code></pre>
+<p>Ao pedir <code>/openspec-propose</code> para um agente, revise o delta procurando as palavras perigosas da seção 5. Se aparecer “rápido” ou “adequado” na spec gerada, a IA tomou uma decisão por você.</p>
+
+<h2 id="exercicio">10. Exercício prático</h2>
+<div class="pratica"><b>Sua vez: reescreva os requisitos ruins</b>
+Reescreva cada item como requisito com <code>SHALL</code> (use um molde EARS) e acrescente pelo menos 1 cenário com valores concretos. Anote também as perguntas que você faria ao negócio.
+<ol style="margin:.4rem 0 0">
+  <li>“O sistema deve ser rápido na hora de gerar relatórios.”</li>
+  <li>“O cadastro de clientes precisa ser fácil e validar CPF, e-mail, telefone etc.”</li>
+  <li>“Se possível, avisar o cliente quando a fatura estiver perto de vencer.”</li>
+</ol></div>
+<details><summary>Dica 1: o que pensar</summary>
+Em cada frase, marque as palavras perigosas (“rápido”, “fácil”, “etc.”, “se possível”, “perto”). Para cada uma, escreva a pergunta que a resolve: quanto tempo? quais campos? é obrigatório? quantos dias antes? Por qual canal?</details>
+<details><summary>Dica 2: estrutura</summary>
+Item 1 é NFR: precisa de número, percentil e condição de carga. Item 2 mistura dois requisitos (usabilidade e validação): separe e liste os campos sem “etc.”. Item 3 é evento temporal: use <code>WHEN</code> e decida se é SHALL ou se sai do escopo.</details>
+<details><summary>Exemplo de resposta</summary>
+<pre><code><span class="k">### Requirement:</span> Tempo de geração do relatório de inadimplência
+WHEN o usuário solicita o relatório de inadimplência de um mês, o sistema
+SHALL entregar o arquivo em até 5 segundos (p95) para bases de até 50 mil
+assinantes.
+
+<span class="k">#### Scenario:</span> Base de 50 mil assinantes
+- <span class="k">GIVEN</span> uma base com 50.000 assinantes e 4.000 faturas vencidas
+- <span class="k">WHEN</span> o usuário gera o relatório de novembro
+- <span class="k">THEN</span> o arquivo fica disponível em até 5 segundos
+
+<span class="k">### Requirement:</span> Validação dos campos do cadastro de cliente
+IF CPF, e-mail ou telefone celular forem inválidos, THEN o sistema SHALL
+recusar o cadastro e indicar cada campo inválido.
+
+<span class="k">#### Scenario:</span> CPF com dígito verificador errado
+- <span class="k">WHEN</span> o atendente informa o CPF 123.456.789-00
+- <span class="k">THEN</span> o cadastro não é salvo e o campo CPF mostra "CPF inválido"
+
+<span class="k">### Requirement:</span> Aviso de vencimento
+WHEN faltarem 3 dias para o vencimento de uma fatura em aberto, o sistema
+SHALL enviar um aviso por e-mail ao titular.
+
+<span class="k">#### Scenario:</span> Fatura já paga
+- <span class="k">GIVEN</span> uma fatura que vence em 3 dias e já foi paga
+- <span class="k">THEN</span> nenhum aviso é enviado</code></pre>
+<p>Perguntas que ficaram para o negócio: 5 s é aceitável? Qual o maior cliente hoje? “Fácil” vira qual meta (número de telas, tempo médio)? O aviso também vai por WhatsApp ou SMS? Os números acima são decisões de exemplo. No mundo real, quem decide é o negócio, com você mostrando o custo de cada opção.</p>
+</details>
+
+<h2 id="videos">11. Vídeos</h2>
+<div class="videos">
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=2m_Nlqtr4qA" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/2m_Nlqtr4qA/hqdefault.jpg" alt="Miniatura: Requisitos Funcionais e Requisitos Não Funcionais"></a>
+    <div><b>15 - Requisitos Funcionais e Requisitos Não Funcionais</b>
+    <span class="meta">Eduardo Engenharia de Software · pt · 24 min</span><br>
+    Aula de curso de engenharia de requisitos que aprofunda a diferença entre os dois tipos.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=8XnUP83uxmo" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/8XnUP83uxmo/hqdefault.jpg" alt="Miniatura: INVEST, as 6 características de uma boa user story"></a>
+    <div><b>INVEST - Uma boa user story contém essas 6 características</b>
+    <span class="meta">CANAL VALOR · pt · 5 min</span><br>
+    Revisão rápida, em português, de cada letra do INVEST.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=pa8C449yhCg" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/pa8C449yhCg/hqdefault.jpg" alt="Miniatura: Easy Approach to Requirements Syntax (EARS) - The Basics"></a>
+    <div><b>Easy Approach to Requirements Syntax (EARS) - The Basics</b>
+    <span class="meta">Saxion Media Xpert Centre · en · 14 min</span><br>
+    Mostra problemas comuns de requisitos e como cada molde EARS os evita.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=8i0DVzSdlN4" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/8i0DVzSdlN4/hqdefault.jpg" alt="Miniatura: IW2022 Introduction to EARS, Mav"></a>
+    <div><b>IW2022 Introduction to EARS — Mav</b>
+    <span class="meta">INCOSE RWG · en · 58 min</span><br>
+    O próprio criador do EARS explica a origem e os padrões. Para quem quer ir fundo.</div>
+  </div>
+</div>
+
+<h2 id="leituras">12. Leituras</h2>
+<ul class="leituras">
+  <li><a href="https://www.rfc-editor.org/rfc/rfc2119" target="_blank" rel="noopener">RFC 2119: Key words for use in RFCs to Indicate Requirement Levels</a>, Scott Bradner (1997). Duas páginas: a fonte original de MUST, SHOULD e MAY.</li>
+  <li><a href="https://www.rfc-editor.org/rfc/rfc8174" target="_blank" rel="noopener">RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words</a>, Barry Leiba (2017). Explica por que só a forma em maiúsculas tem peso normativo.</li>
+  <li><a href="https://alistairmavin.com/ears/" target="_blank" rel="noopener">EARS</a>, Alistair Mavin. Página do criador com os moldes e exemplos oficiais.</li>
+  <li><a href="https://xp123.com/articles/invest-in-good-stories-and-smart-tasks/" target="_blank" rel="noopener">INVEST in Good Stories, and SMART Tasks</a>, Bill Wake (2003). O artigo que criou o INVEST, curto e direto.</li>
+  <li><a href="https://ronjeffries.com/xprog/articles/expcardconversationconfirmation/" target="_blank" rel="noopener">Essential XP: Card, Conversation, Confirmation</a>, Ron Jeffries (2001). Por que o cartão não é o requisito e o teste de aceite é.</li>
+</ul>
+
+<h2 id="quiz">13. Quiz de fixação</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="Tempo de resposta é atributo de qualidade (desempenho). É não funcional e precisa de número e condição.">
+  <div class="q">1. Qual destes é um requisito não funcional?</div>
+  <button class="op">O sistema gera a 2ª via do boleto em formato PDF</button>
+  <button class="op">O atendente pode cancelar um contrato com multa</button>
+  <button class="op">A busca de clientes responde em até 300 ms no p95</button>
+  <button class="op">O assinante recebe aviso três dias antes do vencimento</button>
+</div>
+
+<div class="quiz" data-certa="0" data-porque="“Fácil” e “etc.” não são verificáveis. Os outros três têm números ou listas fechadas, então dá para testar.">
+  <div class="q">2. Qual requisito ainda NÃO é testável?</div>
+  <button class="op">O cadastro deve ser fácil e validar CPF, e-mail etc.</button>
+  <button class="op">O login bloqueia a conta após 5 tentativas erradas</button>
+  <button class="op">O relatório aceita apenas os formatos CSV e XLSX</button>
+  <button class="op">A sessão expira após 30 minutos sem nenhuma atividade</button>
+</div>
+
+<div class="quiz" data-certa="3" data-porque="WHILE descreve um estado que dura (contrato suspenso). WHEN seria para um evento pontual; IF/THEN, para algo indesejado.">
+  <div class="q">3. “___ o contrato estiver suspenso, o sistema SHALL recusar chamados técnicos.” Qual palavra EARS completa a frase?</div>
+  <button class="op">WHEN, porque a frase descreve um gatilho pontual</button>
+  <button class="op">WHERE, porque a frase depende de um recurso opcional</button>
+  <button class="op">IF, porque a frase trata de uma situação indesejada</button>
+  <button class="op">WHILE, porque a frase depende de um estado que dura</button>
+</div>
+
+<div class="quiz" data-certa="1" data-porque="Pela RFC 2119, SHOULD admite exceções com motivo válido. Para uma regra que o teste vai cobrar, use SHALL ou MUST.">
+  <div class="q">4. Por que evitar SHOULD numa regra que precisa ser cumprida sempre?</div>
+  <button class="op">Porque SHOULD só vale para requisitos não funcionais</button>
+  <button class="op">Porque SHOULD admite exceções, então a regra fica opcional</button>
+  <button class="op">Porque SHOULD é proibido em specs do OpenSpec e quebra o parser</button>
+  <button class="op">Porque SHOULD só tem efeito quando escrito em minúsculas</button>
+</div>
+
+<div class="quiz" data-certa="2" data-porque="Não tem usuário real nem valor percebido por quem está fora do time. É uma tarefa técnica, que vai para o tasks.md.">
+  <div class="q">5. “Como desenvolvedor, quero criar a tabela de boletos.” Que critério INVEST esta story mais claramente viola?</div>
+  <button class="op">Estimable, porque o time não consegue estimar uma tabela</button>
+  <button class="op">Small, porque criar uma tabela leva várias semanas</button>
+  <button class="op">Valuable, porque não entrega valor percebido a um usuário</button>
+  <button class="op">Negotiable, porque o nome da tabela já está decidido</button>
+</div>
+
+<footer class="fim">
+  Dúvidas? Pergunte ao Professor no chat.<br>
+  <a href="../../painel.html">Voltar ao painel</a>
+</footer>
+</main>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

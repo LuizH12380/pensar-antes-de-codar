@@ -1,0 +1,171 @@
+{
+  "id": "bdd",
+  "titulo": "BDD",
+  "subtitulo": "Behavior-Driven Development: comportamento descrito com exemplos antes do código",
+  "grupo": "Base do SDD",
+  "ordem": 2,
+  "prioridade": "alta",
+  "tempo_min": 45,
+  "resumo": "BDD é uma prática de colaboração em que negócio, desenvolvimento e teste descobrem regras com exemplos concretos e os escrevem como cenários Given/When/Then. É a origem direta dos Scenarios das specs OpenSpec, e saber fazer bons cenários é o que torna uma spec testável.",
+  "aula": "topicos/bdd/aula.html",
+  "videos": [
+    {
+      "titulo": "BDD - a conversation with Dan North",
+      "canal": "Agile TV",
+      "url": "https://www.youtube.com/watch?v=QOR9A1o0C9o",
+      "id": "QOR9A1o0C9o",
+      "idioma": "en",
+      "duracao": "20 min",
+      "por_que": "O criador do BDD explica o núcleo da prática e por que ela não é sobre ferramenta."
+    },
+    {
+      "titulo": "Example Mapping | CukenFest London",
+      "canal": "Aslak Hellesøy",
+      "url": "https://www.youtube.com/watch?v=OhDUlzpbeoc",
+      "id": "OhDUlzpbeoc",
+      "idioma": "en",
+      "duracao": "15 min",
+      "por_que": "O criador do Cucumber mostra o Example Mapping com cartões, como numa reunião real."
+    },
+    {
+      "titulo": "Introdução ao BDD e a sintaxe Gherkin",
+      "canal": "Konia Tecnologia",
+      "url": "https://www.youtube.com/watch?v=SXaK4mhaerE",
+      "id": "SXaK4mhaerE",
+      "idioma": "pt",
+      "duracao": "1h12",
+      "por_que": "Introdução em português, feita por um time de QA, com a sintaxe Gherkin passo a passo."
+    },
+    {
+      "titulo": "3 Reasons Why BDD Is Failing You",
+      "canal": "Modern Software Engineering",
+      "url": "https://www.youtube.com/watch?v=LuCqnxGxIPE",
+      "id": "LuCqnxGxIPE",
+      "idioma": "en",
+      "duracao": "18 min",
+      "por_que": "Dave Farley aponta os erros mais comuns ao adotar BDD e escrever Gherkin."
+    }
+  ],
+  "leituras": [
+    {
+      "titulo": "Introducing BDD",
+      "autor": "Dan North",
+      "url": "https://dannorth.net/introducing-bdd/",
+      "tipo": "artigo",
+      "por_que": "A fonte original (2006): como o BDD nasceu das dificuldades de ensinar TDD."
+    },
+    {
+      "titulo": "Introducing Example Mapping",
+      "autor": "Matt Wynne",
+      "url": "https://cucumber.io/blog/bdd/example-mapping-introduction/",
+      "tipo": "artigo",
+      "por_que": "O texto que apresentou os quatro cartões coloridos e o limite de 25 minutos."
+    },
+    {
+      "titulo": "GivenWhenThen",
+      "autor": "Martin Fowler",
+      "url": "https://martinfowler.com/bliki/GivenWhenThen.html",
+      "tipo": "artigo",
+      "por_que": "Definição curta e precisa de cada parte do modelo Given/When/Then."
+    },
+    {
+      "titulo": "Writing better Gherkin",
+      "autor": "Cucumber",
+      "url": "https://cucumber.io/docs/bdd/better-gherkin/",
+      "tipo": "guia",
+      "por_que": "Guia oficial sobre cenários declarativos x imperativos."
+    },
+    {
+      "titulo": "behave documentation",
+      "autor": "Projeto behave",
+      "url": "https://behave.readthedocs.io/en/stable/",
+      "tipo": "doc",
+      "por_que": "Referência da ferramenta usada no laboratório: steps, parâmetros, tabelas e tags."
+    }
+  ],
+  "praticas": [
+    {
+      "titulo": "Example Mapping da busca por título",
+      "descricao": "Faça um Example Mapping (história, regras, exemplos e perguntas) para 'buscar tarefas pelo título' e escreva os cenários em Gherkin declarativo. Resposta exemplo na aula."
+    },
+    {
+      "titulo": "Rodar e quebrar o laboratório behave",
+      "descricao": "Em ~/Estudos/topicos/bdd/lab rode ~/.local/share/estudos-venv/bin/behave. Depois rode com --tags=wip, implemente a step definition sugerida e o método de mudar prioridade em tarefas.py até o cenário 'Subir a prioridade de uma tarefa' passar (remova a tag @wip)."
+    },
+    {
+      "titulo": "Cenários da spec do todo-app",
+      "descricao": "Leia openspec/specs/task-priority/spec.md em ~/Estudos/SDD-OpenSpec/laboratorio/todo-app (sem alterar) e compare cada Scenario com o .feature do laboratório. Anote que regras o Example Mapping acrescentou e se alguma deveria voltar para a spec."
+    }
+  ],
+  "cards": [
+    {
+      "frente": "Quem criou o BDD e em que artigo ele o apresentou?",
+      "verso": "<b>Dan North</b>, no artigo <b>“Introducing BDD”</b> (revista Better Software, março de 2006)."
+    },
+    {
+      "frente": "Que problema levou Dan North ao BDD?",
+      "verso": "Quem aprendia TDD se confundia com a palavra <b>“teste”</b>. Falar em <b>comportamento</b> deixava claro o que fazer."
+    },
+    {
+      "frente": "Qual era o nome da ferramenta que North começou a escrever no fim de 2003 para substituir o JUnit?",
+      "verso": "<b>JBehave</b>, sem a palavra “test” e com vocabulário de comportamento."
+    },
+    {
+      "frente": "Com quem Dan North chegou ao modelo Given/When/Then?",
+      "verso": "Com o analista de negócio <b>Chris Matts</b>."
+    },
+    {
+      "frente": "O que significa cada parte de Given/When/Then?",
+      "verso": "<b>Given</b>: estado inicial<br><b>When</b>: a ação<br><b>Then</b>: o resultado esperado, observável"
+    },
+    {
+      "frente": "Segundo a documentação do Cucumber, como deve ser o resultado verificado no Then?",
+      "verso": "Uma <b>saída observável</b> (tela, relatório, mensagem), não algo interno como um registro no banco."
+    },
+    {
+      "frente": "O que é linguagem ubíqua?",
+      "verso": "Vocabulário do negócio, combinado entre todos, usado igual na conversa, nos cenários e no código. Vem do DDD de Eric Evans."
+    },
+    {
+      "frente": "O que é Gherkin?",
+      "verso": "A linguagem estruturada dos arquivos <code>.feature</code> (Feature, Rule, Scenario, Given/When/Then), criada no Cucumber."
+    },
+    {
+      "frente": "Como ficam Feature, Scenario e Scenario Outline em Gherkin português?",
+      "verso": "<code>Funcionalidade</code>, <code>Cenário</code> e <code>Esquema do Cenário</code> (com <code>Exemplos</code>). Ative com <code># language: pt</code>."
+    },
+    {
+      "frente": "Quais são as três perspectivas dos Três Amigos?",
+      "verso": "<b>Negócio</b> (que problema?), <b>desenvolvimento</b> (como construir?) e <b>teste</b> (o que pode dar errado?)."
+    },
+    {
+      "frente": "Quem criou o Example Mapping e quando foi publicado?",
+      "verso": "<b>Matt Wynne</b>, do Cucumber, em dezembro de 2015."
+    },
+    {
+      "frente": "Example Mapping: o que vai em cada cor de cartão?",
+      "verso": "<b>Amarelo</b>: história<br><b>Azul</b>: regra<br><b>Verde</b>: exemplo<br><b>Vermelho</b>: pergunta sem resposta"
+    },
+    {
+      "frente": "Example Mapping: quanto tempo por história e o que indicam muitos cartões azuis?",
+      "verso": "Cerca de <b>25 minutos</b>. Muitos azuis: história grande demais, <b>fatie</b>."
+    },
+    {
+      "frente": "Diferença entre cenário declarativo e imperativo?",
+      "verso": "<b>Declarativo</b>: o que o usuário consegue e observa.<br><b>Imperativo</b>: como, clique a clique. Prefira o declarativo."
+    },
+    {
+      "frente": "No behave, o que é uma step definition?",
+      "verso": "Função Python decorada com <code>@given</code>, <code>@when</code> ou <code>@then</code> que liga uma frase do <code>.feature</code> ao código."
+    },
+    {
+      "frente": "Como o behave ajuda quando um passo ainda não tem código?",
+      "verso": "Marca o passo como <b>undefined</b> e imprime um <b>snippet</b> pronto da step definition que falta."
+    },
+    {
+      "frente": "Onde os cartões do Example Mapping aparecem no OpenSpec?",
+      "verso": "Azul vira <code>### Requirement:</code>, verde vira <code>#### Scenario:</code>, vermelho deve ser resolvido antes do propose."
+    }
+  ],
+  "anki_deck": "Pensar antes de codar::02 BDD"
+}

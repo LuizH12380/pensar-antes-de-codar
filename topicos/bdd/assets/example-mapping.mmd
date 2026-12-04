@@ -1,0 +1,18 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart LR
+  S["HISTÓRIA · amarelo<br/>Ordenar lista por prioridade"]
+  S --> R1["REGRA · azul<br/>Pendentes da maior<br/>para a menor prioridade"]
+  S --> R2["REGRA · azul<br/>Concluídas vão para o fim"]
+  S --> R3["REGRA · azul<br/>Empate mantém a<br/>ordem de criação"]
+  R1 --> E1["EXEMPLO · verde<br/>A baixa, B alta, C média<br/>resulta em B, C, A"]
+  R2 --> E2["EXEMPLO · verde<br/>D alta concluída, E baixa<br/>resulta em E, D"]
+  R3 --> E3["EXEMPLO · verde<br/>F média, G alta, H média<br/>resulta em G, F, H"]
+  S --> P1["PERGUNTA · vermelho<br/>Concluídas também são<br/>ordenadas entre si?"]
+  classDef azul fill:#DCEBFA,stroke:#2B6CB0,color:#14213D
+  classDef verde fill:#DDF1E4,stroke:#1D6B3A,color:#14213D
+  classDef verm fill:#F8E1DF,stroke:#A3302A,color:#14213D
+  classDef amar fill:#FFF4C2,stroke:#9A5B00,color:#14213D
+  class S amar
+  class R1,R2,R3 azul
+  class E1,E2,E3 verde
+  class P1 verm

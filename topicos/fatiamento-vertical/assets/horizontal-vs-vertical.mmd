@@ -1,0 +1,11 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  subgraph H["Fatia horizontal: uma camada por vez"]
+    direction TB
+    H1["Sprint 1: todas as tabelas"] --> H2["Sprint 2: toda a API"] --> H3["Sprint 3: todas as telas"] --> H4["Só aqui o usuário vê valor"]
+  end
+  subgraph V["Fatia vertical: um comportamento por vez"]
+    direction TB
+    V1["Fatia 1: tela + API + tabela<br/>de um caso simples"] --> V2["Fatia 2: mais uma regra<br/>atravessando as camadas"] --> V3["Fatia 3: mais uma variação"]
+    V1 -. "já entrega e gera feedback" .-> F["Usuário usa e opina"]
+  end

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PARA e Zettelkasten · organizar o que você aprende</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<style>
+.videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+.video { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.video img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+.video .txt { padding: .6rem .8rem; font-size: .92rem; }
+.video .meta { color: var(--muted); font-size: .85rem; display: block; margin: .2rem 0; }
+ul.leituras li { margin-bottom: .5rem; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Trilha Pensar antes de codar · Modelagem e organização</p>
+  <h1>PARA e Zettelkasten: um lugar para cada coisa e uma rede para cada ideia</h1>
+  <p class="lead">Ao final desta aula você vai saber organizar arquivos e notas com o método PARA, escrever notas atômicas no estilo Zettelkasten, distinguir notas efêmeras, de literatura e permanentes, e montar isso no seu cofre do Obsidian em <code>~/Estudos</code> com três modelos prontos.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#problema">O problema: anotar muito e lembrar pouco</a></li>
+    <li><a href="#para">PARA: organizar por ação</a></li>
+    <li><a href="#zettel">Zettelkasten: a caixa de notas de Luhmann</a></li>
+    <li><a href="#tipos">Notas efêmeras, de literatura e permanentes</a></li>
+    <li><a href="#juntos">PARA e Zettelkasten juntos</a></li>
+    <li><a href="#obsidian">Aplicando no Obsidian</a></li>
+    <li><a href="#openspec">Ligação com SDD/OpenSpec</a></li>
+    <li><a href="#exercicio">Exercício prático</a></li>
+    <li><a href="#videos">Vídeos</a></li>
+    <li><a href="#leituras">Leituras</a></li>
+    <li><a href="#quiz">Quiz de fixação</a></li>
+  </ol>
+</nav>
+
+<h2 id="problema">1. O problema: anotar muito e lembrar pouco</h2>
+<p>Você já estudou SDD, OpenSpec e agora várias outras aulas. Daqui a seis meses, onde vai estar o que aprendeu? Provavelmente espalhado: um trecho grifado num PDF, um rascunho no chat, uma pasta “estudos-2026” com arquivos chamados <code>notas-final-v2.md</code>.</p>
+<p>Há dois problemas diferentes aí:</p>
+<ul>
+  <li><b>Onde guardar</b> arquivos e materiais para achar depressa quando precisar. É um problema de <b>organização</b>. O PARA resolve.</li>
+  <li><b>Como transformar leitura em pensamento seu</b>, que se conecta e cresce com o tempo. É um problema de <b>conhecimento</b>. O Zettelkasten resolve.</li>
+</ul>
+<div class="ideia"><b>Ideia central</b>
+PARA organiza por <b>ação</b> (“para que projeto isto serve agora?”). Zettelkasten organiza por <b>conexão</b> (“com que outra ideia isto conversa?”). Um não substitui o outro: são camadas diferentes do mesmo cofre.</div>
+
+<h2 id="para">2. PARA: organizar por ação</h2>
+<p>O método <b>PARA</b> foi criado por <b>Tiago Forte</b>, autor de <i>Building a Second Brain</i> e de <i>The PARA Method</i>. A sigla são as quatro únicas categorias de primeiro nível:</p>
+<table>
+  <tr><th>Categoria</th><th>Definição (Forte)</th><th>Exemplo para você</th></tr>
+  <tr><td><b>P</b>rojects (projetos)</td><td>Esforços de curto prazo com um objetivo e um fim.</td><td>“Concluir a trilha Pensar antes de codar até janeiro”</td></tr>
+  <tr><td><b>A</b>reas (áreas)</td><td>Partes importantes da vida ou do trabalho que pedem atenção contínua, sem data de fim.</td><td>Carreira, Saúde, Finanças, Engenharia de software no trabalho</td></tr>
+  <tr><td><b>R</b>esources (recursos)</td><td>Assuntos de interesse que você está aprendendo ou acompanhando.</td><td>Arquitetura, Obsidian, IA generativa</td></tr>
+  <tr><td><b>A</b>rchives (arquivo)</td><td>Qualquer item das três anteriores que deixou de estar ativo, mas que vale guardar.</td><td>Projetos concluídos ou pausados, interesses antigos</td></tr>
+</table>
+<p>A ordem não é por acaso: vai do <b>mais acionável</b> (projetos) para o <b>menos acionável</b> (arquivo). Forte contrasta isso com a organização “de escola”, por matéria. Em vez de uma pasta “DDD” com tudo de DDD, o material de DDD que você usa agora fica dentro do projeto em que está sendo usado.</p>
+<figure>
+  <img src="assets/para.svg" alt="Fluxo do método PARA. Tudo cai primeiro na pasta 0-Entrada. A pergunta isso serve para o quê leva a 1-Projetos, se é um objetivo com prazo; 2-Áreas, se é responsabilidade contínua; ou 3-Recursos, se é assunto de interesse. Projetos terminados ou pausados, áreas que deixaram de ser cuidadas e recursos que perderam o interesse vão para 4-Arquivo, que guarda sem apagar.">
+  <figcaption>A pergunta que decide o lugar não é “de que assunto é?”, e sim “para que vou usar isto?”. A pasta de entrada é uma adição comum na prática, não uma das quatro letras.</figcaption>
+</figure>
+
+<h3>Projeto x área: a distinção que mais importa</h3>
+<p>“Estudar” é uma área: nunca acaba. “Terminar as 12 aulas da trilha e aplicar DDD numa change do laboratório” é um projeto: tem fim e dá para dizer “pronto”. Forte insiste em quebrar áreas em projetos, porque só projetos dão sensação de progresso e permitem avaliar a carga de trabalho.</p>
+<div class="analogia"><b>Analogia</b>
+Uma cozinha. Projetos são os ingredientes na bancada para o jantar de hoje. Áreas são a despensa que você mantém sempre abastecida. Recursos são o livro de receitas na prateleira. O arquivo é a caixa no armário de cima com a forma de bolo que você usa uma vez por ano.</div>
+<div class="armadilha"><b>Armadilha comum</b>
+Passar o fim de semana reorganizando pastas em vez de usar o material. PARA é para ser <b>rápido</b>: na dúvida, ponha no projeto em que vai usar, ou em recursos. Mover depois é barato.</div>
+
+<h2 id="zettel">3. Zettelkasten: a caixa de notas de Luhmann</h2>
+<p><b>Zettelkasten</b> é “caixa de fichas” em alemão. O método ficou famoso por <b>Niklas Luhmann</b>, sociólogo alemão. Segundo o Arquivo Niklas Luhmann da Universidade de Bielefeld, a caixa dele tem cerca de <b>90 mil fichas</b>, escritas entre os anos 1950 e 1990. O site zettelkasten.de conta 50 livros e mais de 600 artigos publicados por ele, e Luhmann atribuía boa parte dessa produção ao trabalho “em parceria” com a caixa.</p>
+<p>Os princípios, como o zettelkasten.de os resume:</p>
+<ul>
+  <li><b>Atomicidade</b>: cada nota tem <b>uma</b> ideia. Assim ela pode ser ligada a várias outras sem arrastar assuntos misturados.</li>
+  <li><b>Suas palavras</b>: nada de copiar e colar. Reescrever é o que obriga você a entender.</li>
+  <li><b>Links com explicação</b>: cada ligação diz <b>por que</b> as notas se conectam. “Ver também” sem motivo vale pouco.</li>
+  <li><b>Identificador único</b>: cada nota tem um endereço fixo para ser citada. No Obsidian, o nome do arquivo já cumpre esse papel.</li>
+  <li><b>Notas de estrutura</b>: notas-índice que organizam um assunto, como um sumário. No mundo Obsidian costumam ser chamadas de <b>MOC</b> (<i>Map of Content</i>).</li>
+</ul>
+<div class="ideia"><b>O ponto que muita gente perde</b>
+O Zettelkasten não é um arquivo de citações. É uma ferramenta para <b>pensar e escrever</b>. O valor está nas conexões que você faz ao adicionar uma nota, não na quantidade de notas.</div>
+
+<h2 id="tipos">4. Notas efêmeras, de literatura e permanentes</h2>
+<p>A divisão em tipos de nota foi popularizada por <b>Sönke Ahrens</b> no livro <i>How to Take Smart Notes</i> (2017), que explica o método de Luhmann para quem estuda e escreve:</p>
+<table>
+  <tr><th>Tipo</th><th>O que é</th><th>Vida útil</th></tr>
+  <tr><td><b>Efêmera</b> (<i>fleeting</i>)</td><td>Lembrete rápido de uma ideia, no meio do dia. Sem cuidado com forma.</td><td>Um ou dois dias: processe ou jogue fora.</td></tr>
+  <tr><td><b>De literatura</b> (<i>literature</i>)</td><td>O que uma fonte diz, curto e com suas palavras, com a referência.</td><td>Guardada junto da referência.</td></tr>
+  <tr><td><b>Permanente</b> (<i>permanent</i>)</td><td>Uma ideia <b>sua</b>, em frases completas, que se entende sozinha, ligada a outras.</td><td>Para sempre. É o coração da caixa.</td></tr>
+</table>
+<figure>
+  <img src="assets/zettelkasten.svg" alt="Fluxo do Zettelkasten. Nota efêmera, ideia rápida com vida útil de um ou dois dias, vira nota de literatura, com o que a fonte diz em suas palavras e referência, que vira nota permanente, uma ideia sua em frase completa. A nota permanente se liga em duas direções a outra nota permanente, com o porquê do link, e ambas aparecem numa nota de estrutura, o MOC. A nota efêmera é descartada depois de processada.">
+  <figcaption>O caminho de uma ideia: de rabisco a nota permanente ligada à rede. A nota efêmera não fica: ela é matéria-prima.</figcaption>
+</figure>
+<h3>Como é uma boa nota permanente</h3>
+<table>
+  <tr><th>Fraca</th><th>Boa</th></tr>
+  <tr><td>Título: “DDD”</td><td>Título: “Bounded contexts seguem as fronteiras da linguagem, não as do banco de dados”</td></tr>
+  <tr><td>Lista de tópicos copiados do slide</td><td>4 a 6 frases explicando a ideia com um exemplo do seu trabalho</td></tr>
+  <tr><td>Sem links</td><td>“Liga com [[Lei de Conway]] porque fronteiras de linguagem costumam ser fronteiras entre times”</td></tr>
+</table>
+<div class="armadilha"><b>Armadilha comum</b>
+O “cemitério de destaques”: centenas de trechos grifados e notas de literatura, nenhuma nota permanente. Se você nunca escreve com suas palavras, só mudou o lugar onde as coisas ficam esquecidas.</div>
+
+<h2 id="juntos">5. PARA e Zettelkasten juntos</h2>
+<p>Os dois brigam? Não, se cada um cuidar da sua camada:</p>
+<table>
+  <tr><th></th><th>PARA</th><th>Zettelkasten</th></tr>
+  <tr><td><b>Organiza</b></td><td>Pastas e arquivos (materiais, entregas, PDFs)</td><td>Ideias (notas permanentes e suas ligações)</td></tr>
+  <tr><td><b>Pergunta</b></td><td>Para que vou usar isto?</td><td>Com que ideia isto conversa?</td></tr>
+  <tr><td><b>Estrutura</b></td><td>Hierárquica, mudando com os projetos</td><td>Rede plana, crescendo para sempre</td></tr>
+  <tr><td><b>Muda de lugar?</b></td><td>Sim, do projeto ao arquivo</td><td>Não. A nota permanente não “acaba”</td></tr>
+</table>
+<p>Regra prática: projetos consomem e produzem notas; as notas permanentes ficam numa pasta própria, fora das quatro categorias, e são ligadas a partir dos projetos. Quando o projeto vai para o arquivo, as ideias continuam vivas na rede.</p>
+
+<h2 id="obsidian">6. Aplicando no Obsidian</h2>
+<p>Seu cofre do Obsidian já é a pasta <code>~/Estudos</code>, e os plugins nativos <b>Templates</b>, <b>Daily notes</b>, <b>Backlinks</b> e <b>Graph view</b> já estão ativados nele.</p>
+<h3>Estrutura de pastas sugerida</h3>
+<pre><code>~/Estudos/
+├── 0-Entrada/              <span class="c"># notas efêmeras e tudo que ainda não foi processado</span>
+├── 1-Projetos/
+│   └── Trilha Pensar antes de codar/   <span class="c"># progresso, exercícios, entregas</span>
+├── 2-Areas/
+│   ├── Carreira/
+│   └── Engenharia de software/
+├── 3-Recursos/
+│   └── Literatura/         <span class="c"># notas de literatura, uma por fonte</span>
+├── 4-Arquivo/
+├── Zettelkasten/           <span class="c"># notas permanentes + MOCs (rede plana, sem subpastas)</span>
+│
+│   <span class="c"># o que já existe continua onde está:</span>
+├── SDD-OpenSpec/           <span class="c"># material das aulas 1 e 2</span>
+├── topicos/                <span class="c"># aulas desta trilha (inclui os modelos desta aula)</span>
+└── _compartilhado/         <span class="c"># CSS e scripts das aulas</span></code></pre>
+<div class="armadilha"><b>Não mova as pastas das aulas</b>
+<code>SDD-OpenSpec</code>, <code>topicos</code> e <code>_compartilhado</code> são material gerado, com links relativos entre si e com o painel. Trate-as como <b>recursos</b> no sentido do PARA, mas deixe onde estão. Crie as pastas novas ao lado delas. Se não quiser criar nada agora, tudo bem: comece só com <code>0-Entrada</code> e <code>Zettelkasten</code>.</div>
+
+<h3>Os três modelos</h3>
+<p>Esta aula traz três modelos prontos em <code>topicos/para-zettelkasten/modelos/</code>:</p>
+<ul>
+  <li><b>Modelo - Nota de literatura</b>: referência, ideias da fonte com suas palavras, candidatas a nota permanente.</li>
+  <li><b>Modelo - Nota permanente</b>: título como afirmação, a ideia em frases completas, exemplo, conexões com o porquê.</li>
+  <li><b>Modelo - Nota de decisão</b>: contexto, opções, decisão e consequências. É um parente pessoal do ADR (<i>Architecture Decision Record</i>).</li>
+</ul>
+<p>Para usar sem copiar nada: <b>Configurações → Plugins principais → Templates → Template folder location</b> e informe <code>topicos/para-zettelkasten/modelos</code>. Depois, numa nota nova, rode no Command palette (<code>Ctrl+P</code>) o comando <b>“Templates: Insert template”</b>. Os modelos usam as variáveis <code>{{title}}</code> e <code>{{date}}</code>, que o Obsidian preenche com o título da nota e a data de hoje.</p>
+<h3>Hábitos que fazem o sistema funcionar</h3>
+<ul>
+  <li><b>Links antes de pastas</b>: escreva <code>[[</code> e ligue a nota a outra. O painel de Backlinks mostra quem aponta para a nota atual.</li>
+  <li><b>Esvazie a entrada</b> uma vez por semana: cada nota efêmera vira literatura, permanente, tarefa de projeto, ou lixo.</li>
+  <li><b>Comece pelo que você já sabe</b>: Ahrens, em entrevista a Forte, sugere não migrar tudo de uma vez e não começar da página em branco.</li>
+  <li><b>Graph view</b> é bonito, mas não é o objetivo. Uma nota sem nenhum link é o sinal a observar.</li>
+</ul>
+
+<h2 id="openspec">7. Ligação com SDD/OpenSpec</h2>
+<p>O OpenSpec já é, na prática, um sistema de conhecimento bem organizado, e as semelhanças ajudam a fixar os dois:</p>
+<table>
+  <tr><th>Conhecimento pessoal</th><th>OpenSpec</th></tr>
+  <tr><td>Projeto do PARA (tem fim)</td><td><code>openspec/changes/&lt;change&gt;/</code>: nasce, é implementada e termina</td></tr>
+  <tr><td>Arquivo do PARA</td><td><code>openspec/changes/archive/</code>: a change concluída sai do caminho, mas não é apagada</td></tr>
+  <tr><td>Nota permanente (dura para sempre)</td><td><code>openspec/specs/&lt;capability&gt;/</code>: a fonte da verdade que sobrevive às changes</td></tr>
+  <tr><td>Nota de literatura</td><td>A pesquisa feita no <code>/openspec-explore</code> antes de propor</td></tr>
+  <tr><td>Nota de decisão</td><td><code>design.md</code> (e ADRs): por que escolhemos este caminho</td></tr>
+  <tr><td>Atomicidade (uma ideia por nota)</td><td>Um comportamento por requisito</td></tr>
+</table>
+<p>Uso direto: antes de propor uma change, procure no cofre as notas permanentes sobre o assunto. Uma nota como “Bounded contexts seguem as fronteiras da linguagem” vira argumento no <code>proposal.md</code>; uma nota de decisão sua vira rascunho do <code>design.md</code>. Pensar antes de codar começa por ter onde achar o que você já pensou.</p>
+
+<h2 id="exercicio">8. Exercício prático</h2>
+<div class="pratica"><b>Sua vez</b>
+Escolha uma aula que você já estudou (por exemplo, a Aula 1 de SDD ou a aula de DDD estratégico) e transforme-a em <b>3 notas permanentes</b> no Obsidian, usando o modelo “Nota permanente”.<br>
+Regras: uma ideia por nota; título em forma de afirmação; 3 a 8 frases com suas palavras, sem abrir a aula enquanto escreve; um exemplo seu; pelo menos um link entre as três notas, com o porquê.</div>
+<details><summary>Dica 1: como escolher as 3 ideias</summary>
+Não escolha os títulos das seções (“O que é SDD”). Escolha <b>afirmações</b> que você defenderia numa conversa, de preferência uma que surpreendeu você. Pergunte: “o que desta aula eu explicaria a um colega no café?”.</details>
+<details><summary>Dica 2: teste de qualidade</summary>
+Leia cada nota fingindo que nunca viu a aula. Ela se entende sozinha? O título já diz a ideia? Se tirar o link, alguém sabe por que as notas se relacionam? Se alguma resposta for “não”, reescreva.</details>
+<details><summary>Exemplo de resposta (a partir da Aula 1 de SDD)</summary>
+<p><b>Nota 1: “Se a implementação pode mudar sem mudar o comportamento visível, não é spec, é design”</b><br>
+Uma spec descreve o que alguém pode observar e testar. Nome de classe, biblioteca e passo a passo ficam fora. Exemplo: “a senha expira em 30 minutos” é spec; “usar Nodemailer” é design. Liga com [[Requisito bom tem um comportamento só]] porque os dois são testes para saber se um texto pertence à spec.</p>
+<p><b>Nota 2: “Requisito bom tem um comportamento só; casos de borda viram cenários”</b><br>
+Quando um requisito junta “salvar, ordenar e notificar”, fica impossível testar ou revisar em partes. Cada borda (e-mail inexistente, link expirado) vira um cenário GIVEN/WHEN/THEN. Liga com [[Nota 1]].</p>
+<p><b>Nota 3: “A spec obriga a tomar decisões de produto antes que a IA as tome por você”</b><br>
+No vibe coding, a IA preenche as lacunas (quanto tempo vale o link?) sem avisar. Escrever o cenário força a decisão consciente. Liga com [[Bounded contexts seguem as fronteiras da linguagem]] porque, nos dois casos, escrever explicitamente revela ambiguidade escondida.</p>
+</details>
+
+<h2 id="videos">9. Vídeos</h2>
+<div class="videos">
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=UrmUYWOOyFg" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/UrmUYWOOyFg/hqdefault.jpg" alt="Miniatura: Tiago Forte, The PARA Method, Talks at Google"></a>
+    <div class="txt"><b>Tiago Forte | The PARA Method: Simplify, Organize, and Master Your Digital Life | Talks at Google</b>
+      <span class="meta">Talks at Google · inglês · 61 min</span>
+      O criador do PARA explicando o método, de onde ele veio e como usá-lo para decidir.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=kXnR7qX3BDc" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/kXnR7qX3BDc/hqdefault.jpg" alt="Miniatura: entrevista com Sönke Ahrens sobre How to Take Smart Notes"></a>
+    <div class="txt"><b>Interview and Q&amp;A with Sönke Ahrens on How to Take Smart Notes</b>
+      <span class="meta">Tiago Forte · inglês · 56 min</span>
+      O autor de <i>How to Take Smart Notes</i> conversa com o criador do PARA: os dois métodos na mesma mesa.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=7PF5nm45pM0" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/7PF5nm45pM0/hqdefault.jpg" alt="Miniatura: Meu Zettelkasten no Obsidian, parte final"></a>
+    <div class="txt"><b>Meu Zettelkasten no Obsidian. Parte Final</b>
+      <span class="meta">Edison Carlos · português · 8 min</span>
+      Notas permanentes e notas atômicas no Obsidian, na prática e em português. A série tem mais duas partes.</div>
+  </div>
+</div>
+
+<h2 id="leituras">10. Leituras</h2>
+<ul class="leituras">
+  <li><a href="https://fortelabs.com/blog/para/" target="_blank" rel="noopener">Tiago Forte, “The PARA Method: The Simple System for Organizing Your Digital Life in Seconds”</a> (Forte Labs). O texto de referência do método, pelo autor.</li>
+  <li><a href="https://zettelkasten.de/introduction/" target="_blank" rel="noopener">Sascha Fast, “Introduction to the Zettelkasten Method”</a> (zettelkasten.de). A introdução mais completa e cuidadosa sobre o método na web.</li>
+  <li><a href="https://www.soenkeahrens.de/en/takesmartnotes" target="_blank" rel="noopener">Sönke Ahrens, <i>How to Take Smart Notes</i></a> (site do livro). O livro que popularizou os tipos de nota e o fluxo de escrita.</li>
+  <li><a href="https://niklas-luhmann-archiv.de/" target="_blank" rel="noopener">Niklas Luhmann-Archiv</a> (Universidade de Bielefeld). A caixa original digitalizada: veja como eram as fichas e os números de Luhmann.</li>
+  <li><a href="https://obsidian.md/help/plugins/templates" target="_blank" rel="noopener">Obsidian Help, “Templates”</a>. Documentação oficial do plugin de modelos e das variáveis <code>{{title}}</code> e <code>{{date}}</code>.</li>
+</ul>
+
+<h2 id="quiz">11. Quiz de fixação</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="3" data-porque="Tem objetivo e prazo, então é projeto. Áreas não terminam; recursos são assuntos de interesse.">
+  <div class="q">1. “Migrar a API de pagamentos para a versão 2 até março” é, no PARA:</div>
+  <button class="op">Uma área, porque envolve uma responsabilidade do trabalho</button>
+  <button class="op">Um recurso, porque é um assunto técnico que vale estudar</button>
+  <button class="op">Um arquivo, porque trata de uma versão antiga do sistema</button>
+  <button class="op">Um projeto, porque tem um objetivo claro e uma data de fim</button>
+</div>
+
+<div class="quiz" data-certa="1" data-porque="Atomicidade: uma ideia por nota permite ligá-la a várias outras sem misturar assuntos.">
+  <div class="q">2. O que significa uma nota ser atômica no Zettelkasten?</div>
+  <button class="op">Ela tem no máximo cem palavras e nenhuma imagem</button>
+  <button class="op">Ela contém uma única ideia que se entende sozinha</button>
+  <button class="op">Ela não pode ter nenhum link para outras notas</button>
+  <button class="op">Ela é apagada depois que a ideia foi aproveitada</button>
+</div>
+
+<div class="quiz" data-certa="0" data-porque="A nota permanente é uma ideia sua, com suas palavras, completa e ligada à rede. A de literatura resume o que a fonte diz.">
+  <div class="q">3. Qual a diferença principal entre nota de literatura e nota permanente?</div>
+  <button class="op">Literatura resume a fonte; permanente é uma ideia sua, completa</button>
+  <button class="op">Literatura é escrita à mão; permanente é digitada no computador</button>
+  <button class="op">Literatura fica no arquivo; permanente fica na pasta de projetos</button>
+  <button class="op">Literatura tem links; permanente não pode ter nenhuma ligação</button>
+</div>
+
+<div class="quiz" data-certa="2" data-porque="PARA organiza por ação (para que vou usar); Zettelkasten organiza por conexão entre ideias. São camadas complementares.">
+  <div class="q">4. Como PARA e Zettelkasten se complementam?</div>
+  <button class="op">PARA serve para o trabalho e Zettelkasten serve só para a faculdade</button>
+  <button class="op">PARA substitui o Zettelkasten quando o cofre passa de mil notas</button>
+  <button class="op">PARA organiza materiais por ação; Zettelkasten liga ideias em rede</button>
+  <button class="op">PARA cuida das notas efêmeras e Zettelkasten cuida dos PDFs</button>
+</div>
+
+<div class="quiz" data-certa="3" data-porque="A change concluída vai para changes/archive, como um projeto terminado vai para Archives. As specs, como notas permanentes, continuam.">
+  <div class="q">5. No OpenSpec, o que mais se parece com mover um projeto concluído para o Arquivo do PARA?</div>
+  <button class="op">Criar uma nova capability dentro da pasta openspec/specs</button>
+  <button class="op">Rodar o explore para pesquisar o código antes de propor</button>
+  <button class="op">Escrever o design.md com as decisões técnicas da change</button>
+  <button class="op">Arquivar a change concluída em openspec/changes/archive</button>
+</div>
+
+<footer class="fim">
+  Dúvidas? Pergunte ao Professor no chat.<br>
+  <a href="../../painel.html">Voltar ao painel</a>
+</footer>
+</main>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

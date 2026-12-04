@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escrita técnica clara</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<style>
+  .videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+  .video { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; font-size: .92rem; }
+  .video img { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
+  .video div { padding: .6rem .8rem; }
+  .video b { display: block; line-height: 1.3; margin-bottom: .2rem; }
+  .video .meta { color: var(--muted); font-size: .85rem; }
+  ul.leituras li { margin-bottom: .5rem; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Trilha Pensar antes de codar · Requisitos e escrita</p>
+  <h1>Escrita técnica clara: menos palavras, menos dúvidas</h1>
+  <p class="lead">Ao final desta aula você vai organizar um texto técnico com a conclusão no começo, escrever frases com uma ideia só e em voz ativa, trocar parágrafos confusos por listas e tabelas e manter termos consistentes, para pessoas e para agentes de IA.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#porque">Por que dev precisa escrever bem</a></li>
+    <li><a href="#leitor">Comece pelo leitor</a></li>
+    <li><a href="#bluf">Pirâmide invertida e BLUF</a></li>
+    <li><a href="#frases">Uma ideia por frase, um tema por parágrafo</a></li>
+    <li><a href="#voz">Voz ativa: quem faz o quê</a></li>
+    <li><a href="#listas">Listas e tabelas</a></li>
+    <li><a href="#termos">Termos consistentes e palavras vazias</a></li>
+    <li><a href="#ia">Escrever para IA</a></li>
+    <li><a href="#openspec">Ligação com SDD/OpenSpec</a></li>
+    <li><a href="#exercicio">Exercício prático</a></li>
+    <li><a href="#videos">Vídeos</a></li>
+    <li><a href="#leituras">Leituras</a></li>
+    <li><a href="#quiz">Quiz de fixação</a></li>
+  </ol>
+</nav>
+
+<h2 id="porque">1. Por que dev precisa escrever bem</h2>
+<p>Dev escreve o dia inteiro: descrição de PR, mensagem de commit, comentário em chamado, relato de incidente, proposta de mudança, prompt para agente. Em SDD, a spec <b>é</b> o produto do seu pensamento. Se o texto é confuso, o código que sai dele também fica.</p>
+<p>A Google mantém cursos gratuitos de escrita técnica para engenheiros: <b>Technical Writing One</b>, <b>Technical Writing Two</b>, <b>Tech Writing for Accessibility</b> e <b>Writing Helpful Error Messages</b>. O público declarado inclui engenheiros de software, estudantes de computação e funções próximas, como gerentes de produto. Boa parte desta aula segue as regras do Technical Writing One.</p>
+<div class="ideia"><b>Ideia central</b>
+Texto técnico claro poupa o tempo do leitor. Ele diz a conclusão primeiro, usa uma ideia por frase, mostra quem faz o quê e chama a mesma coisa sempre pelo mesmo nome. Quanto menos o leitor precisa adivinhar, melhor, seja ele uma pessoa ou uma IA.</div>
+
+<h2 id="leitor">2. Comece pelo leitor</h2>
+<p>Antes de escrever, responda três perguntas:</p>
+<ol>
+  <li><b>Quem vai ler?</b> O time de suporte, o dev que vai manter, o gestor, um agente de IA?</li>
+  <li><b>O que essa pessoa já sabe?</b> Ela conhece o sistema? Sabe o que é “OLT” ou “pro rata”?</li>
+  <li><b>O que ela precisa fazer depois de ler?</b> Aprovar, corrigir, decidir, implementar?</li>
+</ol>
+<p>A mesma informação vira textos diferentes. Para o gestor: “o deploy de hoje atrasa 1 dia, sem impacto para o cliente”. Para o dev: “a migration 0042 trava a tabela <code>faturas</code> por ~8 min; vamos rodar em lotes de 10 mil”.</p>
+<div class="analogia"><b>Analogia</b>
+Escrever sem pensar no leitor é como explicar o caminho sem saber de onde a pessoa sai. “Vira à direita na padaria” só ajuda quem já está na rua da padaria.</div>
+
+<h2 id="bluf">3. Pirâmide invertida e BLUF</h2>
+<p>O jornalismo usa a <b>pirâmide invertida</b>: o mais importante vem primeiro, os detalhes depois. No mundo corporativo isso ganhou o nome de <b>BLUF</b> (<i>Bottom Line Up Front</i>, “conclusão na frente”). O leitor apressado lê a primeira frase e já sabe o que fazer. O curioso continua.</p>
+<figure>
+  <img src="assets/piramide-invertida.svg" alt="Quatro blocos em sequência vertical: 1 conclusão ou pedido, 2 contexto essencial, 3 detalhes, 4 referências. Um leitor com 10 segundos para no bloco 1 e já age; um leitor curioso ou uma IA vai até o bloco 4.">
+  <figcaption>Pirâmide invertida: cada bloco é menos essencial que o anterior. Quem para cedo não perde o principal.</figcaption>
+</figure>
+<p>Compare duas versões da mesma mensagem num canal do time:</p>
+<table>
+  <tr><th>Sem BLUF</th><th>Com BLUF</th></tr>
+  <tr><td>Ontem à noite começamos a ver alguns erros no job de cobrança, investigamos os logs e parece que o gateway mudou o formato da resposta para cartões recusados, o que fez o parser falhar, então algumas cobranças não foram registradas e precisamos decidir se reprocessamos hoje.</td>
+      <td><b>Preciso de aprovação até 14h para reprocessar 312 cobranças que falharam ontem.</b><br>Causa: o gateway mudou o formato da resposta de cartão recusado e nosso parser quebrou. Correção já está em produção. Detalhes e logs no chamado 8812.</td></tr>
+</table>
+<div class="armadilha"><b>Armadilha comum</b>
+Contar a história em ordem cronológica (“primeiro vimos, depois investigamos, então...”). É a ordem em que <b>você</b> viveu, não a ordem em que o leitor precisa. Cronologia vai para a seção de detalhes.</div>
+
+<h2 id="frases">4. Uma ideia por frase, um tema por parágrafo</h2>
+<p>Regras do Technical Writing One:</p>
+<ul>
+  <li><b>Frases curtas, uma ideia cada.</b> Uma frase com três “e” e dois “que” geralmente são três frases.</li>
+  <li><b>Primeira frase do parágrafo diz o ponto central.</b> O curso lembra que leitores apressados muitas vezes só leem essa frase.</li>
+  <li><b>Um parágrafo, um tema.</b> Frase que fala de outro assunto vai para outro parágrafo ou sai.</li>
+  <li><b>Tamanho confortável:</b> o curso sugere de três a cinco frases. Muitos parágrafos de uma frase só indicam organização ruim.</li>
+  <li><b>O quê, por quê, como:</b> um bom parágrafo diz qual é o ponto, por que importa e como o leitor usa ou confere a informação.</li>
+</ul>
+<pre><code><span class="c"># Antes (uma frase, quatro ideias)</span>
+O endpoint de faturas, que foi criado na versão 2 e que é usado pelo app e
+pelo portal, retorna 500 quando o assinante não tem contrato ativo, o que
+deveria ser 404, e isso gera alertas falsos no monitoramento.
+
+<span class="c"># Depois (quatro frases, uma ideia cada)</span>
+O endpoint de faturas retorna 500 quando o assinante não tem contrato ativo.
+O correto é 404. Esse erro gera alertas falsos no monitoramento.
+O app e o portal usam esse endpoint.</code></pre>
+
+<h2 id="voz">5. Voz ativa: quem faz o quê</h2>
+<p>Na voz ativa, o sujeito pratica a ação: “o job envia o e-mail”. Na passiva, a ação aparece sem dono: “o e-mail é enviado”. O curso da Google recomenda voz ativa na maior parte do tempo e passiva com moderação. Motivos:</p>
+<ul>
+  <li>A passiva às vezes <b>omite o agente</b>, e o leitor precisa adivinhar quem faz.</li>
+  <li>A ativa costuma ser mais curta.</li>
+  <li>Em requisitos, o agente omitido vira ambiguidade: quem envia? o sistema, o gateway, o atendente?</li>
+</ul>
+<table>
+  <tr><th>Passiva</th><th>Ativa</th></tr>
+  <tr><td>A fatura é cancelada após 90 dias.</td><td>O job de cobrança cancela a fatura após 90 dias sem pagamento.</td></tr>
+  <tr><td>Foi decidido que o cache será removido.</td><td>O time de plataforma decidiu remover o cache.</td></tr>
+  <tr><td>Os dados são validados.</td><td>A API valida CPF e e-mail antes de gravar.</td></tr>
+</table>
+<p>Como detectar a passiva em português: procure “ser/estar + particípio” (é enviado, foi decidido, são validados) e o “se” apassivador (“valida-se o CPF”).</p>
+<div class="armadilha"><b>Armadilha comum</b>
+Usar a passiva para não se comprometer em relato de incidente: “erros foram cometidos”. Diga quem fez o quê, sem culpa: “o deploy das 18h subiu sem a migration”. Sem sujeito, ninguém sabe o que corrigir.</div>
+
+<h2 id="listas">6. Listas e tabelas</h2>
+<p>O curso da Google recomenda transformar frases longas com itens embutidos em listas. Use esta regra:</p>
+<table>
+  <tr><th>O texto tem...</th><th>Use</th></tr>
+  <tr><td>Passos em ordem</td><td>Lista numerada</td></tr>
+  <tr><td>Itens sem ordem</td><td>Lista com marcadores</td></tr>
+  <tr><td>Itens comparados por vários atributos</td><td>Tabela</td></tr>
+  <tr><td>Uma explicação com causa e consequência</td><td>Parágrafo</td></tr>
+</table>
+<p>Cuidados com listas:</p>
+<ul>
+  <li>Mantenha os itens <b>paralelos</b>: todos começam com verbo, ou todos são substantivos.</li>
+  <li>Introduza a lista com uma frase que diga o que ela contém.</li>
+  <li>Não transforme tudo em lista. Raciocínio com “porque” e “portanto” precisa de parágrafo.</li>
+</ul>
+
+<h2 id="termos">7. Termos consistentes e palavras vazias</h2>
+<p>Em texto técnico, sinônimo é bug. Se o primeiro parágrafo fala em “assinante”, o segundo em “cliente” e o terceiro em “usuário”, o leitor se pergunta se são três coisas diferentes. Às vezes são.</p>
+<ul>
+  <li><b>Escolha um termo e use sempre.</b> Se “assinante” e “usuário do portal” são coisas diferentes, defina as duas.</li>
+  <li><b>Defina siglas na primeira vez</b>: “acordo de nível de serviço (SLA)”. Depois use só a sigla.</li>
+  <li><b>Mantenha um glossário</b> do domínio quando o projeto tiver muitos termos.</li>
+</ul>
+<p>Corte palavras que não acrescentam informação:</p>
+<table>
+  <tr><th>Em vez de</th><th>Escreva</th></tr>
+  <tr><td>é capaz de</td><td>pode</td></tr>
+  <tr><td>realizar a validação de</td><td>validar</td></tr>
+  <tr><td>no presente momento</td><td>agora</td></tr>
+  <tr><td>com o objetivo de</td><td>para</td></tr>
+  <tr><td>basicamente, simplesmente, obviamente</td><td>(apague)</td></tr>
+</table>
+<div class="ideia"><b>Cuidado com “simplesmente”</b>
+A palestra “Don't Say Simply”, de Jim Fisher, mostra como palavras como “simplesmente” e “basta” soam inofensivas para quem escreve e frustrantes para quem lê e não conseguiu. Se fosse simples, o leitor não estaria lendo a documentação.</div>
+
+<figure>
+  <img src="assets/revisao-texto.svg" alt="Checklist vertical de revisão: quem lê e o que já sabe; a primeira frase diz a conclusão; uma ideia por frase e um tema por parágrafo; voz ativa; sequência virou lista e comparação virou tabela; mesmo termo para a mesma coisa; cortou palavras vazias e etc.">
+  <figcaption>Roteiro de revisão em sete perguntas. Use antes de publicar um PR, uma spec ou um prompt longo.</figcaption>
+</figure>
+
+<h2 id="ia">8. Escrever para IA</h2>
+<p>As mesmas regras valem para prompts e specs lidas por agentes. O guia de boas práticas de prompt da Anthropic sugere pensar no Claude como “um funcionário brilhante, mas novo, sem contexto sobre suas normas e fluxos de trabalho”. E propõe um teste: mostre o prompt a um colega com pouco contexto; se ele ficaria confuso, o modelo também ficará.</p>
+<table>
+  <tr><th>Regra de escrita técnica</th><th>Por que ajuda a IA</th></tr>
+  <tr><td>Conclusão e objetivo primeiro</td><td>O agente sabe o que é sucesso antes de ler os detalhes</td></tr>
+  <tr><td>Passos em lista numerada</td><td>O guia da Anthropic recomenda listas quando ordem ou completude importam</td></tr>
+  <tr><td>Dizer o porquê</td><td>O guia indica que explicar a motivação ajuda o modelo a acertar casos não previstos</td></tr>
+  <tr><td>Termos consistentes</td><td>Dois nomes para a mesma coisa podem virar duas entidades no código</td></tr>
+  <tr><td>Voz ativa com sujeito</td><td>O agente sabe qual componente implementa cada comportamento</td></tr>
+  <tr><td>Sem “etc.” nem “e afins”</td><td>O agente completa a lista do jeito dele</td></tr>
+</table>
+<pre><code><span class="c"># Prompt vago</span>
+Melhora o tratamento de erros do módulo de cobrança, tá meio bagunçado.
+
+<span class="c"># Prompt claro</span>
+Objetivo: padronizar os erros da API de cobrança para o app exibir
+mensagens úteis.
+Contexto: hoje cada endpoint retorna erros em formatos diferentes;
+o app mostra "Erro desconhecido" em 40% dos casos.
+Faça:
+1. Liste os formatos de erro atuais em src/cobranca/ antes de mudar.
+2. Use o formato {"codigo", "mensagem", "detalhes"} em todos os endpoints.
+3. Não altere os códigos HTTP existentes.
+Pronto quando: os testes de src/cobranca/ passam e cada endpoint tem
+um teste de erro no novo formato.</code></pre>
+
+<h2 id="openspec">9. Ligação com SDD/OpenSpec</h2>
+<p>Cada artefato do OpenSpec é um texto técnico com um leitor diferente. As regras desta aula se aplicam a todos.</p>
+<table>
+  <tr><th>Artefato</th><th>Leitor principal</th><th>Regra que mais pesa</th></tr>
+  <tr><td><code>proposal.md</code> (Why)</td><td>Quem aprova a mudança</td><td>BLUF: 1 ou 2 frases com o problema e o valor</td></tr>
+  <tr><td><code>specs/</code> (Requirements)</td><td>Você, o revisor e o agente</td><td>Voz ativa com sujeito (“o sistema SHALL”), uma ideia por requisito, termos consistentes</td></tr>
+  <tr><td><code>design.md</code> (Decisions)</td><td>O dev de daqui a 6 meses</td><td>Decisão primeiro, depois alternativas e trade-offs em tabela</td></tr>
+  <tr><td><code>tasks.md</code></td><td>O agente que vai implementar</td><td>Lista numerada, um verbo por tarefa, critério de verificação explícito</td></tr>
+  <tr><td><code>AGENTS.md</code> / <code>CLAUDE.md</code></td><td>Todo agente que abre o repositório</td><td>Curto, em listas, com o porquê de cada regra</td></tr>
+</table>
+<p>Termos consistentes são ainda mais críticos em specs: o nome que você usa na spec tende a virar nome de classe, tabela e endpoint. Se a spec chama de “assinatura” num requisito e “contrato” em outro, prepare-se para encontrar <code>Subscription</code> e <code>Contract</code> no código.</p>
+
+<h2 id="exercicio">10. Exercício prático</h2>
+<div class="pratica"><b>Sua vez: reescreva o parágrafo confuso</b>
+Este parágrafo veio na descrição de um PR. Reescreva aplicando BLUF, uma ideia por frase, voz ativa, lista onde couber e termos consistentes. Meta: um revisor entende o que fazer em 15 segundos.<br><br>
+<i>“Basicamente, foi feita uma refatoração no módulo de notificações, que estava meio confuso, onde agora as mensagens que antes eram enviadas pelo serviço antigo passam a ser enviadas pelo novo serviço de filas, sendo que os clientes, assinantes e usuários que tinham opt-out continuam sem receber, e também foi corrigido um bug de duplicidade e ajustados alguns testes etc., e é importante que antes do merge seja rodada a migration, senão as notificações param.”</i></div>
+<details><summary>Dica 1: o que pensar</summary>
+Qual é a informação que, se o revisor ignorar, causa um incidente? Ela vai na primeira frase. Depois, liste as mudanças. Marque as passivas (“foi feita”, “seja rodada”) e as palavras vazias (“basicamente”, “meio”, “etc.”). “Clientes, assinantes e usuários” são a mesma coisa?</details>
+<details><summary>Dica 2: estrutura</summary>
+Use três blocos: (1) aviso de ação obrigatória, (2) lista do que mudou, um verbo por item, (3) como testar. Troque o “etc.” pela lista real de testes ajustados, ou apague. Escolha um único termo para quem recebe notificações.</details>
+<details><summary>Exemplo de resposta</summary>
+<pre><code><b>Antes do merge, rode a migration 0057_notificacoes_fila.</b> Sem ela, o envio
+de notificações para.
+
+O que muda:
+- O serviço de filas passa a enviar as notificações. O serviço antigo
+  (NotificadorLegado) deixa de ser chamado.
+- Assinantes com opt-out continuam sem receber notificações.
+- Corrige o envio duplicado quando o job reiniciava no meio do lote
+  (chamado 8790).
+- Atualiza os testes de envio e de opt-out para o novo serviço.
+
+Como testar: rode a migration em homologação, dispare o job com o
+assinante de teste 1042 e confira que chega 1 notificação, não 2.</code></pre>
+<p>Repare: o risco ficou na primeira linha, “clientes, assinantes e usuários” virou só “assinantes”, o “etc.” virou um item concreto e cada frase tem um sujeito. Se o revisor ler só a primeira linha, o incidente já foi evitado.</p>
+</details>
+
+<h2 id="videos">11. Vídeos</h2>
+<div class="videos">
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=V5cFgutCy6U" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/V5cFgutCy6U/hqdefault.jpg" alt="Miniatura: 5 dicas para melhorar a sua escrita técnica como desenvolvedor"></a>
+    <div><b>5 dicas para melhorar a sua escrita técnica como desenvolvedor</b>
+    <span class="meta">Heidi Makes · pt · 5 min</span><br>
+    Introdução curta, em português, com dicas práticas para devs.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=hKKeqDERssg" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/hKKeqDERssg/hqdefault.jpg" alt="Miniatura: Every Engineer is also a Writer"></a>
+    <div><b>Every Engineer is also a Writer</b>
+    <span class="meta">Google Open Online Education · en · 1 min</span><br>
+    Apresentação oficial dos cursos gratuitos de escrita técnica da Google.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=gsT2BBWBVmM" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/gsT2BBWBVmM/hqdefault.jpg" alt="Miniatura: Don't Say Simply, Jim Fisher"></a>
+    <div><b>Don't Say Simply - Jim Fisher</b>
+    <span class="meta">Write the Docs · en · 30 min</span><br>
+    Palestra clássica sobre palavras que soam inofensivas e afastam o leitor.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=l8pFr1y14f8" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/l8pFr1y14f8/hqdefault.jpg" alt="Miniatura: The Joy of Docs, Dana Scheider"></a>
+    <div><b>The Joy of Docs: Technical Writing for Developers and Engineers by Dana Scheider</b>
+    <span class="meta">Ruby Australia · en · 31 min</span><br>
+    Por que escrita técnica é habilidade de engenharia e como melhorar nela.</div>
+  </div>
+</div>
+
+<h2 id="leituras">12. Leituras</h2>
+<ul class="leituras">
+  <li><a href="https://developers.google.com/tech-writing" target="_blank" rel="noopener">Technical Writing</a>, Google for Developers. Página dos quatro cursos gratuitos de escrita técnica para engenheiros.</li>
+  <li><a href="https://developers.google.com/tech-writing/one" target="_blank" rel="noopener">Technical Writing One</a>, Google for Developers. O curso base: frases curtas, voz ativa, listas, parágrafos e público.</li>
+  <li><a href="https://developers.google.com/style" target="_blank" rel="noopener">Google developer documentation style guide</a>, Google. Referência para consultar dúvidas pontuais de estilo.</li>
+  <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices" target="_blank" rel="noopener">Prompting best practices</a>, Anthropic. A seção “Be clear and direct” aplica escrita técnica a prompts.</li>
+</ul>
+
+<h2 id="quiz">13. Quiz de fixação</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="3" data-porque="BLUF põe a conclusão ou o pedido na primeira frase. Quem para cedo já sabe o que fazer.">
+  <div class="q">1. O que significa aplicar BLUF numa mensagem?</div>
+  <button class="op">Contar os fatos na ordem em que aconteceram</button>
+  <button class="op">Colocar os links e referências logo no início</button>
+  <button class="op">Resumir tudo numa lista no final da mensagem</button>
+  <button class="op">Colocar a conclusão ou o pedido na primeira frase</button>
+</div>
+
+<div class="quiz" data-certa="1" data-porque="Na voz ativa, o sujeito pratica a ação e o leitor sabe quem faz. As outras frases escondem o agente.">
+  <div class="q">2. Qual frase está na voz ativa?</div>
+  <button class="op">A fatura é cancelada depois de 90 dias</button>
+  <button class="op">O job de cobrança cancela a fatura após 90 dias</button>
+  <button class="op">Foi decidido que a fatura será cancelada</button>
+  <button class="op">Cancela-se a fatura depois de 90 dias sem pagamento</button>
+</div>
+
+<div class="quiz" data-certa="0" data-porque="Itens comparados por vários atributos cabem melhor numa tabela. Passos em ordem vão em lista numerada.">
+  <div class="q">3. Você vai comparar três gateways de pagamento por taxa, prazo e suporte a Pix. Qual formato usar?</div>
+  <button class="op">Uma tabela com um gateway por linha e um atributo por coluna</button>
+  <button class="op">Um parágrafo longo comparando os três gateways em sequência</button>
+  <button class="op">Uma lista numerada com os gateways em ordem alfabética</button>
+  <button class="op">Três parágrafos curtos de uma frase, um para cada gateway</button>
+</div>
+
+<div class="quiz" data-certa="2" data-porque="Sinônimos em texto técnico fazem o leitor (e a IA) supor entidades diferentes. Escolha um termo e mantenha.">
+  <div class="q">4. Por que evitar alternar “assinante”, “cliente” e “usuário” numa spec?</div>
+  <button class="op">Porque palavras repetidas deixam o texto cansativo</button>
+  <button class="op">Porque o OpenSpec só aceita um substantivo por arquivo</button>
+  <button class="op">Porque o leitor e a IA podem achar que são coisas diferentes</button>
+  <button class="op">Porque termos em português não funcionam bem com agentes</button>
+</div>
+
+<div class="quiz" data-certa="1" data-porque="O teste sugerido pela Anthropic: se um colega com pouco contexto ficaria confuso com o prompt, o modelo também ficará.">
+  <div class="q">5. Qual teste o guia da Anthropic sugere para saber se um prompt está claro?</div>
+  <button class="op">Rodar o mesmo prompt três vezes e comparar os resultados</button>
+  <button class="op">Mostrar a um colega com pouco contexto e ver se ele entende</button>
+  <button class="op">Contar as palavras e manter o prompt com menos de cem</button>
+  <button class="op">Escrever o prompt em inglês e só depois traduzir de volta</button>
+</div>
+
+<footer class="fim">
+  Dúvidas? Pergunte ao Professor no chat.<br>
+  <a href="../../painel.html">Voltar ao painel</a>
+</footer>
+</main>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

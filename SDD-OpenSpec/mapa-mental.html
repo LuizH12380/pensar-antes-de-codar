@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+<title>Markmap</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+}
+#mindmap {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/markmap-toolbar@0.18.10/dist/style.css">
+</head>
+<body>
+<svg id="mindmap"></svg>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script><script src="https://cdn.jsdelivr.net/npm/markmap-view@0.18.10/dist/browser/index.js"></script><script src="https://cdn.jsdelivr.net/npm/markmap-toolbar@0.18.10/dist/index.js"></script><script>((...args) => {
+                        const r = args[0];
+                        setTimeout(r);
+                    })(() => {
+        // Serialized into HTML by fillTemplate; runs in the browser.
+        const { markmap, mm } = window;
+        const tb = new markmap.Toolbar();
+        tb.attach(mm);
+        const el = tb.render();
+        el.setAttribute("style", "position:absolute;bottom:20px;right:20px");
+        document.body.append(el);
+        setTimeout(() => {
+            if (mm && typeof mm.fit === "function") {
+                mm.fit();
+            }
+        }, 1200);
+    })</script><script>((getMarkmap, getOptions, root2, jsonOptions) => {
+              const markmap = getMarkmap();
+              window.mm = markmap.Markmap.create(
+                "svg#mindmap",
+                (getOptions || markmap.deriveOptions)(jsonOptions),
+                root2
+              );
+            })(() => window.markmap,null,{"content":"SDD e OpenSpec","children":[{"content":"Problema","children":[{"content":"Vibe coding: pedido vago","children":[],"payload":{"tag":"li","lines":"3,4"}},{"content":"IA adivinha a inten&#xe7;&#xe3;o","children":[],"payload":{"tag":"li","lines":"4,5"}},{"content":"C&#xf3;digo &quot;parece certo&quot;, mas erra","children":[],"payload":{"tag":"li","lines":"5,7"}}],"payload":{"tag":"h2","lines":"2,3"}},{"content":"SDD","children":[{"content":"N&#xed;veis","children":[{"content":"Spec-first: guia a tarefa atual","children":[],"payload":{"tag":"li","lines":"12,13"}},{"content":"Spec-anchored: mantida e evolu&#xed;da","children":[],"payload":{"tag":"li","lines":"13,14"}},{"content":"Spec-as-source: s&#xf3; a spec &#xe9; editada","children":[],"payload":{"tag":"li","lines":"14,15"}}],"payload":{"tag":"h3","lines":"11,12"}},{"content":"Camadas","children":[{"content":"Spec: o qu&#xea; e por qu&#xea;","children":[],"payload":{"tag":"li","lines":"16,17"}},{"content":"Design: como","children":[],"payload":{"tag":"li","lines":"17,18"}},{"content":"Tasks: passos verific&#xe1;veis","children":[],"payload":{"tag":"li","lines":"18,19"}}],"payload":{"tag":"h3","lines":"15,16"}},{"content":"Cuidados","children":[{"content":"Burocracia em mudan&#xe7;a pequena","children":[],"payload":{"tag":"li","lines":"20,21"}},{"content":"Muito markdown para revisar","children":[],"payload":{"tag":"li","lines":"21,22"}},{"content":"Falsa sensa&#xe7;&#xe3;o de controle","children":[],"payload":{"tag":"li","lines":"22,24"}}],"payload":{"tag":"h3","lines":"19,20"}}],"payload":{"tag":"h2","lines":"7,8"}},{"content":"Requisito","children":[{"content":"SHALL / MUST","children":[],"payload":{"tag":"li","lines":"25,26"}},{"content":"Um comportamento por requisito","children":[],"payload":{"tag":"li","lines":"26,27"}},{"content":"Cen&#xe1;rios GIVEN / WHEN / THEN","children":[],"payload":{"tag":"li","lines":"27,28"}},{"content":"Cen&#xe1;rio = caso de teste","children":[],"payload":{"tag":"li","lines":"28,30"}}],"payload":{"tag":"h2","lines":"24,25"}},{"content":"OpenSpec","children":[{"content":"Pastas","children":[{"content":"openspec/specs: o sistema hoje","children":[],"payload":{"tag":"li","lines":"32,33"}},{"content":"openspec/changes: mudan&#xe7;as propostas","children":[],"payload":{"tag":"li","lines":"33,34"}},{"content":"changes/archive: hist&#xf3;rico com data","children":[],"payload":{"tag":"li","lines":"34,35"}},{"content":"config.yaml: contexto e regras","children":[],"payload":{"tag":"li","lines":"35,36"}}],"payload":{"tag":"h3","lines":"31,32"}},{"content":"Ciclo","children":[{"content":"/openspec-explore","children":[],"payload":{"tag":"li","lines":"37,38"}},{"content":"/openspec-propose (s&#xf3; planeja)","children":[],"payload":{"tag":"li","lines":"38,39"}},{"content":"/openspec-apply-change","children":[],"payload":{"tag":"li","lines":"39,40"}},{"content":"/openspec-archive-change","children":[],"payload":{"tag":"li","lines":"40,41"}}],"payload":{"tag":"h3","lines":"36,37"}},{"content":"Artefatos","children":[{"content":"proposal.md: Why, What Changes, Capabilities, Impact","children":[],"payload":{"tag":"li","lines":"42,43"}},{"content":"specs delta: o qu&#xea;","children":[],"payload":{"tag":"li","lines":"43,44"}},{"content":"design.md: como (opcional)","children":[],"payload":{"tag":"li","lines":"44,45"}},{"content":"tasks.md: checkboxes com verifica&#xe7;&#xe3;o","children":[],"payload":{"tag":"li","lines":"45,46"}}],"payload":{"tag":"h3","lines":"41,42"}},{"content":"Deltas","children":[{"content":"ADDED: novo","children":[],"payload":{"tag":"li","lines":"47,48"}},{"content":"MODIFIED: bloco inteiro","children":[],"payload":{"tag":"li","lines":"48,49"}},{"content":"REMOVED: Reason + Migration","children":[],"payload":{"tag":"li","lines":"49,50"}},{"content":"RENAMED: FROM / TO","children":[],"payload":{"tag":"li","lines":"50,51"}}],"payload":{"tag":"h3","lines":"46,47"}},{"content":"Armadilhas","children":[{"content":"&quot;DEVE&quot; falha no --strict","children":[],"payload":{"tag":"li","lines":"52,53"}},{"content":"Cen&#xe1;rio precisa de ####","children":[],"payload":{"tag":"li","lines":"53,54"}},{"content":"skip_specs para refatora&#xe7;&#xe3;o","children":[],"payload":{"tag":"li","lines":"54,56"}}],"payload":{"tag":"h3","lines":"51,52"}}],"payload":{"tag":"h2","lines":"30,31"}},{"content":"Ferramentas","children":[{"content":"Kiro (AWS)","children":[],"payload":{"tag":"li","lines":"57,58"}},{"content":"Spec Kit (GitHub)","children":[],"payload":{"tag":"li","lines":"58,59"}},{"content":"Tessl","children":[],"payload":{"tag":"li","lines":"59,60"}},{"content":"OpenSpec (Fission-AI)","children":[],"payload":{"tag":"li","lines":"60,61"}}],"payload":{"tag":"h2","lines":"56,57"}}],"payload":{"tag":"h1","lines":"0,1"}},{"initialExpandLevel":-1})</script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
+    <textarea id="original-markdown" style="display:none;"># SDD e OpenSpec
+
+## Problema
+- Vibe coding: pedido vago
+- IA adivinha a intenção
+- Código &quot;parece certo&quot;, mas erra
+
+## SDD
+- Spec antes do código
+- Spec = fonte da verdade (você + IA)
+- Spec descreve comportamento, não implementação
+### Níveis
+- Spec-first: guia a tarefa atual
+- Spec-anchored: mantida e evoluída
+- Spec-as-source: só a spec é editada
+### Camadas
+- Spec: o quê e por quê
+- Design: como
+- Tasks: passos verificáveis
+### Cuidados
+- Burocracia em mudança pequena
+- Muito markdown para revisar
+- Falsa sensação de controle
+
+## Requisito
+- SHALL / MUST
+- Um comportamento por requisito
+- Cenários GIVEN / WHEN / THEN
+- Cenário = caso de teste
+
+## OpenSpec
+### Pastas
+- openspec/specs: o sistema hoje
+- openspec/changes: mudanças propostas
+- changes/archive: histórico com data
+- config.yaml: contexto e regras
+### Ciclo
+- /openspec-explore
+- /openspec-propose (só planeja)
+- /openspec-apply-change
+- /openspec-archive-change
+### Artefatos
+- proposal.md: Why, What Changes, Capabilities, Impact
+- specs delta: o quê
+- design.md: como (opcional)
+- tasks.md: checkboxes com verificação
+### Deltas
+- ADDED: novo
+- MODIFIED: bloco inteiro
+- REMOVED: Reason + Migration
+- RENAMED: FROM / TO
+### Armadilhas
+- &quot;DEVE&quot; falha no --strict
+- Cenário precisa de ####
+- skip_specs para refatoração
+
+## Ferramentas
+- Kiro (AWS)
+- Spec Kit (GitHub)
+- Tessl
+- OpenSpec (Fission-AI)</textarea>
+    
+    <style>
+      .mm-export-toolbar {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+        background: rgba(255, 255, 255, 0.9);
+        border-radius: 8px;
+        padding: 8px 16px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        display: flex;
+        gap: 10px;
+      }
+      .mm-export-btn {
+        padding: 6px 12px;
+        border: none;
+        border-radius: 4px;
+        background-color: #3498db;
+        color: white;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background-color 0.3s;
+      }
+      .mm-export-btn:hover { background-color: #2980b9; }
+      .mm-copy-btn { background-color: #27ae60; }
+      .mm-copy-btn:hover { background-color: #219653; }
+      @media print {
+        .mm-export-toolbar, .mm-toolbar { display: none !important; }
+        svg.markmap, svg#mindmap, #mindmap svg {
+          display: block !important;
+          visibility: visible !important;
+          opacity: 1 !important;
+          height: 100vh !important;
+          width: 100% !important;
+          max-width: 100% !important;
+          max-height: 100vh !important;
+          overflow: visible !important;
+          page-break-inside: avoid !important;
+        }
+        body, html {
+          height: 100% !important;
+          width: 100% !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          overflow: visible !important;
+        }
+      }
+    </style>
+  
+    
+    <script>
+      (function() {
+        const labels = {"exportPng":"Export PNG","exportJpg":"Export JPG","exportSvg":"Export SVG","copyMarkdown":"Copy Markdown","copied":"✓ Copied","copyFailed":"Failed to copy to clipboard, please check browser permissions","copyError":"Unable to copy Markdown: ","exportFailed":"Image export failed: ","pngTitle":"Export as PNG image","jpgTitle":"Export as JPG image","svgTitle":"Export as SVG image","copyTitle":"Copy original Markdown content"};
+        const exportToolbar = document.createElement('div');
+        exportToolbar.className = 'mm-export-toolbar';
+        document.body.appendChild(exportToolbar);
+
+        function addBtn(className, text, title, onClick) {
+          const btn = document.createElement('button');
+          btn.className = 'mm-export-btn ' + className;
+          btn.textContent = text;
+          btn.title = title;
+          btn.onclick = onClick;
+          exportToolbar.appendChild(btn);
+          return btn;
+        }
+
+        addBtn('png-export', labels.exportPng, labels.pngTitle, () => exportToImage('png'));
+        addBtn('jpg-export', labels.exportJpg, labels.jpgTitle, () => exportToImage('jpeg'));
+        addBtn('svg-export', labels.exportSvg, labels.svgTitle, () => exportToImage('svg'));
+        const copyBtn = addBtn('mm-copy-btn copy-markdown', labels.copyMarkdown, labels.copyTitle, copyOriginalMarkdown);
+
+        function copyOriginalMarkdown() {
+          try {
+            const markdownElement = document.getElementById('original-markdown');
+            if (!markdownElement) throw new Error('Original Markdown content not found');
+            navigator.clipboard.writeText(markdownElement.value)
+              .then(() => {
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = labels.copied;
+                copyBtn.style.backgroundColor = '#2ecc71';
+                setTimeout(() => {
+                  copyBtn.textContent = originalText;
+                  copyBtn.style.backgroundColor = '';
+                }, 2000);
+              })
+              .catch(() => alert(labels.copyFailed));
+          } catch (e) {
+            alert(labels.copyError + (e && e.message ? e.message : e));
+          }
+        }
+
+        function exportToImage(format) {
+          try {
+            const node = window.mm.svg._groups[0][0];
+            if (!node) throw new Error('Cannot find mind map SVG element');
+            window.mm.fit().then(() => {
+              const options = {
+                backgroundColor: '#ffffff',
+                quality: 1.0,
+                width: node.getBoundingClientRect().width,
+                height: node.getBoundingClientRect().height
+              };
+              const exportPromise = format === 'svg'
+                ? htmlToImage.toSvg(node, options)
+                : format === 'jpeg'
+                  ? htmlToImage.toJpeg(node, options)
+                  : htmlToImage.toPng(node, options);
+              exportPromise.then((dataUrl) => {
+                const link = document.createElement('a');
+                const timestamp = new Date().toISOString().slice(0, 10);
+                const ext = format === 'jpeg' ? 'jpg' : format;
+                link.download = 'markmap-' + timestamp + '.' + ext;
+                link.href = dataUrl;
+                link.click();
+              }).catch((err) => console.error('Export failed:', err));
+            });
+          } catch (e) {
+            alert(labels.exportFailed + (e && e.message ? e.message : e));
+          }
+        }
+      })();
+    </script>
+  
+  
+</body>
+</html>

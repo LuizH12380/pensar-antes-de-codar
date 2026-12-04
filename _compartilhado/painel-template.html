@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel de Estudos · Pensar antes de codar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#14213D;--muted:#4A5872;--paper:#F6F8F9;--surface:#fff;--line:#D5DEE3;
+  --accent:#0B7A75;--accent-soft:#E3EEF0;--warn:#9A5B00;--warn-soft:#FFF4E0;--good:#1D6B3A;--good-soft:#E4F3E9;
+  --g1:#0B7A75;--g2:#6B5BA8;--g3:#B5552B;--g4:#2F6DB5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"IBM Plex Sans","Segoe UI",Arial,sans-serif;line-height:1.55}
+a{color:var(--accent)}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+header.topo{background:var(--ink);color:#fff;padding:1.6rem 1.25rem 1.2rem}
+.topo .wrap{max-width:72rem;margin:0 auto;display:grid;grid-template-columns:1fr auto;gap:1rem 2rem;align-items:end}
+.topo h1{font-family:"Source Serif 4",Georgia,serif;font-size:2rem;margin:.1rem 0 .2rem}
+.topo p{margin:0;color:#C9D3E3}
+.anel{display:flex;align-items:center;gap:.9rem}
+.anel svg{width:84px;height:84px}
+.anel .num{font-family:"Source Serif 4",serif;font-size:1.5rem;font-weight:700}
+.anel small{display:block;color:#C9D3E3}
+
+nav.abas{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav.abas .wrap{max-width:72rem;margin:0 auto;display:flex;gap:.2rem;overflow-x:auto;padding:0 1rem}
+nav.abas button{background:none;border:0;border-bottom:3px solid transparent;padding:.85rem 1rem;color:var(--muted);font-weight:600;white-space:nowrap;min-height:44px}
+nav.abas button[aria-selected=true]{color:var(--ink);border-color:var(--accent)}
+
+main{max-width:72rem;margin:0 auto;padding:1.5rem 1.25rem 4rem}
+h2{font-family:"Source Serif 4",Georgia,serif;font-size:1.45rem;margin:1.8rem 0 .7rem}
+h2:first-child{margin-top:.2rem}
+
+.continuar{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:8px;padding:1rem 1.2rem;display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap}
+.continuar b{display:block;font-size:1.1rem}
+.btn{display:inline-block;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:.6rem 1rem;text-decoration:none;font-weight:600;min-height:44px}
+.btn.sec{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+
+.filtros{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}
+.filtros button{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:.35rem .9rem;color:var(--muted);min-height:38px}
+.filtros button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.filtros input{flex:1;min-width:12rem;border:1px solid var(--line);border-radius:999px;padding:.4rem .9rem;font:inherit}
+
+.grupo{margin-top:1.6rem}
+.grupo h3{font-family:"Source Serif 4",serif;font-size:1.15rem;margin:0 0 .7rem;display:flex;align-items:center;gap:.5rem}
+.grupo h3 i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:1rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.55rem;border-top:4px solid var(--cor)}
+.card .ord{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--muted)}
+.card h4{margin:0;font-size:1.12rem}
+.card .sub{margin:0;color:var(--muted);font-size:.93rem}
+.meta{display:flex;gap:.4rem;flex-wrap:wrap;font-size:.8rem}
+.tag{border:1px solid var(--line);border-radius:4px;padding:.05rem .45rem;color:var(--muted)}
+.tag.alta{border-color:var(--accent);color:var(--accent)}
+.tag.status-concluido{background:var(--good-soft);color:var(--good);border-color:var(--good)}
+.tag.status-andamento{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
+.barra{height:8px;background:var(--accent-soft);border-radius:99px;overflow:hidden}
+.barra span{display:block;height:100%;background:var(--cor);border-radius:99px;transition:width .3s}
+.card .acoes{margin-top:auto;display:flex;gap:.5rem}
+
+/* Detalhe */
+.det-topo{border-left:6px solid var(--cor);padding-left:1rem}
+.det-topo h2{margin:.2rem 0}
+.voltar{background:none;border:0;color:var(--accent);padding:.3rem 0;font-weight:600;min-height:44px}
+.det-grid{display:grid;grid-template-columns:2fr 1fr;gap:1.5rem;align-items:start}
+.caixa{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:1rem 1.1rem;margin-bottom:1rem}
+.caixa h3{margin:0 0 .6rem;font-size:1.02rem}
+.item{display:flex;gap:.7rem;align-items:flex-start;padding:.55rem 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item input{width:20px;height:20px;margin-top:.15rem;accent-color:var(--accent);flex:none}
+.item .txt{flex:1}
+.item .txt small{display:block;color:var(--muted)}
+.item.feito .titulo{text-decoration:line-through;color:var(--muted)}
+.videos{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.9rem}
+.video{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface);display:flex;flex-direction:column}
+.video a.thumb{position:relative;display:block;aspect-ratio:16/9;background:#000}
+.video img{width:100%;height:100%;object-fit:cover;display:block}
+.video .play{position:absolute;inset:0;display:grid;place-items:center}
+.video .play i{width:54px;height:38px;background:rgba(20,33,61,.85);border-radius:10px;display:grid;place-items:center}
+.video .play i:after{content:"";border-left:16px solid #fff;border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
+.video .corpo{padding:.6rem .8rem;display:flex;flex-direction:column;gap:.3rem;flex:1}
+.video .corpo b{font-size:.93rem;line-height:1.3}
+.video .corpo small{color:var(--muted)}
+.video label{display:flex;gap:.4rem;align-items:center;font-size:.88rem;margin-top:auto}
+textarea{width:100%;min-height:9rem;border:1px solid var(--line);border-radius:6px;padding:.6rem;font:inherit;resize:vertical}
+.lang{font-family:"IBM Plex Mono",monospace;font-size:.72rem;border:1px solid var(--line);border-radius:3px;padding:0 .3rem;margin-left:.3rem}
+
+.plano{counter-reset:p;list-style:none;padding:0}
+.plano li{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem .8rem 3.2rem;margin:.6rem 0;position:relative}
+.plano li:before{counter-increment:p;content:counter(p);position:absolute;left:1rem;top:.75rem;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--cor);color:#fff;display:grid;place-items:center;font-weight:600;font-size:.85rem}
+.plano li small{color:var(--muted)}
+
+.rodape{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.vazio{color:var(--muted);padding:1rem 0}
+@media (max-width:800px){.det-grid{grid-template-columns:1fr}.topo .wrap{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="topo"><div class="wrap">
+  <div>
+    <p>Painel de estudos</p>
+    <h1>Pensar antes de codar</h1>
+    <p id="resumoGeral"></p>
+  </div>
+  <div class="anel" aria-live="polite">
+    <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#2C3B5C" stroke-width="3.4"/><circle id="anel" cx="18" cy="18" r="15.9" fill="none" stroke="#5FD1C6" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(-90 18 18)"/></svg>
+    <div><span class="num" id="pct">0%</span><small>do total concluído</small></div>
+  </div>
+</div></header>
+
+<nav class="abas"><div class="wrap" role="tablist">
+  <button role="tab" data-aba="inicio">Início</button>
+  <button role="tab" data-aba="plano">Plano sugerido</button>
+  <button role="tab" data-aba="videos">Todos os vídeos</button>
+  <button role="tab" data-aba="leituras">Todas as leituras</button>
+</div></nav>
+
+<main id="app"></main>
+
+<script id="dados" type="application/json">/*DADOS*/</script>
+<script>
+(function(){
+const D = JSON.parse(document.getElementById('dados').textContent);
+const TOP = D.topicos.sort((a,b)=>a.ordem-b.ordem);
+const CHAVE = 'painel-estudos-v1';
+let S = {};
+try { S = JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch(e) { S = {}; }
+S.feito = S.feito || {}; S.notas = S.notas || {};
+const salvar = () => localStorage.setItem(CHAVE, JSON.stringify(S));
+const CORES = {}; let ci = 0; const PAL = ['var(--g1)','var(--g2)','var(--g3)','var(--g4)'];
+TOP.forEach(t => { if (!(t.grupo in CORES)) CORES[t.grupo] = PAL[ci++ % PAL.length]; });
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const app = document.getElementById('app');
+
+function aulasDe(t){ return t.aulas ? t.aulas : [{titulo:'Aula', arquivo:t.aula}]; }
+function itens(t){
+  const L = [];
+  aulasDe(t).forEach((a,i)=>{ if(!/cola|mapa/i.test(a.titulo)) L.push({id:`${t.id}:aula:${i}`, tipo:'aula', titulo:'Ler: '+a.titulo, link:a.arquivo}); });
+  if (!t.aulas) L.push({id:`${t.id}:quiz`, tipo:'quiz', titulo:'Fazer o quiz da aula'});
+  (t.videos||[]).forEach(v=>L.push({id:`${t.id}:video:${v.id}`, tipo:'video', titulo:v.titulo, sub:v.canal, link:v.url, v}));
+  (t.leituras||[]).forEach((l,i)=>L.push({id:`${t.id}:leitura:${i}`, tipo:'leitura', titulo:l.titulo, sub:[l.autor,l.tipo].filter(Boolean).join(' · '), link:l.url, l}));
+  (t.praticas||[]).forEach((p,i)=>L.push({id:`${t.id}:pratica:${i}`, tipo:'pratica', titulo:p.titulo, sub:p.descricao}));
+  if (t.anki_deck) L.push({id:`${t.id}:anki`, tipo:'anki', titulo:`Revisar o baralho “${t.anki_deck}” no Anki`, sub:'Algumas vezes, em dias diferentes'});
+  return L;
+}
+function prog(t){ const L=itens(t); const f=L.filter(i=>S.feito[i.id]).length; return {f, n:L.length, p:L.length?Math.round(100*f/L.length):0}; }
+function status(t){ const p=prog(t); return p.f===0?'pendente':p.f===p.n?'concluido':'andamento'; }
+const ROT = {pendente:'Não iniciado', andamento:'Em andamento', concluido:'Concluído'};
+
+function geral(){
+  let f=0,n=0; TOP.forEach(t=>{const p=prog(t); f+=p.f; n+=p.n;});
+  const p = n?Math.round(100*f/n):0;
+  document.getElementById('pct').textContent = p+'%';
+  document.getElementById('anel').setAttribute('stroke-dasharray', `${p} 100`);
+  const c = TOP.filter(t=>status(t)==='concluido').length;
+  document.getElementById('resumoGeral').textContent = `${TOP.length} tópicos · ${c} concluídos · ${f} de ${n} atividades feitas`;
+}
+function proximo(){
+  for (const t of TOP){ const i = itens(t).find(i=>!S.feito[i.id]); if (i) return {t,i}; }
+  return null;
+}
+function marcar(id, v){ if (v) S.feito[id]=Date.now(); else delete S.feito[id]; salvar(); geral(); }
+
+let filtro = 'todos', busca = '';
+function cardHTML(t){
+  const p=prog(t), st=status(t);
+  return `<article class="card" style="--cor:${CORES[t.grupo]}">
+    <span class="ord">${String(t.ordem).padStart(2,'0')} · ${esc(t.grupo)}</span>
+    <h4>${esc(t.titulo)}</h4>
+    <p class="sub">${esc(t.subtitulo||'')}</p>
+    <div class="meta"><span class="tag ${t.prioridade==='alta'?'alta':''}">prioridade ${esc(t.prioridade)}</span>
+      <span class="tag">~${t.tempo_min} min de aula</span><span class="tag">${(t.videos||[]).length} vídeos</span>
+      <span class="tag status-${st}">${ROT[st]}</span></div>
+    <div class="barra" role="progressbar" aria-valuenow="${p.p}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de ${esc(t.titulo)}"><span style="width:${p.p}%"></span></div>
+    <small>${p.f} de ${p.n} atividades</small>
+    <div class="acoes"><button class="btn" data-abrir="${t.id}">Abrir tópico</button></div>
+  </article>`;
+}
+function inicio(){
+  const px = proximo();
+  const grupos = [...new Set(TOP.map(t=>t.grupo))];
+  const passa = t => (filtro==='todos'||status(t)===filtro) && (!busca || (t.titulo+' '+t.subtitulo+' '+t.resumo).toLowerCase().includes(busca));
+  app.innerHTML = `
+    <div class="continuar">${px?`<div><small>Continuar de onde parei</small><b>${esc(px.t.titulo)}: ${esc(px.i.titulo)}</b></div>
+      <button class="btn" data-abrir="${px.t.id}">Ir para o tópico</button>`:`<div><b>Tudo concluído. Parabéns!</b><small>Revise os baralhos do Anki de tempos em tempos.</small></div>`}</div>
+    <div class="filtros" role="group" aria-label="Filtrar tópicos">
+      ${['todos','pendente','andamento','concluido'].map(f=>`<button data-filtro="${f}" aria-pressed="${filtro===f}">${f==='todos'?'Todos':ROT[f]}</button>`).join('')}
+      <input type="search" id="busca" placeholder="Buscar tópico…" value="${esc(busca)}" aria-label="Buscar tópico">
+    </div>
+    ${grupos.map(g=>{ const ts=TOP.filter(t=>t.grupo===g && passa(t)); if(!ts.length) return '';
+      return `<section class="grupo"><h3><i style="background:${CORES[g]}"></i>${esc(g)}</h3><div class="cards">${ts.map(cardHTML).join('')}</div></section>`;}).join('') || '<p class="vazio">Nenhum tópico com esse filtro.</p>'}
+    ${rodape()}`;
+  const b=document.getElementById('busca'); b.oninput=e=>{busca=e.target.value.toLowerCase(); const pos=b.selectionStart; inicio(); const nb=document.getElementById('busca'); nb.focus(); nb.setSelectionRange(pos,pos);};
+}
+function itemHTML(i){
+  const f = !!S.feito[i.id];
+  const link = i.link ? `<a href="${esc(i.link)}" ${/^https?:/.test(i.link)?'target="_blank" rel="noopener"':''}>${esc(i.titulo)}</a>` : esc(i.titulo);
+  return `<div class="item ${f?'feito':''}"><input type="checkbox" id="c-${esc(i.id)}" data-item="${esc(i.id)}" ${f?'checked':''} aria-label="Marcar como feito: ${esc(i.titulo)}">
+    <div class="txt"><span class="titulo">${link}</span>${i.sub?`<small>${esc(i.sub)}</small>`:''}</div></div>`;
+}
+function videoHTML(t,v){
+  const id=`${t.id}:video:${v.id}`, f=!!S.feito[id];
+  return `<div class="video"><a class="thumb" href="${esc(v.url)}" target="_blank" rel="noopener" aria-label="Assistir: ${esc(v.titulo)}">
+      <img src="https://img.youtube.com/vi/${esc(v.id)}/hqdefault.jpg" alt="" loading="lazy"><span class="play"><i></i></span></a>
+    <div class="corpo"><b>${esc(v.titulo)}</b><small>${esc(v.canal)}${v.duracao?' · '+esc(v.duracao):''}<span class="lang">${esc((v.idioma||'').toUpperCase())}</span></small>
+      ${v.por_que?`<small>${esc(v.por_que)}</small>`:''}
+      <label><input type="checkbox" data-item="${esc(id)}" ${f?'checked':''}> Assisti</label></div></div>`;
+}
+function detalhe(id){
+  const t = TOP.find(x=>x.id===id); if(!t){ location.hash=''; return; }
+  const L = itens(t), p=prog(t);
+  const grupo = tipo => L.filter(i=>i.tipo===tipo);
+  app.innerHTML = `
+    <button class="voltar" data-ir="inicio">← Voltar aos tópicos</button>
+    <div class="det-topo" style="--cor:${CORES[t.grupo]}"><small>${esc(t.grupo)} · tópico ${t.ordem}</small><h2>${esc(t.titulo)}</h2><p>${esc(t.resumo)}</p>
+      <div class="barra" style="--cor:${CORES[t.grupo]}"><span style="width:${p.p}%"></span></div><small>${p.f} de ${p.n} atividades · ${ROT[status(t)]}</small></div>
+    <div class="det-grid" style="margin-top:1.2rem">
+      <div>
+        <div class="caixa"><h3>1. Aula</h3>
+          <p>${aulasDe(t).map(a=>`<a class="btn ${/cola|mapa/i.test(a.titulo)?'sec':''}" style="margin:.2rem .3rem .2rem 0" href="${esc(a.arquivo)}">${esc(a.titulo)}</a>`).join('')}</p>
+          ${[...grupo('aula'),...grupo('quiz')].map(itemHTML).join('')}</div>
+        ${(t.videos||[]).length?`<div class="caixa"><h3>2. Vídeos</h3><div class="videos">${t.videos.map(v=>videoHTML(t,v)).join('')}</div></div>`:''}
+        ${grupo('leitura').length?`<div class="caixa"><h3>3. Leituras</h3>${grupo('leitura').map(itemHTML).join('')}</div>`:''}
+        <div class="caixa"><h3>4. Prática e revisão</h3>${[...grupo('pratica'),...grupo('anki')].map(itemHTML).join('')}</div>
+      </div>
+      <aside>
+        <div class="caixa"><h3>Minhas anotações</h3>
+          <textarea id="nota" aria-label="Anotações sobre ${esc(t.titulo)}" placeholder="Dúvidas, ideias, o que aplicar no trabalho…">${esc(S.notas[t.id]||'')}</textarea>
+          <small id="salvo" aria-live="polite"></small></div>
+        <div class="caixa"><h3>Dica</h3><p style="margin:0">Leia a aula, assista a 1 ou 2 vídeos, faça o exercício e traga as dúvidas para o Professor no chat. Marque cada item ao terminar.</p></div>
+      </aside>
+    </div>${rodape()}`;
+  const n=document.getElementById('nota'); let tm;
+  n.oninput=()=>{ S.notas[t.id]=n.value; clearTimeout(tm); tm=setTimeout(()=>{salvar(); document.getElementById('salvo').textContent='Salvo.';},400); };
+  window.scrollTo(0,0);
+}
+function plano(){
+  app.innerHTML = `<h2>Plano sugerido</h2>
+    <p>Ordem pensada para cada assunto apoiar o próximo. Ritmo confortável: 2 a 3 tópicos por semana, cerca de 1 hora por tópico, com revisão no Anki em dias alternados.</p>
+    <ol class="plano">${TOP.map(t=>`<li style="--cor:${CORES[t.grupo]}"><b>${esc(t.titulo)}</b> · <small>${esc(t.grupo)} · ~${t.tempo_min} min de aula · ${ROT[status(t)]}</small><br>${esc(t.subtitulo||'')}
+      <br><button class="voltar" data-abrir="${t.id}">Abrir →</button></li>`).join('')}</ol>${rodape()}`;
+}
+function videos(){
+  app.innerHTML = `<h2>Todos os vídeos</h2>${TOP.filter(t=>(t.videos||[]).length).map(t=>`<section class="grupo"><h3><i style="background:${CORES[t.grupo]}"></i>${esc(t.titulo)}</h3><div class="videos">${t.videos.map(v=>videoHTML(t,v)).join('')}</div></section>`).join('')}${rodape()}`;
+}
+function leituras(){
+  app.innerHTML = `<h2>Todas as leituras</h2>${TOP.filter(t=>(t.leituras||[]).length).map(t=>`<section class="caixa"><h3>${esc(t.titulo)}</h3>${itens(t).filter(i=>i.tipo==='leitura').map(i=>itemHTML(i)).join('')}</section>`).join('')}${rodape()}`;
+}
+function rodape(){
+  return `<div class="rodape">Seu progresso fica salvo neste navegador.
+    <button class="btn sec" id="exp">Exportar progresso</button>
+    <label class="btn sec" for="imp" style="cursor:pointer">Importar progresso</label><input type="file" id="imp" accept="application/json" hidden>
+    <span>Gerado em ${esc(D.gerado_em)}</span></div>`;
+}
+function rota(){
+  const h = location.hash.slice(1) || 'inicio';
+  const [aba, arg] = h.split('/');
+  document.querySelectorAll('nav.abas button').forEach(b=>b.setAttribute('aria-selected', b.dataset.aba===aba || (aba==='topico'&&b.dataset.aba==='inicio')));
+  if (aba==='topico') detalhe(arg); else if (aba==='plano') plano(); else if (aba==='videos') videos(); else if (aba==='leituras') leituras(); else inicio();
+  geral();
+}
+document.addEventListener('click', e=>{
+  const a=e.target.closest('[data-abrir]'); if(a){ location.hash='topico/'+a.dataset.abrir; return; }
+  const ir=e.target.closest('[data-ir]'); if(ir){ location.hash=ir.dataset.ir; return; }
+  const ab=e.target.closest('[data-aba]'); if(ab){ location.hash=ab.dataset.aba; return; }
+  const fl=e.target.closest('[data-filtro]'); if(fl){ filtro=fl.dataset.filtro; inicio(); return; }
+  if (e.target.id==='exp'){ const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}); const u=URL.createObjectURL(blob); const l=document.createElement('a'); l.href=u; l.download='progresso-estudos.json'; l.click(); URL.revokeObjectURL(u); }
+});
+document.addEventListener('change', e=>{
+  if (e.target.dataset.item){ marcar(e.target.dataset.item, e.target.checked); const it=e.target.closest('.item'); if(it) it.classList.toggle('feito', e.target.checked);
+    const h=location.hash; if(h.startsWith('#topico/')){ const y=window.scrollY; detalhe(h.split('/')[1]); window.scrollTo(0,y);} }
+  if (e.target.id==='imp' && e.target.files[0]){ e.target.files[0].text().then(tx=>{ try{ const o=JSON.parse(tx); S={feito:o.feito||{},notas:o.notas||{}}; salvar(); rota(); alert('Progresso importado.'); }catch(err){ alert('Arquivo inválido.'); } }); }
+});
+window.addEventListener('hashchange', rota);
+rota();
+})();
+</script>
+</body>
+</html>

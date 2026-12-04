@@ -1,0 +1,9 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  SP["Spec OpenSpec<br/>Requirement + Scenarios"] --> AC["Laço externo · BDD<br/>cenário de aceitação falhando"]
+  AC --> UT["Laço interno · TDD<br/>red, green, refactor<br/>em testes unitários"]
+  UT -- "mais um teste unitário" --> UT
+  UT --> OK{"Cenário de<br/>aceitação passa?"}
+  OK -- "não" --> UT
+  OK -- "sim" --> NX["Próximo cenário<br/>da spec"]
+  NX --> AC

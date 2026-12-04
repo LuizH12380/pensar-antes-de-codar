@@ -1,0 +1,8 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  F["Nota efêmera<br/>ideia rápida, rascunho<br/>vida útil: 1 ou 2 dias"] --> L["Nota de literatura<br/>o que a fonte diz,<br/>com suas palavras + referência"]
+  L --> PM["Nota permanente<br/>1 ideia sua, frase completa,<br/>entende sozinha"]
+  PM <--> PM2["Outra nota permanente<br/>link com o porquê"]
+  PM --> MOC["Nota de estrutura (MOC)<br/>índice de um assunto"]
+  PM2 --> MOC
+  F -. "descarta depois de processar" .-> LIX(("lixo"))

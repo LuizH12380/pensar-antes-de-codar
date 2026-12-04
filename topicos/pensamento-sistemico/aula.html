@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pensamento sistêmico aplicado a software</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<style>
+.videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+.video { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.video img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+.video .txt { padding: .6rem .8rem; font-size: .92rem; }
+.video .meta { color: var(--muted); font-size: .85rem; display: block; margin: .2rem 0; }
+ul.leituras li { margin-bottom: .5rem; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Trilha Pensar antes de codar · Modelagem e organização</p>
+  <h1>Pensamento sistêmico: enxergar as causas que não aparecem no ticket</h1>
+  <p class="lead">Ao final desta aula você vai saber descrever um problema de software com estoques, fluxos e laços de realimentação, reconhecer atrasos e efeitos de segunda ordem, aplicar as leis de Conway e de Gall, e desenhar um diagrama de laços causais sobre dívida técnica.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#problema">O problema: consertar o sintoma</a></li>
+    <li><a href="#sistema">O que é um sistema</a></li>
+    <li><a href="#estoques">Estoques e fluxos</a></li>
+    <li><a href="#lacos">Laços de reforço e de equilíbrio</a></li>
+    <li><a href="#atrasos">Atrasos e efeitos de segunda ordem</a></li>
+    <li><a href="#iceberg">O iceberg</a></li>
+    <li><a href="#leis">Lei de Conway e Lei de Gall</a></li>
+    <li><a href="#alavancas">Pontos de alavancagem</a></li>
+    <li><a href="#openspec">Ligação com SDD/OpenSpec</a></li>
+    <li><a href="#exercicio">Exercício prático</a></li>
+    <li><a href="#videos">Vídeos</a></li>
+    <li><a href="#leituras">Leituras</a></li>
+    <li><a href="#quiz">Quiz de fixação</a></li>
+  </ol>
+</nav>
+
+<h2 id="problema">1. O problema: consertar o sintoma</h2>
+<p>O time está atrasado. A gerência põe mais duas pessoas no projeto. Um mês depois, o time está <b>mais</b> atrasado: os veteranos passaram o mês treinando os novatos e revisando código deles. Ninguém errou de má-fé. A decisão foi lógica olhando uma peça só, mas ignorou como as peças se conectam.</p>
+<p>Isso acontece o tempo todo em software: o bug corrigido volta, a métrica melhorada piora outra, o “processo novo” vira burocracia. <b>Pensamento sistêmico</b> é o hábito de olhar para as <b>conexões</b> e para o <b>comportamento ao longo do tempo</b>, em vez de olhar só para o evento de hoje.</p>
+<div class="ideia"><b>Ideia central</b>
+O comportamento de um sistema vem da sua <b>estrutura</b>: dos estoques, dos fluxos e dos laços que ligam as partes. Trocar as pessoas sem mudar a estrutura tende a produzir o mesmo resultado.</div>
+
+<h2 id="sistema">2. O que é um sistema</h2>
+<p>A principal referência desta aula é <b>Donella Meadows</b>, cientista ambiental e uma das autoras do relatório <i>Limites do Crescimento</i>. Seu livro <i>Thinking in Systems: A Primer</i> (no Brasil, <i>Pensando em Sistemas</i>) circulou como rascunho por anos e foi publicado em 2008, depois da morte dela em 2001, editado por Diana Wright.</p>
+<p>Para Meadows, um sistema é um conjunto de <b>elementos</b> interligados e organizados de forma a cumprir uma <b>função ou propósito</b>. Os três ingredientes:</p>
+<table>
+  <tr><th>Ingrediente</th><th>Num time de software</th><th>Quão fácil é ver</th></tr>
+  <tr><td><b>Elementos</b></td><td>Pessoas, serviços, filas, backlog, código</td><td>Fácil</td></tr>
+  <tr><td><b>Interconexões</b></td><td>Revisões de código, dependências, reuniões, métricas, incentivos</td><td>Médio</td></tr>
+  <tr><td><b>Propósito</b></td><td>O que o sistema realmente produz, que pode ser diferente do declarado</td><td>Difícil</td></tr>
+</table>
+<p>O propósito se descobre pelo <b>comportamento</b>, não pelo discurso. Se o time diz que prioriza qualidade, mas toda sprint termina com o teste cortado para cumprir prazo, o propósito real do sistema é cumprir prazo.</p>
+<div class="analogia"><b>Analogia</b>
+Um time de futebol. Trocar todos os jogadores não muda o fato de ser um time de futebol, mas trocar a regra (passar a poder pegar a bola com a mão) muda tudo. Mexer nas conexões e regras pesa mais que mexer nos elementos.</div>
+
+<h2 id="estoques">3. Estoques e fluxos</h2>
+<p>Um <b>estoque</b> (<i>stock</i>) é qualquer coisa que se acumula e pode ser medida num instante: bugs abertos, dívida técnica, conhecimento do time, confiança do cliente. Um <b>fluxo</b> (<i>flow</i>) é o que enche ou esvazia o estoque por unidade de tempo: bugs criados por semana, bugs corrigidos por semana.</p>
+<figure>
+  <img src="assets/estoque-fluxo.svg" alt="Diagrama de estoque e fluxo. O fluxo de entrada, bugs criados por semana, enche o estoque de bugs abertos no backlog. O fluxo de saída, bugs corrigidos por semana, esvazia o estoque. Nota: com entrada de 12 e saída de 10 por semana, o estoque cresce 2 por semana mesmo com o time corrigindo muito.">
+  <figcaption>O estoque só diminui quando a saída supera a entrada. Corrigir “muitos” bugs não basta se se criam ainda mais.</figcaption>
+</figure>
+<p>Três consequências práticas:</p>
+<ul>
+  <li><b>Estoques mudam devagar.</b> Dívida técnica acumulada em dois anos não some numa sprint de refatoração.</li>
+  <li><b>Estoques amortecem.</b> Uma fila (estoque de mensagens) deixa o produtor e o consumidor trabalharem em ritmos diferentes. É por isso que se usa fila: é um estoque de propósito.</li>
+  <li><b>Muitas vezes é mais fácil fechar a torneira que esvaziar a banheira.</b> Reduzir a criação de bugs (testes, revisão) pode valer mais que um mutirão de correção.</li>
+</ul>
+<div class="armadilha"><b>Armadilha comum</b>
+Medir só o fluxo de saída (“corrigimos 40 bugs este mês!”) e ignorar a entrada. O número parece ótimo enquanto o estoque cresce.</div>
+
+<h2 id="lacos">4. Laços de reforço e de equilíbrio</h2>
+<p>Um <b>laço de realimentação</b> (<i>feedback loop</i>) é uma cadeia de causas que volta ao ponto de partida: o estado de um estoque influencia os fluxos que mudam esse mesmo estoque.</p>
+<table>
+  <tr><th>Tipo</th><th>Comportamento</th><th>Exemplo em software</th></tr>
+  <tr><td><b>Reforço</b> (R)</td><td>Amplifica a mudança. Gera crescimento ou colapso exponencial: “quanto mais, mais”.</td><td>Mais dívida → mais bugs → mais pressa → mais atalhos → mais dívida.</td></tr>
+  <tr><td><b>Equilíbrio</b> (B, de <i>balancing</i>)</td><td>Busca uma meta e resiste à mudança: “quanto mais, menos”.</td><td>Autoscaling: mais carga → mais instâncias → menos carga por instância.</td></tr>
+</table>
+<h3>Como ler um diagrama de laços causais</h3>
+<p>Num <b>diagrama de laços causais</b> (<i>causal loop diagram</i>), cada seta tem uma polaridade:</p>
+<ul>
+  <li><b>+</b>: as duas variáveis andam no mesmo sentido (sobe a pressão, sobem os atalhos).</li>
+  <li><b>−</b>: andam em sentidos opostos (sobem os bugs, cai a velocidade).</li>
+</ul>
+<p>Para saber o tipo do laço, conte os sinais de menos: <b>número par</b> de “−” (inclusive zero) é laço de <b>reforço</b>; <b>ímpar</b> é de <b>equilíbrio</b>.</p>
+<figure>
+  <img src="assets/laco-divida-tecnica.svg" alt="Diagrama de laços causais de dívida técnica. Pressão por prazo aumenta atalhos no código, que aumentam a dívida técnica, que aumenta bugs e retrabalho, que reduzem a velocidade de entrega, que, ao cair, aumenta a pressão por prazo. Esse é um laço de reforço. A dívida técnica aumenta, com atraso, o tempo reservado para refatorar, que reduz a dívida: laço de equilíbrio. A pressão por prazo reduz o tempo reservado para refatorar.">
+  <figcaption>Laço R1 (reforço, “apagar incêndio”): pressão → atalhos → dívida → bugs → menos velocidade → mais pressão, com dois “−”. Laço B1 (equilíbrio, “refatoração”): dívida → tempo para refatorar → menos dívida, com um “−” e um atraso. A pressão enfraquece B1 justamente quando ele é mais necessário.</figcaption>
+</figure>
+<div class="analogia"><b>Analogia</b>
+O microfone perto da caixa de som é um laço de reforço: o som entra, sai mais alto, entra de novo, e vira microfonia. O termostato do ar-condicionado é um laço de equilíbrio: passou da meta, ele corrige na direção contrária.</div>
+
+<h2 id="atrasos">5. Atrasos e efeitos de segunda ordem</h2>
+<p>Um <b>atraso</b> (<i>delay</i>) é o tempo entre uma ação e seu efeito. Atrasos são a principal fonte de oscilação: você age, nada acontece, age de novo, e então os dois efeitos chegam juntos. Exemplos:</p>
+<ul>
+  <li>Contratar gente nova: o ganho de produtividade leva meses; a perda (treinamento) é imediata.</li>
+  <li>Cache com TTL longo: a correção do dado demora a aparecer, alguém “corrige de novo” e gera inconsistência.</li>
+  <li>Autoscaling que reage devagar: sobe instâncias quando o pico já passou e paga por elas à toa.</li>
+</ul>
+<p><b>Efeitos de segunda ordem</b> são as consequências das consequências. O efeito de primeira ordem de “meta de cobertura de testes de 90%” é mais testes. O de segunda ordem pode ser testes sem asserção, escritos só para bater o número.</p>
+<div class="ideia"><b>Pergunta-chave</b>
+Antes de uma decisão, pergunte “<b>e depois?</b>” pelo menos duas vezes. “Vamos medir o time por tarefas fechadas.” E depois? Tarefas ficam menores. E depois? Ninguém pega tarefas difíceis.</div>
+<div class="armadilha"><b>Armadilha comum</b>
+Julgar uma mudança cedo demais. Se o efeito tem atraso de três meses, avaliar em duas semanas leva a desistir de uma boa ideia ou a dobrar a aposta numa ruim.</div>
+
+<h2 id="iceberg">6. O iceberg</h2>
+<p>O <b>modelo do iceberg</b>, muito usado no ensino de pensamento sistêmico, organiza a análise em quatro níveis. Só o topo aparece; o que causa o topo fica embaixo d’água.</p>
+<figure>
+  <img src="assets/iceberg.svg" alt="Iceberg em quatro níveis de cima para baixo. Eventos: o deploy de sexta derrubou o checkout. Padrões: todo fim de sprint há incidente. Estruturas: sem testes automatizados, deploy manual, meta de sprint por número de tarefas. Modelos mentais: teste é luxo, entregar rápido é entregar muito. Descendo, a ação passa de reagir para antecipar e redesenhar.">
+  <figcaption>Quanto mais fundo, mais difícil de ver e maior o efeito de mudar.</figcaption>
+</figure>
+<table>
+  <tr><th>Nível</th><th>Pergunta</th><th>Resposta típica</th></tr>
+  <tr><td><b>Eventos</b></td><td>O que aconteceu?</td><td>Reagir: rollback, hotfix.</td></tr>
+  <tr><td><b>Padrões</b></td><td>Isso se repete? Qual a tendência?</td><td>Antecipar: congelar deploy na sexta.</td></tr>
+  <tr><td><b>Estruturas</b></td><td>O que produz esse padrão?</td><td>Redesenhar: pipeline com testes, deploy automatizado, meta diferente.</td></tr>
+  <tr><td><b>Modelos mentais</b></td><td>Que crenças mantêm essa estrutura?</td><td>Transformar: discutir abertamente “o que é entregar bem”.</td></tr>
+</table>
+<p>Um postmortem que para no nível de evento (“o fulano rodou o script errado”) gera culpa e nenhum aprendizado. Um que chega à estrutura (“o script não tinha confirmação e rodava em produção por padrão”) gera mudança.</p>
+
+<h2 id="leis">7. Lei de Conway e Lei de Gall</h2>
+<h3>Lei de Conway</h3>
+<p>Melvin Conway publicou em abril de 1968, na revista <i>Datamation</i>, o artigo “How Do Committees Invent?”. A ideia, na forma citada por Fowler: qualquer organização que projeta um sistema vai produzir um design cuja estrutura é uma cópia da estrutura de comunicação da organização.</p>
+<ul>
+  <li>Três times que mal se falam tendem a produzir três módulos com integrações frágeis.</li>
+  <li>Um time de “backend” e um de “frontend” tendem a produzir uma API desenhada em reuniões de alinhamento, e não pelo fluxo do usuário.</li>
+</ul>
+<p>Fowler (2022) descreve também a <b>Manobra Inversa de Conway</b> (<i>Inverse Conway Maneuver</i>): mudar a organização dos times para favorecer a arquitetura desejada. Ele avisa que não é mágica: reorganizar times não conserta sozinho uma arquitetura rígida, e o ideal é mudar organização e código juntos, em passos pequenos.</p>
+<p>A ligação com sistemas: a comunicação entre pessoas é a <b>estrutura</b> do iceberg. O código é o padrão que aparece por cima.</p>
+
+<h3>Lei de Gall</h3>
+<p>John Gall, no livro <i>Systemantics</i> (1975), escreveu: “A complex system that works is invariably found to have evolved from a simple system that worked.” Em português: um sistema complexo que funciona invariavelmente evoluiu de um sistema simples que funcionava. Gall completa que um sistema complexo projetado do zero nunca funciona e não pode ser remendado para funcionar.</p>
+<ul>
+  <li>Reescrever tudo de uma vez (“big bang”) costuma falhar; evoluir aos poucos costuma dar certo.</li>
+  <li>Microserviços desde o primeiro dia, para um produto que ainda não achou seus usuários, é complexidade sem um sistema simples que funcione por baixo.</li>
+</ul>
+<div class="armadilha"><b>Armadilha comum</b>
+Usar a Lei de Gall como desculpa para não planejar. Ela diz “comece simples e funcionando”, não “não pense”. O fatiamento vertical e as changes pequenas do OpenSpec são justamente a forma de evoluir de um sistema simples que funciona.</div>
+
+<h2 id="alavancas">8. Pontos de alavancagem</h2>
+<p>No ensaio “Leverage Points: Places to Intervene in a System”, Meadows lista 12 lugares onde se pode intervir num sistema, do menos para o mais eficaz. Uma versão resumida, traduzida e com exemplos de software:</p>
+<table>
+  <tr><th>Nº</th><th>Ponto (Meadows)</th><th>Exemplo em software</th></tr>
+  <tr><td>12</td><td>Constantes, parâmetros, números</td><td>Aumentar o timeout, o número de workers</td></tr>
+  <tr><td>11</td><td>Tamanho de buffers e estoques estabilizadores</td><td>Tamanho da fila, do pool de conexões</td></tr>
+  <tr><td>9</td><td>Duração dos atrasos</td><td>Encurtar o ciclo de feedback do CI de 40 para 5 minutos</td></tr>
+  <tr><td>6</td><td>Estrutura dos fluxos de informação (quem tem acesso a quê)</td><td>Mostrar ao time o custo da nuvem ou os erros em produção</td></tr>
+  <tr><td>5</td><td>Regras do sistema (incentivos, punições, restrições)</td><td>“Nenhum merge sem teste”; postmortem sem culpa</td></tr>
+  <tr><td>3</td><td>Metas do sistema</td><td>Medir lead time e incidentes, não tarefas fechadas</td></tr>
+  <tr><td>2</td><td>O paradigma de onde o sistema surge</td><td>Passar de “qualidade é fase final” para “qualidade é parte do fluxo”</td></tr>
+</table>
+<p>O ponto mais curioso: a maior parte da energia das empresas vai para o nível 12 (ajustar números), que é o de menor alavancagem. E o fluxo de informação (nível 6) costuma ser barato e poderoso.</p>
+<div class="analogia"><b>Analogia</b>
+Para mudar o rumo de um navio grande, você não empurra o casco. Mexe no leme, uma peça pequena num lugar certo. Os pontos de alavancagem são os “lemes” do sistema.</div>
+
+<h2 id="openspec">9. Ligação com SDD/OpenSpec</h2>
+<p>Pensamento sistêmico não vira um arquivo no OpenSpec, mas muda como você escreve cada um:</p>
+<table>
+  <tr><th>Artefato</th><th>Pergunta sistêmica</th></tr>
+  <tr><td><code>proposal.md</code> (por quê)</td><td>Estou tratando um evento ou a estrutura que o produz? Que laço esta mudança fortalece ou enfraquece?</td></tr>
+  <tr><td><code>specs/</code> (o quê)</td><td>Os cenários cobrem os efeitos de segunda ordem? Ex.: “WHEN a fila passa de N mensagens THEN…”.</td></tr>
+  <tr><td><code>design.md</code> (como)</td><td>Há atrasos (cache, filas, jobs) que vão confundir a validação? Que estoques podem crescer sem controle?</td></tr>
+  <tr><td><code>tasks.md</code> (passos)</td><td>Lei de Gall: as tarefas evoluem de algo simples que funciona, ou montam tudo antes de rodar?</td></tr>
+</table>
+<p>E a escala maior: o próprio SDD é uma intervenção de alto nível no sistema “dev + IA”. Ele muda o <b>fluxo de informação</b> (a intenção fica escrita e visível) e as <b>regras</b> (nada vai para o código sem spec revisada), em vez de só ajustar o prompt (um parâmetro). A Lei de Conway também vale para specs: se cada time escreve specs isoladas, as capabilities vão refletir os silos.</p>
+
+<h2 id="exercicio">10. Exercício prático</h2>
+<div class="pratica"><b>Sua vez</b>
+Escolha um problema real de dívida técnica que você já viveu (ou use este: “o módulo de relatórios é tão frágil que todo mundo evita mexer nele, então cada nova necessidade vira uma consulta SQL copiada e ajustada”).<br>
+1. Liste de 5 a 7 variáveis, escritas como coisas que podem aumentar ou diminuir.<br>
+2. Ligue-as com setas marcadas com + ou −.<br>
+3. Identifique pelo menos um laço de reforço e um de equilíbrio, e marque um atraso.<br>
+4. Aponte um ponto de alavancagem e diga em que nível de Meadows ele está.</div>
+<details><summary>Dica 1: como escrever as variáveis</summary>
+Variáveis são quantidades, não ações. “Medo de mexer no módulo” funciona; “refatorar o módulo” não. Teste: dá para dizer “mais X” e “menos X”?</details>
+<details><summary>Dica 2: onde procurar os laços</summary>
+O laço de reforço costuma ser o “círculo vicioso” que você já sente. O de equilíbrio costuma ser a reação natural do time que existe, mas é fraca ou lenta. Conte os “−” para conferir.</details>
+<details><summary>Exemplo de resposta</summary>
+<p><b>Variáveis:</b> fragilidade do módulo, medo de mexer, consultas copiadas, duplicação de regras, bugs de relatório, tempo para entender o código, disposição para refatorar.</p>
+<p><b>R1 (reforço):</b> fragilidade (+) → medo de mexer (+) → consultas copiadas (+) → duplicação (+) → fragilidade. Zero “−”: reforço.</p>
+<p><b>B1 (equilíbrio, com atraso):</b> bugs de relatório (+, atraso de semanas até alguém notar) → disposição para refatorar (−) → fragilidade (+) → bugs. Um “−”: equilíbrio.</p>
+<p><b>Alavanca:</b> tornar visível no painel do time quantas cópias de consulta existem e quantos bugs vêm delas (nível 6, fluxo de informação). Barato e enfraquece R1 sem pedir um “projeto de reescrita” que a Lei de Gall desaconselha.</p>
+<pre><code>fragilidade --(+)--> medo de mexer --(+)--> consultas copiadas
+     ^                                           |
+     |                                          (+)
+     +----------(+)---------- duplicação <-------+
+fragilidade --(+)--> bugs --(+, atraso)--> disposição p/ refatorar --(−)--> fragilidade</code></pre>
+</details>
+
+<h2 id="videos">11. Vídeos</h2>
+<div class="videos">
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=XL_lOoomRTA" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/XL_lOoomRTA/hqdefault.jpg" alt="Miniatura: A Philosophical Look at System Dynamics, Donella Meadows"></a>
+    <div class="txt"><b>A Philosophical Look at System Dynamics</b>
+      <span class="meta">Donella Meadows · inglês · 53 min</span>
+      Aula de Meadows em Dartmouth (1977) sobre laços de realimentação e as suposições escondidas em todo modelo.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=OqEeIG8aPPk" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/OqEeIG8aPPk/hqdefault.jpg" alt="Miniatura: If Russ Ackoff had given a TED Talk"></a>
+    <div class="txt"><b>If Russ Ackoff had given a TED Talk...</b>
+      <span class="meta">Steven Brant · inglês · 12 min</span>
+      Russell Ackoff em 1994: melhorar as partes separadamente não melhora o todo. Curto e marcante.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=5IUj1EZwpJY" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/5IUj1EZwpJY/hqdefault.jpg" alt="Miniatura: The Only Unbreakable Law, Casey Muratori"></a>
+    <div class="txt"><b>The Only Unbreakable Law</b>
+      <span class="meta">Molly Rocket · inglês · 53 min</span>
+      Casey Muratori defende que a Lei de Conway é a única lei real da arquitetura de software, com exemplos concretos.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=5CyWQ9Lm1r0" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/5CyWQ9Lm1r0/hqdefault.jpg" alt="Miniatura: Donela Meadows, quem pensa sistemicamente culpa sistemas, não pessoas"></a>
+    <div class="txt"><b>Donela Meadows: Quem pensa sistemicamente culpa sistemas, não pessoas.</b>
+      <span class="meta">Software Zen · inglês com legendas em português · 1 min</span>
+      Um minuto de Meadows na Universidade de Michigan com a ideia que resume esta aula.</div>
+  </div>
+</div>
+
+<h2 id="leituras">12. Leituras</h2>
+<ul class="leituras">
+  <li><a href="https://donellameadows.org/archives/leverage-points-places-to-intervene-in-a-system/" target="_blank" rel="noopener">Donella Meadows, “Leverage Points: Places to Intervene in a System”</a>. O ensaio original com os 12 pontos de alavancagem. Leitura obrigatória.</li>
+  <li><a href="https://www.penguinrandomhouse.com/books/801035/thinking-in-systems-by-donella-meadows/" target="_blank" rel="noopener">Donella Meadows, <i>Thinking in Systems: A Primer</i></a> (Chelsea Green, 2008). O melhor livro introdutório sobre estoques, fluxos e laços; há edição em português, <i>Pensando em Sistemas</i>.</li>
+  <li><a href="https://www.melconway.com/Home/Committees_Paper.html" target="_blank" rel="noopener">Melvin Conway, “How Do Committees Invent?”</a> (Datamation, 1968). O artigo original da Lei de Conway, no site do autor.</li>
+  <li><a href="https://martinfowler.com/bliki/ConwaysLaw.html" target="_blank" rel="noopener">Martin Fowler, “Conway’s Law”</a> (2022). Como a lei aparece na prática e o que é a Manobra Inversa de Conway.</li>
+  <li><a href="https://thinkinglabs.io/articles/2021/05/07/shades-of-conways-law.html" target="_blank" rel="noopener">Thierry de Pauw, “Shades of Conway’s Law”</a> (2021). Reúne as variações e extensões da lei, como as de Ruth Malan.</li>
+</ul>
+
+<h2 id="quiz">13. Quiz de fixação</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="Bugs abertos se acumulam e podem ser contados num instante: é um estoque. Os outros itens são taxas por unidade de tempo, ou seja, fluxos.">
+  <div class="q">1. Qual destes itens é um estoque, e não um fluxo?</div>
+  <button class="op">Número de bugs criados por semana no sistema</button>
+  <button class="op">Número de deploys realizados por dia no time</button>
+  <button class="op">Número de bugs abertos no backlog hoje de manhã</button>
+  <button class="op">Número de pull requests revisados por semana</button>
+</div>
+
+<div class="quiz" data-certa="0" data-porque="Dois sinais de menos é um número par, então o laço é de reforço: ele amplifica a mudança.">
+  <div class="q">2. Um laço causal tem quatro setas: duas com “+” e duas com “−”. Que tipo de laço é?</div>
+  <button class="op">Reforço, porque o número de sinais de menos é par</button>
+  <button class="op">Equilíbrio, porque existem sinais de menos no laço</button>
+  <button class="op">Equilíbrio, porque os sinais de mais e menos se anulam</button>
+  <button class="op">Nenhum dos dois, porque falta um atraso marcado</button>
+</div>
+
+<div class="quiz" data-certa="3" data-porque="Conway (1968): o design copia a estrutura de comunicação da organização que o produz.">
+  <div class="q">3. O que diz a Lei de Conway?</div>
+  <button class="op">Que a complexidade de um sistema dobra a cada dezoito meses</button>
+  <button class="op">Que adicionar pessoas a um projeto atrasado o atrasa mais ainda</button>
+  <button class="op">Que todo sistema complexo que funciona veio de um sistema simples</button>
+  <button class="op">Que o design de um sistema copia a comunicação da organização</button>
+</div>
+
+<div class="quiz" data-certa="1" data-porque="Estrutura é o que produz o padrão: processos, ferramentas, regras e incentivos, como a falta de testes e o deploy manual.">
+  <div class="q">4. No iceberg, “não temos testes automatizados e o deploy é manual” está em qual nível?</div>
+  <button class="op">Eventos, porque descreve algo que aconteceu ontem</button>
+  <button class="op">Estruturas, porque descreve o que produz o padrão</button>
+  <button class="op">Padrões, porque descreve algo que se repete sempre</button>
+  <button class="op">Modelos mentais, porque descreve a crença do time</button>
+</div>
+
+<div class="quiz" data-certa="2" data-porque="Mudar a meta do sistema é o ponto 3 de Meadows, bem mais alto que ajustar parâmetros (12) ou buffers (11).">
+  <div class="q">5. Segundo Meadows, qual intervenção tende a ter mais alavancagem?</div>
+  <button class="op">Aumentar o timeout das requisições de 30 para 60 segundos</button>
+  <button class="op">Dobrar o tamanho da fila de mensagens entre os serviços</button>
+  <button class="op">Trocar a meta do time de tarefas fechadas para lead time</button>
+  <button class="op">Contratar mais duas pessoas para o time que está atrasado</button>
+</div>
+
+<footer class="fim">
+  Dúvidas? Pergunte ao Professor no chat.<br>
+  <a href="../../painel.html">Voltar ao painel</a>
+</footer>
+</main>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

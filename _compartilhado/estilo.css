@@ -1,0 +1,91 @@
+/* Estilo comum das aulas de SDD e OpenSpec */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap');
+
+:root {
+  --ink: #14213D;
+  --muted: #4A5872;
+  --paper: #F6F8F9;
+  --surface: #FFFFFF;
+  --line: #D5DEE3;
+  --accent: #0B7A75;
+  --accent-soft: #E3EEF0;
+  --warn: #9A5B00;
+  --warn-soft: #FFF4E0;
+  --good: #1D6B3A;
+  --bad: #A3302A;
+  --code-bg: #10192E;
+  --code-ink: #E6EDF3;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 17px; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  line-height: 1.62;
+}
+main { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+
+header.capa { border-bottom: 3px solid var(--ink); padding-bottom: 1.25rem; margin-bottom: 2rem; }
+header.capa p.serie { margin: 0; color: var(--accent); font-weight: 600; }
+h1, h2, h3 { font-family: "Source Serif 4", Georgia, serif; line-height: 1.2; }
+h1 { font-size: 2.3rem; margin: .3rem 0 .6rem; }
+h2 { font-size: 1.55rem; margin: 2.8rem 0 .8rem; padding-top: .6rem; border-top: 1px solid var(--line); }
+h3 { font-size: 1.15rem; margin: 1.8rem 0 .5rem; }
+p.lead { font-size: 1.12rem; color: var(--muted); margin: 0; }
+a { color: var(--accent); }
+
+nav.sumario { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .8rem 1.2rem; margin: 1.5rem 0; }
+nav.sumario ol { margin: .3rem 0 0; padding-left: 1.3rem; }
+
+code { font-family: "IBM Plex Mono", Consolas, monospace; font-size: .88em; background: var(--accent-soft); padding: .08em .3em; border-radius: 3px; }
+pre { background: var(--code-bg); color: var(--code-ink); padding: 1rem 1.1rem; border-radius: 6px; overflow-x: auto; font-size: .84rem; line-height: 1.5; }
+pre code { background: none; padding: 0; color: inherit; }
+pre .c { color: #8FA3BF; }
+pre .k { color: #7FD4C8; font-weight: 600; }
+
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .93rem; background: var(--surface); }
+th, td { text-align: left; vertical-align: top; padding: .55rem .7rem; border-bottom: 1px solid var(--line); }
+th { background: var(--ink); color: #fff; font-weight: 600; }
+
+/* Caixas didáticas: cada cor tem um papel fixo */
+.ideia, .analogia, .armadilha, .fonte, .pratica {
+  border-left: 5px solid; border-radius: 0 6px 6px 0; padding: .8rem 1.1rem; margin: 1.3rem 0; background: var(--surface);
+}
+.ideia { border-color: var(--accent); background: var(--accent-soft); }
+.analogia { border-color: #6B5BA8; background: #F1EEF9; }
+.armadilha { border-color: var(--warn); background: var(--warn-soft); }
+.fonte { border-color: var(--ink); }
+.pratica { border-color: var(--good); background: #EAF5EE; }
+.ideia > b:first-child, .analogia > b:first-child, .armadilha > b:first-child, .fonte > b:first-child, .pratica > b:first-child { display: block; margin-bottom: .2rem; }
+
+figure { margin: 1.5rem 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1rem; }
+figure img { width: 100%; height: auto; display: block; }
+figcaption { font-size: .88rem; color: var(--muted); margin-top: .6rem; }
+
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .6rem 1rem; margin: .8rem 0; }
+summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+
+/* Quiz */
+.quiz { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1rem 1.2rem; margin: 1rem 0; }
+.quiz .q { font-weight: 600; margin-bottom: .5rem; }
+.quiz button.op { display: block; width: 100%; text-align: left; margin: .35rem 0; padding: .6rem .8rem; min-height: 44px;
+  font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 5px; cursor: pointer; }
+.quiz button.op:hover:not([disabled]) { border-color: var(--accent); }
+.quiz button.op:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.quiz button.certa { background: #DDF1E4; border-color: var(--good); }
+.quiz button.errada { background: #F8E1DF; border-color: var(--bad); }
+.quiz .porque { margin-top: .6rem; font-size: .93rem; color: var(--muted); }
+#placar { font-weight: 600; }
+
+footer.fim { margin-top: 3rem; padding-top: 1rem; border-top: 3px solid var(--ink); font-size: .93rem; color: var(--muted); }
+
+@media (max-width: 600px) { html { font-size: 16px; } h1 { font-size: 1.8rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media print {
+  body { background: #fff; } main { max-width: none; padding: 0; }
+  .quiz button.op { border: 1px solid #999; } details { display: block; } details > * { display: block; }
+  h2 { break-after: avoid; } figure, pre, table, .ideia, .armadilha { break-inside: avoid; }
+}

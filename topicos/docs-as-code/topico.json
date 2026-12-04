@@ -1,0 +1,166 @@
+{
+  "id": "docs-as-code",
+  "titulo": "Docs as Code",
+  "subtitulo": "Documentação versionada, revisada em PR e organizada pelos quatro tipos do Diátaxis",
+  "grupo": "Decisões e contexto",
+  "ordem": 9,
+  "prioridade": "complementar",
+  "tempo_min": 35,
+  "resumo": "Docs as Code é manter a documentação com o mesmo fluxo do código: Markdown no Git, revisão em pull request, testes e publicação automática. Junto com o Diátaxis, que separa tutorial, how-to, referência e explicação, isso mantém a documentação viva e útil para pessoas e agentes de IA.",
+  "aula": "topicos/docs-as-code/aula.html",
+  "videos": [
+    {
+      "titulo": "What nobody tells you about documentation",
+      "canal": "PyCon AU",
+      "url": "https://www.youtube.com/watch?v=t4vKPhjcMZg",
+      "id": "t4vKPhjcMZg",
+      "idioma": "en",
+      "duracao": "31 min",
+      "por_que": "A palestra de Daniele Procida que deu origem aos quatro tipos do Diátaxis."
+    },
+    {
+      "titulo": "Margaret Eker, Jennifer Rondeau - Docs as Code: The Missing Manual",
+      "canal": "Write the Docs",
+      "url": "https://www.youtube.com/watch?v=JvRd7MmAxPw",
+      "id": "JvRd7MmAxPw",
+      "idioma": "en",
+      "duracao": "28 min",
+      "por_que": "Mostra o que falta além de pôr a doc no repositório: fluxo, revisão e automação."
+    },
+    {
+      "titulo": "How GitHub uses GitHub to document GitHub",
+      "canal": "Next Day Video",
+      "url": "https://www.youtube.com/watch?v=s46m8H4BrrE",
+      "id": "s46m8H4BrrE",
+      "idioma": "en",
+      "duracao": "23 min",
+      "por_que": "O time de documentação do GitHub usando o mesmo fluxo dos desenvolvedores (Write the Docs 2015)."
+    }
+  ],
+  "leituras": [
+    {
+      "titulo": "Docs as Code",
+      "autor": "Eric Holscher e comunidade Write the Docs",
+      "url": "https://www.writethedocs.org/guide/docs-as-code/",
+      "tipo": "guia",
+      "por_que": "Definição curta, benefícios e indicações de livros e palestras."
+    },
+    {
+      "titulo": "Diátaxis",
+      "autor": "Daniele Procida",
+      "url": "https://diataxis.fr/",
+      "tipo": "guia",
+      "por_que": "Site oficial; comece pela página Start here, de cinco minutos."
+    },
+    {
+      "titulo": "The compass",
+      "autor": "Daniele Procida",
+      "url": "https://diataxis.fr/compass/",
+      "tipo": "guia",
+      "por_que": "As duas perguntas que classificam qualquer texto."
+    },
+    {
+      "titulo": "Docs Like Code",
+      "autor": "Anne Gentle",
+      "url": "https://www.docslikecode.com/",
+      "tipo": "livro",
+      "por_que": "Versionamento, automação e colaboração aplicados à documentação técnica."
+    },
+    {
+      "titulo": "MkDocs",
+      "autor": "Projeto MkDocs",
+      "url": "https://www.mkdocs.org/",
+      "tipo": "doc",
+      "por_que": "Como um gerador transforma uma pasta de Markdown num site com um único arquivo de configuração."
+    }
+  ],
+  "praticas": [
+    {
+      "titulo": "Classificar documentos no Diátaxis",
+      "descricao": "Classifique os 8 documentos do exercício da aula como tutorial, how-to, referência ou explicação, usando a bússola (ação ou cognição? estudo ou trabalho?). Compare com a resposta exemplo."
+    },
+    {
+      "titulo": "Mapear o laboratório no Diátaxis",
+      "descricao": "Liste os arquivos de ~/Estudos/SDD-OpenSpec/laboratorio/todo-app/openspec (sem alterar nada) e classifique cada um no Diátaxis e como vivo ou histórico. Que tipo de documento está faltando para uma pessoa nova no projeto?"
+    },
+    {
+      "titulo": "Auditar a documentação de um projeto seu",
+      "descricao": "Escolha um projeto real. Para cada documento, anote onde ele mora, quando mudou pela última vez e seu tipo no Diátaxis. Marque os que misturam tipos e proponha como separá-los."
+    }
+  ],
+  "cards": [
+    {
+      "frente": "O que é Docs as Code?",
+      "verso": "Escrever documentação com as mesmas ferramentas e fluxo do código: Git, Markdown, PR, testes automatizados e CI."
+    },
+    {
+      "frente": "Cinco ferramentas do fluxo Docs as Code (Write the Docs)",
+      "verso": "Issue tracker, controle de versão, markup em texto simples, code review e testes automatizados."
+    },
+    {
+      "frente": "Que mecanismo de Docs as Code incentiva escrever doc junto com a funcionalidade?",
+      "verso": "Bloquear o merge de funcionalidade nova que não traga documentação."
+    },
+    {
+      "frente": "Por que Markdown e não Word ou wiki?",
+      "verso": "Texto simples dá <b>diff legível</b>, entra no Git e pode ser revisado em PR."
+    },
+    {
+      "frente": "MkDocs em uma linha",
+      "verso": "Gerador de site estático em Python para documentação: Markdown + um único arquivo YAML (<code>mkdocs.yml</code>)."
+    },
+    {
+      "frente": "Docusaurus em uma linha",
+      "verso": "Gerador baseado em React, mantido pela Meta: MDX, versionamento de documentação e blog."
+    },
+    {
+      "frente": "Quem criou o Diátaxis?",
+      "verso": "Daniele Procida, a partir da palestra “What nobody tells you about documentation”."
+    },
+    {
+      "frente": "Os quatro tipos de documentação do Diátaxis",
+      "verso": "Tutorial, guia how-to, referência e explicação."
+    },
+    {
+      "frente": "Tutorial no Diátaxis",
+      "verso": "Uma aula: o iniciante aprende fazendo, num caminho que sempre dá certo. Ação + estudo."
+    },
+    {
+      "frente": "Guia how-to no Diátaxis",
+      "verso": "Uma receita para quem já é competente resolver um problema real. Ação + trabalho."
+    },
+    {
+      "frente": "Referência no Diátaxis",
+      "verso": "Fatos exatos, neutros e completos para consulta. Cognição + trabalho."
+    },
+    {
+      "frente": "Explicação no Diátaxis",
+      "verso": "Contexto e porquê, para entender. Pode ter opinião. Cognição + estudo."
+    },
+    {
+      "frente": "As duas perguntas da bússola do Diátaxis",
+      "verso": "Ação ou cognição? Aquisição (estudo) ou aplicação (trabalho) de habilidade?"
+    },
+    {
+      "frente": "Erro típico de quem escreve tutorial, segundo o Diátaxis",
+      "verso": "Encher o tutorial de explicação. Melhor: explicação mínima + link para um texto de explicação."
+    },
+    {
+      "frente": "Doc vivo x doc morto",
+      "verso": "Vivo: muda junto com o que descreve, no mesmo PR, com verificação. Morto: escrito uma vez e abandonado, mas parece atual."
+    },
+    {
+      "frente": "ADR aceito que nunca mudou é doc morto?",
+      "verso": "Não. É <b>registro histórico</b>: não deve mudar. Se a decisão muda, outro ADR o substitui."
+    },
+    {
+      "frente": "Onde as specs do OpenSpec caem no Diátaxis?",
+      "verso": "Referência viva: descrevem o sistema atual e são atualizadas a cada change arquivada."
+    },
+    {
+      "frente": "Qual comando faz o papel de “lint” das specs no OpenSpec?",
+      "verso": "<code>openspec validate &lt;nome&gt; --strict</code>, que pode rodar na CI."
+    }
+  ],
+  "anki_deck": "Pensar antes de codar::09 Docs as Code"
+}

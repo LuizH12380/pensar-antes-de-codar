@@ -1,0 +1,171 @@
+{
+  "id": "tdd",
+  "titulo": "TDD",
+  "subtitulo": "Test-Driven Development: red, green, refactor, um comportamento por vez",
+  "grupo": "Base do SDD",
+  "ordem": 7,
+  "prioridade": "média",
+  "tempo_min": 45,
+  "resumo": "TDD é escrever um teste que falha antes do código, fazer passar com o mínimo e depois refatorar, em ciclos de minutos. Com SDD, os Scenarios da spec viram a lista de testes, e o TDD garante que cada um deles é verificado pelo código.",
+  "aula": "topicos/tdd/aula.html",
+  "videos": [
+    {
+      "titulo": "TDD, Where Did It All Go Wrong (Ian Cooper)",
+      "canal": "DevTernity Conference",
+      "url": "https://www.youtube.com/watch?v=EZ05e7EMOLM",
+      "id": "EZ05e7EMOLM",
+      "idioma": "en",
+      "duracao": "1h04",
+      "por_que": "A palestra mais citada sobre testar comportamento pela interface pública, não detalhes de implementação."
+    },
+    {
+      "titulo": "Kent Beck On The FIRST Testing Frameworks, TDD, Waterfall & MORE | The Engineering Room Ep. 16",
+      "canal": "Modern Software Engineering",
+      "url": "https://www.youtube.com/watch?v=guycIP56YeY",
+      "id": "guycIP56YeY",
+      "idioma": "en",
+      "duracao": "1h08",
+      "por_que": "O criador do TDD conversa com Dave Farley sobre a origem da prática e como a usa hoje."
+    },
+    {
+      "titulo": "Test Driven Development (TDD) vs Behavior Driven Development (BDD) • Dave Farley • GOTO 2022",
+      "canal": "GOTO Conferences",
+      "url": "https://www.youtube.com/watch?v=ILmSEyeM9IU",
+      "id": "ILmSEyeM9IU",
+      "idioma": "en",
+      "duracao": "19 min",
+      "por_que": "Curto e direto sobre a relação entre BDD e TDD."
+    },
+    {
+      "titulo": "🧪⚙️ TEST-DRIVEN DEVELOPMENT (TDD) - Desenvolvimento Guiado por Testes: PORQUE e COMO aplicar",
+      "canal": "Manoel Campos Dev",
+      "url": "https://www.youtube.com/watch?v=nEohtTFeNsM",
+      "id": "nEohtTFeNsM",
+      "idioma": "pt",
+      "duracao": "22 min",
+      "por_que": "Introdução em português ao porquê e ao como do TDD."
+    }
+  ],
+  "leituras": [
+    {
+      "titulo": "Canon TDD",
+      "autor": "Kent Beck",
+      "url": "https://newsletter.kentbeck.com/p/canon-tdd",
+      "tipo": "artigo",
+      "por_que": "O criador do TDD define o fluxo em cinco passos e lista os erros mais comuns (2023)."
+    },
+    {
+      "titulo": "Test Driven Development",
+      "autor": "Martin Fowler",
+      "url": "https://martinfowler.com/bliki/TestDrivenDevelopment.html",
+      "tipo": "artigo",
+      "por_que": "Resumo curto do ciclo, da origem e do erro de pular o refactor."
+    },
+    {
+      "titulo": "The Three Rules of TDD",
+      "autor": "Robert C. Martin",
+      "url": "http://butunclebob.com/ArticleS.UncleBob.TheThreeRulesOfTdd",
+      "tipo": "artigo",
+      "por_que": "Texto original das três leis e da ideia de testes como documentos de design."
+    },
+    {
+      "titulo": "Test Driven Development: By Example",
+      "autor": "Kent Beck",
+      "url": "https://www.informit.com/store/test-driven-development-by-example-9780321146533",
+      "tipo": "livro",
+      "por_que": "O livro que popularizou a prática, com exemplos resolvidos passo a passo."
+    },
+    {
+      "titulo": "pytest documentation",
+      "autor": "Projeto pytest",
+      "url": "https://docs.pytest.org/en/stable/",
+      "tipo": "doc",
+      "por_que": "Referência da ferramenta usada no laboratório."
+    }
+  ],
+  "praticas": [
+    {
+      "titulo": "Kata 'Tarefa tem prioridade'",
+      "descricao": "Implemente por TDD criar_tarefa(titulo, prioridade=None): média como padrão, aceita alta/média/baixa, recusa o resto com ValueError. Escreva a lista de testes antes e anote a cor de cada execução do pytest. Resposta exemplo na aula."
+    },
+    {
+      "titulo": "Percorrer o kata do laboratório",
+      "descricao": "Em ~/Estudos/topicos/tdd/lab rode ~/.local/share/estudos-venv/bin/python rodar_passos.py e depois cada passo com o nome da pasta como argumento. No passo 08, faça a mutação sugerida no comentário e confirme que só o teste de empate falha."
+    },
+    {
+      "titulo": "Scenarios da spec viram testes",
+      "descricao": "Leia openspec/specs/task-priority/spec.md em ~/Estudos/SDD-OpenSpec/laboratorio/todo-app (sem alterar). Para cada Scenario, aponte o teste correspondente no passo 08 do laboratório e liste o que a spec diz mas nenhum Scenario cobre."
+    }
+  ],
+  "cards": [
+    {
+      "frente": "Quem desenvolveu o TDD e em que contexto?",
+      "verso": "<b>Kent Beck</b>, no fim dos anos 1990, como parte do <b>Extreme Programming (XP)</b>."
+    },
+    {
+      "frente": "Quais são as três fases do ciclo de TDD?",
+      "verso": "<b>Red</b>: teste que falha<br><b>Green</b>: o mínimo para passar<br><b>Refactor</b>: limpar com tudo verde"
+    },
+    {
+      "frente": "Qual é o passo 1 do Canon TDD de Kent Beck?",
+      "verso": "Escrever uma <b>lista</b> dos cenários de teste que você quer cobrir."
+    },
+    {
+      "frente": "No Canon TDD, quantos itens da lista viram teste por vez?",
+      "verso": "<b>Exatamente um.</b> Converter a lista toda de uma vez é um dos erros citados por Beck."
+    },
+    {
+      "frente": "Segundo Fowler, qual é o jeito mais comum de estragar o TDD?",
+      "verso": "<b>Pular o refactor</b>, o terceiro passo do ciclo."
+    },
+    {
+      "frente": "Primeira lei do TDD (Uncle Bob)?",
+      "verso": "Não escreva código de produção, exceto para fazer passar um teste unitário que <b>está falhando</b>."
+    },
+    {
+      "frente": "Segunda lei do TDD (Uncle Bob)?",
+      "verso": "Não escreva mais teste do que o suficiente para falhar; <b>erro de compilação conta como falha</b>."
+    },
+    {
+      "frente": "Terceira lei do TDD (Uncle Bob)?",
+      "verso": "Não escreva mais código de produção do que o suficiente para passar o <b>único</b> teste que falha."
+    },
+    {
+      "frente": "Em Python, o que equivale ao “erro de compilação” da segunda lei?",
+      "verso": "<code>ImportError</code>, <code>ModuleNotFoundError</code> ou <code>NameError</code>: já contam como vermelho."
+    },
+    {
+      "frente": "O que é “fake it” no TDD?",
+      "verso": "No green, devolver uma <b>constante</b> (ex.: <code>return []</code>) e deixar o próximo teste forçar a generalização."
+    },
+    {
+      "frente": "Por que um teste que nasce verde merece desconfiança?",
+      "verso": "Pode estar testando nada. Provoque uma <b>falha temporária</b> no código para provar que ele vigia a regra."
+    },
+    {
+      "frente": "Segundo Ian Cooper, o que deve disparar um teste novo?",
+      "verso": "Um <b>requisito</b> (comportamento) novo, não um método ou classe nova. Teste pela interface pública."
+    },
+    {
+      "frente": "Por que testes são uma especificação melhor que um documento?",
+      "verso": "São <b>executáveis</b>: se estão verdes, não podem estar fora de sincronia com o código."
+    },
+    {
+      "frente": "BDD x TDD: qual pergunta cada um responde?",
+      "verso": "<b>BDD</b>: estamos construindo a coisa certa?<br><b>TDD</b>: estamos construindo do jeito certo?"
+    },
+    {
+      "frente": "Laço externo e laço interno: quem é quem?",
+      "verso": "<b>Externo</b>: BDD, um cenário de aceitação por vez.<br><b>Interno</b>: TDD, vários ciclos red-green-refactor até o cenário passar."
+    },
+    {
+      "frente": "No OpenSpec, o que faz o papel da lista de testes do Canon TDD?",
+      "verso": "Os <code>#### Scenario:</code> da spec. Cada um vira pelo menos um teste."
+    },
+    {
+      "frente": "Como GIVEN/WHEN/THEN de um Scenario aparece num teste pytest?",
+      "verso": "<b>GIVEN</b>: montar os dados<br><b>WHEN</b>: chamar a função<br><b>THEN</b>: o <code>assert</code>"
+    }
+  ],
+  "anki_deck": "Pensar antes de codar::07 TDD"
+}

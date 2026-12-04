@@ -1,0 +1,9 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  I["0-Entrada<br/>tudo cai aqui primeiro"] --> Q{"Isso serve<br/>para o quê?"}
+  Q -- "um objetivo com prazo" --> P["1-Projetos<br/>ex.: estudar DDD até janeiro"]
+  Q -- "responsabilidade contínua" --> A["2-Áreas<br/>ex.: carreira, saúde, finanças"]
+  Q -- "assunto de interesse" --> R["3-Recursos<br/>ex.: arquitetura, Obsidian"]
+  P -- "terminou ou pausou" --> X["4-Arquivo<br/>fora do caminho, nunca apagado"]
+  A -- "deixou de cuidar" --> X
+  R -- "perdeu o interesse" --> X

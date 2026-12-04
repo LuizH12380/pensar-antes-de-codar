@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cola · SDD e OpenSpec</title>
+<link rel="stylesheet" href="../assets/estilo.css">
+<style>
+  main { max-width: 60rem; }
+  .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6rem; }
+  h2 { font-size: 1.15rem; margin-top: 1.2rem; }
+  pre { font-size: .76rem; }
+  table { font-size: .84rem; }
+  @media (max-width: 700px) { .grade { grid-template-columns: 1fr; } }
+  @page { size: A4; margin: 12mm; }
+  @media print { html { font-size: 12px; } }
+</style>
+</head>
+<body>
+<main>
+<header class="capa">
+  <p class="serie">Folha de cola · OpenSpec 2.2.0</p>
+  <h1>SDD e OpenSpec em uma página</h1>
+</header>
+
+<div class="grade">
+<section>
+  <h2>SDD em 4 frases</h2>
+  <ol>
+    <li>Escreva a <b>spec</b> (o quê e por quê) antes do código.</li>
+    <li>A spec é a <b>fonte da verdade</b> para você e para a IA.</li>
+    <li>Spec descreve <b>comportamento observável</b>, nunca implementação.</li>
+    <li>Níveis: <b>spec-first</b> → <b>spec-anchored</b> (OpenSpec) → <b>spec-as-source</b>.</li>
+  </ol>
+
+  <h2>Ciclo no agente</h2>
+  <table>
+    <tr><td><code>/openspec-explore</code></td><td>pensar e investigar</td></tr>
+    <tr><td><code>/openspec-propose</code></td><td>gerar o plano (só planeja)</td></tr>
+    <tr><td><code>/openspec-apply-change</code></td><td>implementar as tarefas</td></tr>
+    <tr><td><code>/openspec-archive-change</code></td><td>aplicar o delta e arquivar</td></tr>
+  </table>
+
+  <h2>Artefatos da change (nesta ordem)</h2>
+  <table>
+    <tr><td><b>proposal.md</b></td><td>Why · What Changes · Capabilities · Impact</td></tr>
+    <tr><td><b>specs/&lt;cap&gt;/spec.md</b></td><td>delta; Purpose se a capability for nova</td></tr>
+    <tr><td><b>design.md</b></td><td>opcional: decisões, riscos, migração</td></tr>
+    <tr><td><b>tasks.md</b></td><td><code>- [ ] 1.1 … e verificar …</code></td></tr>
+  </table>
+
+  <h2>Terminal</h2>
+<pre><code>openspec init --tools claude --language "Portuguese"
+openspec list            <span class="c"># changes em andamento</span>
+openspec list --specs    <span class="c"># capabilities atuais</span>
+openspec status --change X
+openspec validate X --strict
+openspec show X
+openspec archive X -y
+openspec view            <span class="c"># painel</span></code></pre>
+</section>
+
+<section>
+  <h2>Formato do requisito</h2>
+<pre><code><span class="k">## ADDED Requirements</span>
+
+<span class="k">### Requirement:</span> Nome curto
+O sistema SHALL &lt;um comportamento&gt;.
+
+<span class="k">#### Scenario:</span> Nome do caso
+- <span class="k">GIVEN</span> &lt;contexto&gt;      <span class="c">(opcional)</span>
+- <span class="k">WHEN</span> &lt;gatilho&gt;
+- <span class="k">THEN</span> &lt;resultado esperado&gt;</code></pre>
+
+  <h2>Tipos de delta</h2>
+  <table>
+    <tr><td><b>ADDED</b></td><td>comportamento novo</td></tr>
+    <tr><td><b>MODIFIED</b></td><td>copie o bloco <b>inteiro</b>; título idêntico</td></tr>
+    <tr><td><b>REMOVED</b></td><td>com Reason e Migration</td></tr>
+    <tr><td><b>RENAMED</b></td><td>FROM: / TO:</td></tr>
+  </table>
+
+  <h2>Leitura dos Totals no archive</h2>
+  <p><code>+</code> adicionados · <code>~</code> modificados · <code>-</code> removidos · <code>→</code> renomeados</p>
+
+  <div class="armadilha"><b>Não esqueça</b>
+  <ul style="margin:.2rem 0 0;padding-left:1.1rem">
+    <li><code>SHALL</code>/<code>MUST</code> em inglês, mesmo com o texto em português</li>
+    <li>Cenário com exatamente <code>####</code> (com 3, ele é ignorado em silêncio)</li>
+    <li>Todo requisito tem cenário; todo cenário tem WHEN e THEN</li>
+    <li>Um requisito, um comportamento, até 500 caracteres</li>
+    <li>Sem mudança de comportamento: <code>skip_specs: true</code></li>
+    <li>Capability com nome de comportamento (<code>user-auth</code>), não de tarefa</li>
+  </ul></div>
+</section>
+</div>
+</main>
+</body>
+</html>

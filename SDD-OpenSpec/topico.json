@@ -1,0 +1,33 @@
+{
+  "id": "sdd-openspec",
+  "titulo": "SDD + OpenSpec",
+  "subtitulo": "Especificar antes de codar, com specs vivas",
+  "grupo": "Base do SDD",
+  "ordem": 1,
+  "prioridade": "alta",
+  "tempo_min": 90,
+  "resumo": "Spec-Driven Development usa uma especificação como fonte da verdade para você e para a IA. O OpenSpec aplica isso com mudanças pequenas que atualizam specs vivas.",
+  "aulas": [
+    {"titulo": "Aula 1 · SDD", "arquivo": "SDD-OpenSpec/aula-01-sdd.html"},
+    {"titulo": "Aula 2 · OpenSpec na prática", "arquivo": "SDD-OpenSpec/aula-02-openspec.html"},
+    {"titulo": "Folha de cola (PDF)", "arquivo": "SDD-OpenSpec/referencia/cola-sdd-openspec.pdf"},
+    {"titulo": "Mapa mental", "arquivo": "SDD-OpenSpec/mapa-mental.html"}
+  ],
+  "videos": [
+    {"titulo": "Spec-Driven Development na prática com OpenSpec e Claude Code", "canal": "Jose Carlos Macoratti", "url": "https://www.youtube.com/watch?v=uCr_vqW8LpQ", "id": "uCr_vqW8LpQ", "idioma": "pt", "duracao": "", "por_que": "O ciclo do OpenSpec com Claude Code, em português, num projeto do zero."},
+    {"titulo": "Spec Driven em 2026: Testei SpecKit, Superpowers, TLC e OpenSpec Contra um Modelo Puro", "canal": "Waldemar Neto - Dev Lab", "url": "https://www.youtube.com/watch?v=gK1atE0ssfg", "id": "gK1atE0ssfg", "idioma": "pt", "duracao": "", "por_que": "Comparação prática entre ferramentas de SDD e o uso da IA sem spec."},
+    {"titulo": "Beginner's Guide to Spec-Driven Development (SDD) With OpenSpec", "canal": "Philipp Lackner", "url": "https://www.youtube.com/watch?v=9MImID9o8MQ", "id": "9MImID9o8MQ", "idioma": "en", "duracao": "", "por_que": "Introdução didática ao SDD com OpenSpec."},
+    {"titulo": "OpenSpec vs Spec Kit vs Kiro: Which Spec-Driven Workflow Should You Actually Use?", "canal": "AI with Tech Dad", "url": "https://www.youtube.com/watch?v=UHKRUEoHZow", "id": "UHKRUEoHZow", "idioma": "en", "duracao": "", "por_que": "Ajuda a escolher entre as três ferramentas principais."}
+  ],
+  "leituras": [
+    {"titulo": "Understanding Spec-Driven-Development: Kiro, spec-kit, and Tessl", "autor": "Birgitta Böckeler", "url": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html", "tipo": "artigo", "por_que": "A análise mais equilibrada: definição, níveis e críticas."},
+    {"titulo": "Spec-driven development with AI: Get started with a new open source toolkit", "autor": "Den Delimarsky (GitHub)", "url": "https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/", "tipo": "artigo", "por_que": "A visão do GitHub, com as quatro fases e onde o SDD ajuda."},
+    {"titulo": "OpenSpec (repositório e docs)", "autor": "Fission-AI", "url": "https://github.com/Fission-AI/OpenSpec", "tipo": "doc", "por_que": "Fonte oficial da ferramenta."}
+  ],
+  "praticas": [
+    {"titulo": "Exercício add-due-date", "descricao": "Criar a change add-due-date no laboratório ~/Estudos/SDD-OpenSpec/laboratorio/todo-app e passar no openspec validate --strict."},
+    {"titulo": "OpenSpec num projeto seu", "descricao": "Rodar openspec init --tools claude --language \"Portuguese\" num projeto real e fazer uma change pequena."}
+  ],
+  "anki_deck": "SDD e OpenSpec",
+  "cards": []
+}

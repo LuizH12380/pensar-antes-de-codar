@@ -1,0 +1,12 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  A["AGENTS.md / CLAUDE.md<br/>COMO trabalhamos aqui<br/>vale para todas as sessões"]
+  B["openspec/specs/<br/>O QUE o sistema faz hoje<br/>fonte da verdade do comportamento"]
+  C["openspec/changes/&lt;nome&gt;/<br/>O QUE estamos mudando agora<br/>proposal, delta, design, tasks"]
+  D["docs/adr/<br/>POR QUE decidimos assim<br/>decisões de arquitetura"]
+  A -- "sempre carregado" --> G["Agente de código"]
+  C -- "carregado na tarefa" --> G
+  B -. "lido quando precisa" .-> G
+  D -. "lido quando precisa" .-> G
+  A -. "aponta para" .-> B
+  A -. "aponta para" .-> D

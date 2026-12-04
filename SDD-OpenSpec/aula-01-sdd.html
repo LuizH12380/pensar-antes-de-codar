@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aula 1 · Spec-Driven Development (SDD)</title>
+<link rel="stylesheet" href="assets/estilo.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Trilha SDD + OpenSpec · Aula 1 de 2</p>
+  <h1>Spec-Driven Development: escrever o “o quê” antes do código</h1>
+  <p class="lead">Ao final desta aula você vai saber explicar o que é SDD, escrever um requisito com cenários testáveis e reconhecer quando a abordagem ajuda e quando atrapalha.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#problema">O problema que o SDD resolve</a></li>
+    <li><a href="#definicao">O que é SDD</a></li>
+    <li><a href="#spec">O que é (e o que não é) uma spec</a></li>
+    <li><a href="#anatomia">Anatomia de um bom requisito</a></li>
+    <li><a href="#camadas">O quê, como e passos: três documentos</a></li>
+    <li><a href="#niveis">Os três níveis de SDD</a></li>
+    <li><a href="#ferramentas">As ferramentas do ecossistema</a></li>
+    <li><a href="#limites">Quando usar e quando não usar</a></li>
+    <li><a href="#exercicio">Exercício prático</a></li>
+    <li><a href="#quiz">Quiz de fixação</a></li>
+  </ol>
+</nav>
+
+<h2 id="problema">1. O problema: “vibe coding”</h2>
+<p>Quando a gente pede algo a um agente de IA só pelo chat (“faz um login aí”), ele preenche sozinho tudo o que não foi dito. O resultado costuma <b>parecer certo</b>, mas resolve só parte do problema, ignora uma regra de negócio ou erra a intenção.</p>
+<p>O blog do GitHub, ao lançar o Spec Kit, descreve exatamente isso: o código gerado “parece certo”, mas às vezes nem compila ou não faz o que se queria. A conclusão deles é que o problema está menos na capacidade do agente e mais em <b>como pedimos</b>. O agente funciona como um par de programação muito literal, que precisa de instruções claras.</p>
+
+<figure>
+  <img src="assets/vibe-vs-sdd.svg" alt="Dois fluxos lado a lado. Vibe coding: pedido vago, IA adivinha, código que parece certo, retrabalho. SDD: especificação, plano técnico, tarefas pequenas, implementação guiada, com a spec continuando válida.">
+  <figcaption>No vibe coding, a intenção fica na sua cabeça. No SDD, ela fica escrita e vira referência para você e para a IA.</figcaption>
+</figure>
+
+<div class="analogia"><b>Analogia</b>
+Pedir um sistema à IA sem spec é como pedir uma casa ao pedreiro dizendo “quero uma casa boa”. Ele vai construir uma casa, sim, mas do jeito dele. A planta (a spec) é o que garante que a cozinha fica onde você quer.</div>
+
+<h2 id="definicao">2. O que é SDD</h2>
+<div class="ideia"><b>Ideia central</b>
+<b>Spec-Driven Development</b> é escrever uma <b>especificação</b> antes do código e usá-la como <b>fonte da verdade</b> tanto para você quanto para o agente de IA. A spec diz <i>o que</i> o sistema deve fazer e <i>por quê</i>; o código é a etapa final.</div>
+<p>Dois detalhes importantes:</p>
+<ul>
+  <li><b>O termo ainda está se definindo.</b> Birgitta Böckeler (Thoughtworks), no artigo de referência sobre o tema, avisa que cada ferramenta entende SDD de um jeito, e que tem gente chamando de “spec” qualquer prompt mais detalhado.</li>
+  <li><b>Não é “documentação primeiro, como antigamente”.</b> A spec é curta, focada em comportamento e feita para ser lida também por uma IA. Ela evolui junto com o sistema.</li>
+</ul>
+
+<h2 id="spec">3. O que é (e o que não é) uma spec</h2>
+<p>Böckeler separa dois tipos de contexto que damos à IA:</p>
+<table>
+  <tr><th></th><th>Spec</th><th>Memory bank (contexto geral)</th></tr>
+  <tr><td><b>O que é</b></td><td>Documento estruturado, em linguagem natural, que descreve o <b>comportamento</b> de uma funcionalidade</td><td>Regras e descrições gerais do projeto: stack, arquitetura, convenções</td></tr>
+  <tr><td><b>Vale para</b></td><td>As tarefas que criam ou mudam aquela funcionalidade</td><td>Todas as sessões com a IA naquele código</td></tr>
+  <tr><td><b>Parece com</b></td><td>Um documento de requisitos (PRD)</td><td>Arquivos como <code>AGENTS.md</code>, <code>CLAUDE.md</code> ou os “steering” do Kiro</td></tr>
+</table>
+
+<div class="ideia"><b>Teste rápido para saber se algo pertence à spec</b>
+Se a implementação pode mudar <b>sem mudar o comportamento visível</b>, então aquilo não é spec, é design. Nome de classe, biblioteca escolhida e passo a passo de código ficam fora da spec.</div>
+
+<h2 id="anatomia">4. Anatomia de um bom requisito</h2>
+<p>A maioria das ferramentas de SDD usa o mesmo formato de duas partes:</p>
+<ol>
+  <li><b>Requisito</b>: uma frase normativa sobre um comportamento. Usa palavras do padrão RFC 2119: <code>SHALL</code> ou <code>MUST</code> (deve, obrigatório).</li>
+  <li><b>Cenários</b>: exemplos concretos no formato <b>GIVEN / WHEN / THEN</b> (dado / quando / então). Cada cenário é, na prática, um caso de teste.</li>
+</ol>
+
+<pre><code><span class="k">### Requirement:</span> Tarefa tem prioridade
+O sistema SHALL armazenar para cada tarefa uma prioridade entre
+alta, média e baixa, usando média quando nenhuma for informada.
+
+<span class="k">#### Scenario:</span> Criar tarefa sem informar prioridade
+- <span class="k">WHEN</span> o usuário cria a tarefa "Pagar boleto" sem escolher prioridade
+- <span class="k">THEN</span> a tarefa é salva com prioridade média</code></pre>
+
+<p>Repare no que esse requisito <b>não</b> diz: não fala de banco de dados, de enum nem de qual tela. Ele só descreve o comportamento que alguém pode observar e testar.</p>
+
+<table>
+  <tr><th>Boa spec tem</th><th>Boa spec evita</th></tr>
+  <tr><td>Comportamento observável<br>Entradas, saídas e erros<br>Restrições externas (segurança, privacidade, compatibilidade)<br>Cenários testáveis</td>
+      <td>Nomes de classes e funções<br>Escolha de biblioteca ou framework<br>Passo a passo de implementação<br>“Deveria”, “talvez”, “se possível”</td></tr>
+</table>
+
+<div class="armadilha"><b>Armadilha comum</b>
+Escrever o requisito com vários comportamentos juntos (“o sistema salva, ordena, notifica e exporta…”). Um requisito deve ter <b>um</b> comportamento. Casos de borda viram cenários, não texto extra no requisito.</div>
+
+<h2 id="camadas">5. O quê, como e passos: três documentos</h2>
+<p>As ferramentas de SDD separam o trabalho em camadas, para que você revise uma coisa de cada vez:</p>
+<table>
+  <tr><th>Camada</th><th>Pergunta que responde</th><th>Quem decide</th></tr>
+  <tr><td><b>Spec / requisitos</b></td><td>O que o sistema deve fazer, e por quê?</td><td>Você, pensando no usuário</td></tr>
+  <tr><td><b>Design / plano</b></td><td>Como vamos construir? Que decisões técnicas e trade-offs?</td><td>Você, com sugestões da IA</td></tr>
+  <tr><td><b>Tarefas</b></td><td>Quais passos pequenos e verificáveis, em que ordem?</td><td>A IA propõe, você confere</td></tr>
+  <tr><td><b>Implementação</b></td><td>O código em si</td><td>A IA executa, você revisa trechos pequenos</td></tr>
+</table>
+<p>O GitHub resume bem o papel humano: em cada etapa você <b>verifica</b>, não só conduz. A spec capta a intenção? O plano respeita as restrições reais? A IA esqueceu algum caso de borda?</p>
+
+<h2 id="niveis">6. Os três níveis de SDD</h2>
+<p>Böckeler propõe três níveis, de acordo com o que acontece com a spec depois que o código fica pronto:</p>
+<table>
+  <tr><th>Nível</th><th>O que acontece com a spec</th></tr>
+  <tr><td><b>Spec-first</b></td><td>É escrita antes e guia a tarefa atual. Depois pode ser descartada.</td></tr>
+  <tr><td><b>Spec-anchored</b></td><td>É mantida depois da entrega e atualizada a cada mudança da funcionalidade. Vira a documentação viva.</td></tr>
+  <tr><td><b>Spec-as-source</b></td><td>É o artefato principal. Humanos só editam a spec; o código é gerado e não se mexe nele à mão.</td></tr>
+</table>
+<div class="ideia"><b>Por que isso importa para a Aula 2</b>
+O OpenSpec mira o nível <b>spec-anchored</b>: cada mudança atualiza uma pasta de specs que representa o sistema atual. É isso que você vai ver na prática.</div>
+
+<h2 id="ferramentas">7. As ferramentas do ecossistema</h2>
+<table>
+  <tr><th>Ferramenta</th><th>Fluxo</th><th>Característica</th></tr>
+  <tr><td><b>Kiro</b> (AWS)</td><td>Requirements → Design → Tasks</td><td>IDE própria baseada no VS Code. Usa user stories com GIVEN/WHEN/THEN.</td></tr>
+  <tr><td><b>Spec Kit</b> (GitHub)</td><td>Constitution → Specify → Plan → Tasks → Implement</td><td>CLI para vários agentes. Tem uma “constituição” com princípios fixos. Gera muitos arquivos.</td></tr>
+  <tr><td><b>Tessl</b></td><td>Spec → código gerado</td><td>Explora spec-as-source. Estava em beta fechado na análise de Böckeler.</td></tr>
+  <tr><td><b>OpenSpec</b> (Fission-AI)</td><td>Proposal → Specs → Design → Tasks → Apply → Archive</td><td>Leve, funciona com mais de 30 agentes e foi feito também para projetos já existentes. É o tema da Aula 2.</td></tr>
+</table>
+
+<h2 id="limites">8. Quando usar e quando não usar</h2>
+<h3>Onde o SDD ajuda (segundo o GitHub)</h3>
+<ul>
+  <li><b>Projeto do zero</b>: uma spec pequena impede a IA de entregar uma solução genérica.</li>
+  <li><b>Funcionalidade nova em sistema existente</b>: obriga a pensar em como ela conversa com o resto.</li>
+  <li><b>Modernização de legado</b>: a spec captura a regra de negócio sem herdar a dívida técnica.</li>
+</ul>
+<h3>As críticas que você precisa conhecer (Böckeler)</h3>
+<div class="armadilha"><b>Cuidado com o exagero</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Burocracia para coisa pequena</b>: no teste dela, o Kiro transformou um bug pequeno em 4 user stories com 16 critérios de aceite.</li>
+  <li><b>Muito markdown para revisar</b>: às vezes revisar o código seria mais rápido.</li>
+  <li><b>Falsa sensação de controle</b>: a IA ainda ignora instruções. Ter spec não dispensa revisar.</li>
+  <li><b>Separar “funcional” de “técnico” é difícil</b>, e cada tutorial define isso de um jeito.</li>
+</ul></div>
+<p>Regra prática: quanto maior a mudança, a ambiguidade ou o número de pessoas envolvidas, mais o SDD compensa. Para um ajuste de uma linha, não compensa.</p>
+
+<h2 id="exercicio">9. Exercício prático</h2>
+<div class="pratica"><b>Sua vez</b>
+Pegue este pedido vago e transforme em <b>1 requisito com 2 cenários</b>, no formato da seção 4:<br>
+<i>“Quero que o usuário consiga recuperar a senha.”</i><br>
+Antes de escrever, decida: o que acontece se o e-mail não existir? O link expira?</div>
+<details><summary>Dica 1: o que pensar</summary>
+Comece pelo comportamento visível: o que o usuário faz e o que ele recebe. Depois pense no caso de erro.</details>
+<details><summary>Dica 2: estrutura</summary>
+Um requisito com <code>SHALL</code>, um cenário de sucesso (e-mail cadastrado) e um de borda (e-mail não cadastrado ou link expirado).</details>
+<details><summary>Exemplo de resposta</summary>
+<pre><code><span class="k">### Requirement:</span> Recuperação de senha por e-mail
+O sistema SHALL enviar um link de redefinição de senha, válido por
+30 minutos, para o e-mail informado quando ele estiver cadastrado.
+
+<span class="k">#### Scenario:</span> E-mail cadastrado
+- <span class="k">WHEN</span> o usuário pede recuperação para ana@exemplo.com, que está cadastrado
+- <span class="k">THEN</span> o sistema envia um link de redefinição para esse e-mail
+
+<span class="k">#### Scenario:</span> Link expirado
+- <span class="k">GIVEN</span> um link de redefinição gerado há 31 minutos
+- <span class="k">WHEN</span> o usuário abre o link
+- <span class="k">THEN</span> o sistema informa que o link expirou e oferece gerar outro</code></pre>
+<p>Os “30 minutos” são uma decisão de produto que você precisa tomar. A spec obriga você a tomar essa decisão antes que a IA tome por você.</p>
+</details>
+
+<h2 id="quiz">10. Quiz de fixação</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="0" data-porque="A spec é a fonte da verdade sobre o comportamento, compartilhada entre você e a IA.">
+  <div class="q">1. Qual é a ideia central do SDD?</div>
+  <button class="op">Escrever a especificação antes e usá-la como fonte da verdade</button>
+  <button class="op">Gerar documentação automática a partir do código pronto</button>
+  <button class="op">Trocar os testes automatizados por documentos em markdown</button>
+  <button class="op">Deixar a IA decidir os requisitos sem a revisão humana</button>
+</div>
+
+<div class="quiz" data-certa="2" data-porque="Escolha de biblioteca é decisão de “como”. Se mudar a biblioteca não muda o comportamento visível, isso vai no design.">
+  <div class="q">2. Qual destes itens NÃO deve estar numa spec?</div>
+  <button class="op">O que acontece quando o e-mail informado não existe</button>
+  <button class="op">Que a senha redefinida precisa ter no mínimo 8 caracteres</button>
+  <button class="op">Que a implementação vai usar a biblioteca Nodemailer</button>
+  <button class="op">Que o link de redefinição expira depois de 30 minutos</button>
+</div>
+
+<div class="quiz" data-certa="1" data-porque="No spec-anchored, a spec é mantida e atualizada a cada mudança. É o nível que o OpenSpec busca.">
+  <div class="q">3. Em qual nível a spec continua sendo mantida depois que a funcionalidade é entregue?</div>
+  <button class="op">Spec-first, porque ela é escrita antes de todo o código</button>
+  <button class="op">Spec-anchored, porque ela evolui junto com a funcionalidade</button>
+  <button class="op">Vibe coding, porque o histórico do chat fica salvo no agente</button>
+  <button class="op">Memory bank, porque ele guarda as regras gerais do projeto</button>
+</div>
+
+<div class="quiz" data-certa="3" data-porque="Cada cenário GIVEN/WHEN/THEN descreve uma situação concreta com resultado esperado, ou seja, um caso de teste.">
+  <div class="q">4. Para que servem os cenários GIVEN / WHEN / THEN?</div>
+  <button class="op">Para descrever quais classes a IA deve criar no código</button>
+  <button class="op">Para listar as tarefas de implementação em ordem de execução</button>
+  <button class="op">Para registrar a motivação de negócio da mudança proposta</button>
+  <button class="op">Para dar exemplos concretos que funcionam como casos de teste</button>
+</div>
+
+<div class="quiz" data-certa="0" data-porque="Para mudanças pequenas e óbvias, o custo de escrever e revisar specs costuma ser maior que o ganho.">
+  <div class="q">5. Em qual situação o SDD tende a NÃO compensar?</div>
+  <button class="op">Corrigir um erro de digitação simples em uma mensagem da tela</button>
+  <button class="op">Criar um módulo novo de pagamentos num sistema já existente</button>
+  <button class="op">Reescrever um sistema legado preservando as regras de negócio</button>
+  <button class="op">Começar um produto novo com várias pessoas trabalhando juntas</button>
+</div>
+
+<div class="fonte"><b>Leitura principal recomendada</b>
+<a href="https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html">Birgitta Böckeler: “Understanding Spec-Driven-Development: Kiro, spec-kit, and Tessl”</a> (martinfowler.com, 15/10/2025). É o texto mais equilibrado sobre o tema, com definição, níveis e críticas.<br>
+Complementar: <a href="https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/">Den Delimarsky, “Spec-driven development with AI”</a> (GitHub Blog, 02/09/2025).</div>
+
+<footer class="fim">
+  <a href="../painel.html">← Voltar ao painel de estudos</a><br>
+  Ficou alguma dúvida? Pergunte ao Professor no chat. Tirar dúvida faz parte da aula.<br>
+  Próxima: <a href="aula-02-openspec.html">Aula 2 · OpenSpec na prática →</a> · Consulta rápida: <a href="referencia/cola-sdd-openspec.html">folha de cola</a>
+</footer>
+</main>
+<script src="assets/quiz.js"></script>
+</body>
+</html>

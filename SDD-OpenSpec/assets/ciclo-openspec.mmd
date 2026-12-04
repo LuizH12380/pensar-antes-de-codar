@@ -1,0 +1,9 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  E["/openspec-explore<br/>pensar e investigar"] --> P["/openspec-propose<br/>cria a change"]
+  P --> A1["proposal.md<br/>por quê"] & A2["specs/ delta<br/>o quê"] & A3["design.md<br/>como"] & A4["tasks.md<br/>passos"]
+  A1 & A2 & A3 & A4 --> R{"Você revisa<br/>e ajusta"}
+  R --> AP["/openspec-apply-change<br/>IA implementa as tarefas"]
+  AP --> AR["/openspec-archive-change<br/>aplica o delta e arquiva"]
+  AR --> SP[("openspec/specs/<br/>fonte da verdade")]
+  SP -. "a próxima mudança parte daqui" .-> E

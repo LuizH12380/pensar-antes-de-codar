@@ -1,0 +1,7 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  Q{"A decisão afeta só<br/>esta mudança?"}
+  Q -- "sim" --> DM["design.md da change<br/>seção Decisions<br/>vai para o archive junto"]
+  Q -- "não, vale para o<br/>projeto por muito tempo" --> ADR["docs/adr/NNNN-titulo.md<br/>ADR com contexto,<br/>decisão e consequências"]
+  DM -- "se a decisão virou<br/>regra do projeto" --> ADR
+  ADR -- "a change cita o ADR<br/>no design.md" --> DM

@@ -1,0 +1,167 @@
+{
+  "id": "engenharia-requisitos",
+  "titulo": "Engenharia de requisitos",
+  "subtitulo": "Do pedido vago ao requisito testável, com INVEST, RFC 2119 e EARS",
+  "grupo": "Requisitos e escrita",
+  "ordem": 4,
+  "prioridade": "alta",
+  "tempo_min": 45,
+  "resumo": "Como transformar pedidos vagos do negócio em requisitos verificáveis: funcional x não funcional, user stories com INVEST, critérios de aceite, palavras perigosas, RFC 2119 e os moldes EARS. Requisito ruim vira decisão tomada pela IA sem você ver; requisito bom vira cenário e teste no OpenSpec.",
+  "aula": "topicos/engenharia-requisitos/aula.html",
+  "videos": [
+    {
+      "titulo": "15 - Requisitos Funcionais e Requisitos Não Funcionais",
+      "canal": "Eduardo Engenharia de Software",
+      "url": "https://www.youtube.com/watch?v=2m_Nlqtr4qA",
+      "id": "2m_Nlqtr4qA",
+      "idioma": "pt",
+      "duracao": "24 min",
+      "por_que": "Aula de curso de engenharia de requisitos que aprofunda a diferença entre os dois tipos."
+    },
+    {
+      "titulo": "INVEST - Uma boa user story contém essas 6 características",
+      "canal": "CANAL VALOR",
+      "url": "https://www.youtube.com/watch?v=8XnUP83uxmo",
+      "id": "8XnUP83uxmo",
+      "idioma": "pt",
+      "duracao": "5 min",
+      "por_que": "Revisão rápida, em português, de cada letra do INVEST."
+    },
+    {
+      "titulo": "Easy Approach to Requirements Syntax (EARS) - The Basics",
+      "canal": "Saxion Media Xpert Centre",
+      "url": "https://www.youtube.com/watch?v=pa8C449yhCg",
+      "id": "pa8C449yhCg",
+      "idioma": "en",
+      "duracao": "14 min",
+      "por_que": "Mostra problemas comuns de requisitos e como cada molde EARS os evita."
+    },
+    {
+      "titulo": "IW2022 Introduction to EARS   Mav",
+      "canal": "INCOSE RWG",
+      "url": "https://www.youtube.com/watch?v=8i0DVzSdlN4",
+      "id": "8i0DVzSdlN4",
+      "idioma": "en",
+      "duracao": "58 min",
+      "por_que": "O próprio criador do EARS explica a origem e os padrões."
+    }
+  ],
+  "leituras": [
+    {
+      "titulo": "RFC 2119: Key words for use in RFCs to Indicate Requirement Levels",
+      "autor": "Scott Bradner",
+      "url": "https://www.rfc-editor.org/rfc/rfc2119",
+      "tipo": "doc",
+      "por_que": "A fonte original de MUST, SHOULD e MAY, em duas páginas."
+    },
+    {
+      "titulo": "RFC 8174: Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words",
+      "autor": "Barry Leiba",
+      "url": "https://www.rfc-editor.org/rfc/rfc8174",
+      "tipo": "doc",
+      "por_que": "Explica por que só a forma em maiúsculas tem peso normativo."
+    },
+    {
+      "titulo": "EARS",
+      "autor": "Alistair Mavin",
+      "url": "https://alistairmavin.com/ears/",
+      "tipo": "guia",
+      "por_que": "Página do criador com os moldes e exemplos oficiais."
+    },
+    {
+      "titulo": "INVEST in Good Stories, and SMART Tasks",
+      "autor": "Bill Wake",
+      "url": "https://xp123.com/articles/invest-in-good-stories-and-smart-tasks/",
+      "tipo": "artigo",
+      "por_que": "O artigo de 2003 que criou o acrônimo INVEST."
+    },
+    {
+      "titulo": "Essential XP: Card, Conversation, Confirmation",
+      "autor": "Ron Jeffries",
+      "url": "https://ronjeffries.com/xprog/articles/expcardconversationconfirmation/",
+      "tipo": "artigo",
+      "por_que": "Os três Cs: por que o cartão não é o requisito e o teste de aceite é."
+    }
+  ],
+  "praticas": [
+    {
+      "titulo": "Reescrever requisitos ruins",
+      "descricao": "Reescreva três requisitos vagos (relatório 'rápido', cadastro 'fácil' com 'etc.', aviso 'se possível') como Requirements com SHALL em molde EARS, cada um com pelo menos 1 cenário com valores concretos, e liste as perguntas que faria ao negócio."
+    },
+    {
+      "titulo": "Caçar palavras perigosas numa spec do laboratório",
+      "descricao": "Leia openspec/specs/task-priority/spec.md em ~/Estudos/SDD-OpenSpec/laboratorio/todo-app (sem alterar nada). Marque cada requisito pelo molde EARS que ele usa, procure palavras perigosas e anote num arquivo seu como você reescreveria os que não forem testáveis."
+    }
+  ],
+  "cards": [
+    {
+      "frente": "Qual o teste básico para saber se um requisito está pronto?",
+      "verso": "Dá para escrever um teste que <b>passa ou falha sem discussão</b>. Se duas pessoas chegam a resultados diferentes, não está pronto."
+    },
+    {
+      "frente": "Diferença entre requisito funcional e não funcional?",
+      "verso": "Funcional: <b>o que</b> o sistema faz. Não funcional: <b>com que qualidade</b> e sob quais restrições (desempenho, segurança, disponibilidade...)."
+    },
+    {
+      "frente": "O que todo requisito não funcional precisa ter?",
+      "verso": "Um <b>número</b> e uma <b>condição</b>. Ex.: até 300 ms no p95 com 200 req/s."
+    },
+    {
+      "frente": "Quais são os três Cs da user story (Ron Jeffries)?",
+      "verso": "<b>Card</b> (lembrete), <b>Conversation</b> (detalhes) e <b>Confirmation</b> (testes de aceite)."
+    },
+    {
+      "frente": "O que significa INVEST?",
+      "verso": "Independent, Negotiable, Valuable, Estimable, Small, Testable. Criado por Bill Wake em 2003."
+    },
+    {
+      "frente": "Por que \"Como dev, quero criar a tabela X\" não é user story?",
+      "verso": "Não tem usuário real nem valor percebido (falha no <b>V</b> do INVEST). É tarefa: vai para o <code>tasks.md</code>."
+    },
+    {
+      "frente": "Quais três tipos de cenário escrever, no mínimo, por story?",
+      "verso": "Caminho feliz, erro ou borda, e um que diga o que <b>não</b> acontece."
+    },
+    {
+      "frente": "Cite 4 palavras perigosas em requisitos.",
+      "verso": "rápido, fácil/intuitivo, etc., se possível (também: muitos, adequado, e/ou, sempre/nunca)."
+    },
+    {
+      "frente": "O que fazer com \"etc.\" num requisito?",
+      "verso": "Listar todos os itens ou escrever a regra que define a lista. Lista aberta não é testável."
+    },
+    {
+      "frente": "Pela RFC 2119, o que muda entre SHALL e SHOULD?",
+      "verso": "<b>SHALL/MUST</b>: obrigatório. <b>SHOULD</b>: esperado, mas admite exceção com motivo válido."
+    },
+    {
+      "frente": "O que a RFC 8174 esclareceu?",
+      "verso": "As palavras-chave da RFC 2119 só têm sentido especial em <b>MAIÚSCULAS</b>."
+    },
+    {
+      "frente": "O que é EARS e onde nasceu?",
+      "verso": "<i>Easy Approach to Requirements Syntax</i>: moldes de frase para requisitos. Criado por Alistair Mavin e colegas na Rolls-Royce; publicado em 2009."
+    },
+    {
+      "frente": "Quais as palavras-chave dos padrões EARS?",
+      "verso": "Ubíquo (nenhuma), <b>WHEN</b> (evento), <b>WHILE</b> (estado), <b>WHERE</b> (recurso opcional), <b>IF/THEN</b> (indesejado). Complexo combina."
+    },
+    {
+      "frente": "Qual molde EARS ajuda a lembrar dos casos de falha?",
+      "verso": "<b>IF</b> &lt;condição indesejada&gt;, <b>THEN</b> o sistema SHALL &lt;resposta&gt;."
+    },
+    {
+      "frente": "Como EARS e GIVEN/WHEN/THEN se complementam no OpenSpec?",
+      "verso": "EARS escreve a <b>regra</b> (<code>### Requirement</code>). GIVEN/WHEN/THEN escreve <b>exemplos</b> concretos dela (<code>#### Scenario</code>)."
+    },
+    {
+      "frente": "Por que evitar perguntar \"como você quer a tela?\" ao negócio?",
+      "verso": "A resposta vem como solução e trava o design. Pergunte pelo <b>problema</b> e por <b>exemplos</b>."
+    },
+    {
+      "frente": "Onde vão as perguntas que ninguém soube responder numa change OpenSpec?",
+      "verso": "Em <code>design.md</code>, seção <b>Open Questions</b> (e na fase <code>/openspec-explore</code>)."
+    }
+  ],
+  "anki_deck": "Pensar antes de codar::04 Engenharia de requisitos"
+}

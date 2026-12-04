@@ -1,0 +1,14 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  CAD["Cadastro<br/>Cliente = titular + contrato"]
+  COB["Cobrança<br/>Cliente = pagador + faturas"]
+  SUP["Suporte<br/>Cliente = solicitante + chamados"]
+  REDE["Rede<br/>Cliente = assinante + ONU + plano"]
+  GW["Gateway de pagamento<br/>sistema externo"]
+  NF["Prefeitura / SEFAZ<br/>nota fiscal"]
+  CAD -- "Customer/Supplier<br/>Cadastro é upstream" --> COB
+  CAD -- "Customer/Supplier" --> REDE
+  REDE -- "Open Host Service<br/>status da conexão" --> SUP
+  COB -- "eventos: FaturaVencida" --> REDE
+  GW -- "Anticorruption Layer<br/>traduz o modelo deles" --> COB
+  NF -- "Conformist<br/>segue o padrão oficial" --> COB

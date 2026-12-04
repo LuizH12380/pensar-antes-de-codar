@@ -1,0 +1,7 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  A["<b>1. Conclusão / pedido</b><br/>o que o leitor precisa saber ou fazer"] --> B["<b>2. Contexto essencial</b><br/>por que importa, impacto, prazo"]
+  B --> C["<b>3. Detalhes</b><br/>evidências, dados, alternativas"]
+  C --> D["<b>4. Referências</b><br/>links, logs, histórico"]
+  L["Leitor com 10 segundos<br/>para no 1 e já age"] -.-> A
+  M["Leitor curioso ou IA<br/>vai até o 4"] -.-> D

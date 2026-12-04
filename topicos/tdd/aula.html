@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TDD · Test-Driven Development</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<style>
+  .videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+  .video { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+  .video img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+  .video .info { padding: .6rem .8rem .8rem; font-size: .9rem; }
+  .video .info b { display: block; line-height: 1.3; margin-bottom: .25rem; }
+  .video .meta { color: var(--muted); font-size: .82rem; margin-bottom: .3rem; }
+  ul.leituras li { margin-bottom: .55rem; }
+  .passo { display: inline-block; font-weight: 600; font-size: .8rem; padding: .05rem .5rem; border-radius: 3px; margin-right: .3rem; }
+  .passo.red { background: #F8E1DF; color: #A3302A; }
+  .passo.green { background: #DDF1E4; color: #1D6B3A; }
+  .passo.ref { background: #DCEBFA; color: #2B6CB0; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Trilha Pensar antes de codar · Base do SDD</p>
+  <h1>TDD: o teste primeiro, como especificação executável</h1>
+  <p class="lead">Ao final desta aula você vai saber conduzir o ciclo red-green-refactor, explicar as três leis do TDD, distinguir BDD de TDD e transformar os cenários de uma spec OpenSpec em testes pytest, passo a passo.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#oque">O que é TDD</a></li>
+    <li><a href="#ciclo">O ciclo red-green-refactor</a></li>
+    <li><a href="#leis">As três leis do TDD</a></li>
+    <li><a href="#especificacao">Testes como especificação executável</a></li>
+    <li><a href="#lab">Laboratório: o kata passo a passo</a></li>
+    <li><a href="#bddtdd">BDD x TDD</a></li>
+    <li><a href="#sdd">Ligação com SDD/OpenSpec</a></li>
+    <li><a href="#videos">Vídeos</a></li>
+    <li><a href="#leituras">Leituras</a></li>
+    <li><a href="#exercicio">Exercício prático</a></li>
+    <li><a href="#quiz">Quiz de fixação</a></li>
+  </ol>
+</nav>
+
+<h2 id="oque">1. O que é TDD</h2>
+<div class="ideia"><b>Ideia central</b>
+<b>Test-Driven Development</b> (desenvolvimento guiado por testes) é escrever um teste pequeno que falha <b>antes</b> do código, escrever o mínimo de código para ele passar e depois limpar o design. Um comportamento por vez, em ciclos de minutos.</div>
+<p>Segundo Martin Fowler, Kent Beck desenvolveu o TDD no fim dos anos 1990, como parte do Extreme Programming (XP). O livro de referência é <i>Test-Driven Development: By Example</i>, do próprio Beck.</p>
+<p>O ponto que mais se perde: TDD <b>não é uma técnica de teste</b>. É uma técnica de <b>design</b> e de ritmo de trabalho. Os testes que sobram no final são um ótimo efeito colateral.</p>
+
+<div class="analogia"><b>Analogia</b>
+Pense numa escalada com grampos na rocha. A cada poucos metros o escalador prende a corda num grampo novo. Se escorregar, cai só até o último grampo, nunca até o chão. Cada teste verde é um grampo: se a próxima mudança der errado, você volta poucos minutos, não dias.</div>
+
+<h2 id="ciclo">2. O ciclo red-green-refactor</h2>
+<figure>
+  <img style="max-width:26rem;margin:0 auto" src="assets/ciclo-tdd.svg" alt="Ciclo do TDD de cima para baixo: começa por uma lista de testes; depois RED, escrever um teste e ver falhar; GREEN, o mínimo de código para passar; REFACTOR, limpar código e testes com tudo verde; então a pergunta lista vazia? Se não, volta para RED; se sim, pronto.">
+  <figcaption>O ciclo começa por uma lista de testes e roda um item por vez. Vermelho, verde, limpo, de novo.</figcaption>
+</figure>
+<table>
+  <tr><th>Fase</th><th>O que fazer</th><th>O que NÃO fazer</th></tr>
+  <tr><td><span class="passo red">RED</span></td><td>Escrever <b>um</b> teste para o próximo comportamento e ver ele falhar pelo motivo certo</td><td>Escrever vários testes de uma vez</td></tr>
+  <tr><td><span class="passo green">GREEN</span></td><td>Escrever o <b>mínimo</b> de código para passar, mesmo que feio</td><td>Já deixar bonito, ou generalizar antes da hora</td></tr>
+  <tr><td><span class="passo ref">REFACTOR</span></td><td>Melhorar nomes, tirar duplicação, no código <b>e</b> nos testes, sempre com tudo verde</td><td>Mudar comportamento ou acrescentar funcionalidade</td></tr>
+</table>
+
+<h3>“Canon TDD”: a versão do próprio Kent Beck</h3>
+<p>Em dezembro de 2023, Beck publicou “Canon TDD” para corrigir mal-entendidos. O fluxo dele tem cinco passos:</p>
+<ol>
+  <li>Escreva uma <b>lista</b> dos cenários de teste que você quer cobrir.</li>
+  <li>Transforme <b>exatamente um</b> item da lista num teste concreto e executável.</li>
+  <li>Mude o código para esse teste (e todos os anteriores) passar.</li>
+  <li>Opcionalmente, refatore para melhorar o design da implementação.</li>
+  <li>Enquanto a lista não estiver vazia, volte ao passo 2.</li>
+</ol>
+<p>Repare no passo 1: <b>antes de qualquer teste, existe uma lista de comportamentos</b>. Guarde isso para a seção 7.</p>
+
+<div class="armadilha"><b>Erros que Beck aponta no Canon TDD</b>
+<ul style="margin:.3rem 0 0">
+  <li>Misturar decisões de implementação na lista de testes.</li>
+  <li>Converter a lista inteira em testes de uma vez e depois fazer passar um por um.</li>
+  <li>Copiar o valor que o código calculou e colar como valor esperado do teste.</li>
+  <li>Misturar refatoração com o passo de fazer o teste passar.</li>
+  <li>Abstrair cedo demais.</li>
+</ul></div>
+<div class="armadilha"><b>A armadilha mais comum, segundo Fowler</b>
+Pular o terceiro passo. Sem refactor, o TDD produz código que funciona mas apodrece rápido, porque cada green foi “o mínimo possível”.</div>
+
+<h2 id="leis">3. As três leis do TDD</h2>
+<p>Robert C. Martin (“Uncle Bob”) descreve o TDD em três regras, mais rígidas que o fluxo de Beck. Em tradução livre:</p>
+<ol>
+  <li>Você não pode escrever código de produção, a não ser para fazer passar um teste unitário que está falhando.</li>
+  <li>Você não pode escrever mais de um teste unitário do que o suficiente para falhar; e erro de compilação conta como falha.</li>
+  <li>Você não pode escrever mais código de produção do que o suficiente para passar o único teste que está falhando.</li>
+</ol>
+<p>O efeito, nas palavras dele: o tempo entre execuções de teste fica na casa de segundos ou minutos. Em qualquer momento, “um minuto atrás, todo o código funcionava”.</p>
+<div class="ideia"><b>Em Python</b>
+“Erro de compilação conta como falha” vira: <code>ImportError</code> ou <code>NameError</code> contam como vermelho. É exatamente o primeiro passo do laboratório.</div>
+<div class="armadilha"><b>Não leve ao pé da letra</b>
+As três leis são ótimas para aprender o ritmo e para código de regra de negócio. Em código de integração (banco, rede, interface), seguir à risca costuma custar mais do que rende. Saiba as regras, depois escolha quando apertá-las.</div>
+
+<h2 id="especificacao">4. Testes como especificação executável</h2>
+<p>Uncle Bob, no mesmo texto, chama os testes unitários de documentos de design “tão formais que executam” e que “não podem ficar fora de sincronia com o código de produção”. Um documento em markdown pode mentir; um teste que está verde não mente sobre o que ele verifica.</p>
+<p>Para o teste funcionar como especificação, três cuidados:</p>
+<ul>
+  <li><b>Nome que descreve o comportamento</b>: <code>test_tarefa_concluida_vai_para_o_fim</code>, não <code>test_ordenar_2</code>.</li>
+  <li><b>Testar pela interface pública</b>: Ian Cooper insiste que o gatilho de um teste novo é um <b>requisito</b> novo, não um método ou classe nova. Se o teste depende de detalhes internos, todo refactor quebra testes e o TDD vira peso.</li>
+  <li><b>Estrutura Given/When/Then dentro do teste</b>: preparar, agir, verificar (também chamado de Arrange/Act/Assert). Fica parecido com o cenário da spec.</li>
+</ul>
+
+<h2 id="lab">5. Laboratório: o kata passo a passo</h2>
+<p>Um <b>kata</b> é um exercício curto, repetido para treinar o ritmo. O nosso implementa o requisito “Ordenar lista por prioridade” da spec <code>task-priority</code> do <code>todo-app</code>. Cada passo do ciclo ficou congelado numa pasta, para você ver e rodar o estado exato daquele momento:</p>
+<pre><code>topicos/tdd/lab/
+├── rodar_passos.py            <span class="c"># roda o pytest em cada pasta e mostra a cor</span>
+└── passos/
+    ├── 01-red/                <span class="c"># só o teste; o módulo nem existe</span>
+    ├── 02-green/              <span class="c"># return [] (fake it)</span>
+    ├── 03-red/                <span class="c"># teste: B, C, A</span>
+    ├── 04-green/              <span class="c"># sorted por peso</span>
+    ├── 05-red/                <span class="c"># teste: concluída vai para o fim</span>
+    ├── 06-green/              <span class="c"># chave (concluida, peso)</span>
+    ├── 07-refactor/           <span class="c"># nomes, constante, helper nos testes</span>
+    └── 08-green-de-primeira/  <span class="c"># teste de empate que já nasce verde</span></code></pre>
+
+<h3>Como rodar na aula</h3>
+<pre><code>cd ~/Estudos/topicos/tdd/lab
+~/.local/share/estudos-venv/bin/python rodar_passos.py           <span class="c"># visão geral</span>
+~/.local/share/estudos-venv/bin/python rodar_passos.py 05-red    <span class="c"># um passo, saída completa</span>
+cd passos/03-red && ~/.local/share/estudos-venv/bin/python -m pytest -v   <span class="c"># pytest direto</span></code></pre>
+<p>Saída real da visão geral:</p>
+<pre><code>01-red                 VERMELHO  1 error in 0.12s
+02-green               VERDE     1 passed in 0.01s
+03-red                 VERMELHO  1 failed, 1 passed in 0.01s
+04-green               VERDE     2 passed in 0.01s
+05-red                 VERMELHO  1 failed, 2 passed in 0.01s
+06-green               VERDE     3 passed in 0.01s
+07-refactor            VERDE     3 passed in 0.01s
+08-green-de-primeira   VERDE     4 passed in 0.01s</code></pre>
+
+<h3>A lista de testes (Canon TDD, passo 1)</h3>
+<p>Ela está no topo de cada arquivo de teste. Veio direto dos cenários da spec, mais o empate, que estava escrito no requisito mas não tinha cenário:</p>
+<pre><code><span class="c">#   [ ] lista vazia continua vazia</span>
+<span class="c">#   [ ] prioridades diferentes: A(baixa) B(alta) C(média) -> B, C, A</span>
+<span class="c">#   [ ] concluída vai para o fim: D(alta, concluída) E(baixa) -> E, D</span>
+<span class="c">#   [ ] empate mantém a ordem de criação: F(média) G(alta) H(média) -> G, F, H</span></code></pre>
+
+<h3><span class="passo red">RED</span> 01: o teste antes do módulo existir</h3>
+<pre><code>from ordenacao import ordenar_por_prioridade
+
+def test_lista_vazia_continua_vazia():
+    assert ordenar_por_prioridade([]) == []</code></pre>
+<pre><code>E   ModuleNotFoundError: No module named 'ordenacao'
+1 error in 0.12s</code></pre>
+<p>Segunda lei na prática: o erro de importação já é vermelho. Pare de escrever teste.</p>
+
+<h3><span class="passo green">GREEN</span> 02: o mínimo, mesmo que pareça bobo</h3>
+<pre><code>def ordenar_por_prioridade(tarefas):
+    return []</code></pre>
+<p>Beck chama isso de <b>fake it</b> (finja): devolva uma constante e deixe o próximo teste forçar a generalização. Parece trapaça, mas garante que nenhum código existe sem um teste que o exija.</p>
+
+<h3><span class="passo red">RED</span> 03 e <span class="passo green">GREEN</span> 04: o primeiro cenário da spec</h3>
+<pre><code>def test_prioridades_diferentes_da_maior_para_a_menor():
+    a = Tarefa("A", "baixa")
+    b = Tarefa("B", "alta")
+    c = Tarefa("C", "média")
+    resultado = ordenar_por_prioridade([a, b, c])
+    assert [t.titulo for t in resultado] == ["B", "C", "A"]</code></pre>
+<pre><code>E   AssertionError: assert [] == ['B', 'C', 'A']
+1 failed, 1 passed</code></pre>
+<p>Falhou <b>pelo motivo certo</b> (a ordem), não por erro de digitação. Agora o <code>return []</code> não serve mais:</p>
+<pre><code>def ordenar_por_prioridade(tarefas):
+    peso = {"alta": 0, "média": 1, "baixa": 2}
+    return sorted(tarefas, key=lambda t: peso[t.prioridade])</code></pre>
+
+<h3><span class="passo red">RED</span> 05 e <span class="passo green">GREEN</span> 06: concluída vai para o fim</h3>
+<pre><code>E   AssertionError: assert ['D', 'E'] == ['E', 'D']
+1 failed, 2 passed</code></pre>
+<p>Uma mudança pequena na chave resolve, porque <code>False</code> vem antes de <code>True</code>:</p>
+<pre><code>    return sorted(tarefas, key=lambda t: (t.concluida, peso[t.prioridade]))</code></pre>
+
+<h3><span class="passo ref">REFACTOR</span> 07: mesmo comportamento, código mais claro</h3>
+<pre><code>ORDEM_DE_PRIORIDADE = ("alta", "média", "baixa")  <span class="c"># da maior para a menor</span>
+
+def _chave_de_ordenacao(tarefa):
+    """Pendentes antes de concluídas; dentro de cada grupo, maior prioridade primeiro."""
+    return (tarefa.concluida, ORDEM_DE_PRIORIDADE.index(tarefa.prioridade))
+
+def ordenar_por_prioridade(tarefas):
+    <span class="c"># sorted() é estável: no empate, preserva a ordem original (de criação).</span>
+    return sorted(tarefas, key=_chave_de_ordenacao)</code></pre>
+<p>Os testes também foram refatorados: ganharam um helper <code>titulos()</code> e comentários GIVEN/WHEN/THEN copiados da spec. Resultado: <code>3 passed</code>, nenhuma mudança de comportamento.</p>
+
+<h3><span class="passo green">GREEN</span> 08: o teste que já nasce verde</h3>
+<p>O último item da lista (empate) passou <b>sem mudar o código</b>, porque o <code>sorted()</code> do Python é estável. Isso acontece. Mas um teste que nunca foi visto falhando pode estar testando nada. Prove que ele pode falhar: troque temporariamente o retorno por <code>sorted(reversed(tarefas), key=_chave_de_ordenacao)</code>. Saída real:</p>
+<pre><code>AssertionError: assert ['G', 'H', 'F'] == ['G', 'F', 'H']
+FAILED test_ordenacao.py::test_empate_mantem_a_ordem_de_criacao
+1 failed, 3 passed</code></pre>
+<p>Só o teste de empate falhou. Ele vigia a regra certa. Desfaça a mudança.</p>
+
+<h2 id="bddtdd">6. BDD x TDD</h2>
+<p>O BDD nasceu de dentro do TDD (veja a aula de BDD): Dan North queria ensinar TDD e trocou “teste” por “comportamento”. Hoje eles se complementam em escalas diferentes:</p>
+<table>
+  <tr><th></th><th>BDD</th><th>TDD</th></tr>
+  <tr><td><b>Pergunta</b></td><td>Estamos construindo a coisa certa?</td><td>Estamos construindo a coisa do jeito certo?</td></tr>
+  <tr><td><b>Quem participa</b></td><td>Negócio, desenvolvimento e teste</td><td>Quem está programando</td></tr>
+  <tr><td><b>Linguagem</b></td><td>Do negócio (Gherkin, cenários da spec)</td><td>Do código (pytest, JUnit)</td></tr>
+  <tr><td><b>Escala</b></td><td>Funcionalidade, regra de negócio</td><td>Função, classe, módulo</td></tr>
+  <tr><td><b>Ritmo</b></td><td>Horas ou dias por cenário</td><td>Minutos por ciclo</td></tr>
+</table>
+<figure>
+  <img style="max-width:30rem;margin:0 auto" src="assets/bdd-tdd-loops.svg" alt="Dois laços aninhados, de cima para baixo: a spec OpenSpec gera um cenário de aceitação falhando no laço externo de BDD; dentro dele, o laço interno de TDD repete red, green, refactor em testes unitários até o cenário de aceitação passar; então segue para o próximo cenário da spec.">
+  <figcaption>BDD é o laço de fora (um cenário da spec por vez); TDD é o laço de dentro (vários ciclos curtos até o cenário passar).</figcaption>
+</figure>
+<div class="armadilha"><b>Armadilha comum</b>
+Achar que é preciso escolher um dos dois. Também é comum o contrário: escrever cenários BDD para cada <code>if</code> do código. Cenário de aceitação é para regra de negócio; detalhe de implementação fica no teste unitário.</div>
+
+<h2 id="sdd">7. Ligação com SDD/OpenSpec</h2>
+<p>Compare o passo 1 do Canon TDD (“escreva a lista de cenários de teste”) com uma spec OpenSpec. <b>A spec já é a lista de testes.</b> Cada <code>#### Scenario:</code> vira um item da lista e, depois, uma função de teste:</p>
+<table>
+  <tr><th>Spec <code>task-priority</code></th><th>Teste pytest</th></tr>
+  <tr><td><code>#### Scenario: Ordenação com prioridades diferentes</code></td><td><code>def test_prioridades_diferentes_da_maior_para_a_menor():</code></td></tr>
+  <tr><td><code>GIVEN</code> as tarefas pendentes A (baixa), B (alta) e C (média)</td><td><code>tarefas = [Tarefa("A", "baixa"), ...]</code></td></tr>
+  <tr><td><code>WHEN</code> o usuário escolhe “ordenar por prioridade”</td><td><code>resultado = ordenar_por_prioridade(tarefas)</code></td></tr>
+  <tr><td><code>THEN</code> a lista exibe B, C, A</td><td><code>assert titulos(resultado) == ["B", "C", "A"]</code></td></tr>
+</table>
+<p>No kata apareceu um detalhe valioso: o requisito diz “mantendo a ordem de criação entre tarefas equivalentes”, mas <b>não há cenário</b> para isso. TDD revelou uma lacuna da spec. Num projeto real, a correção certa é acrescentar o cenário na spec (via nova change), e não só o teste.</p>
+<p>Como usar isso com a IA no fluxo OpenSpec:</p>
+<ol>
+  <li><b>No <code>tasks.md</code></b>, peça uma tarefa de teste antes de cada tarefa de implementação: “escrever teste para o Scenario X e ver falhar”, depois “implementar até passar”.</li>
+  <li><b>No <code>/openspec-apply-change</code></b>, peça que a IA rode os testes e mostre o vermelho antes de escrever o código. Um teste que a IA escreveu e nunca viu falhar merece a desconfiança do passo 08.</li>
+  <li><b>Na revisão</b>, confira se existe pelo menos um teste por Scenario. Scenario sem teste é promessa não verificada.</li>
+</ol>
+<div class="ideia"><b>Resumo da trilha até aqui</b>
+SDD diz <b>o que</b> construir e guarda isso na spec. BDD ajuda a <b>descobrir</b> os cenários certos. TDD transforma cada cenário em teste e guia o código, <b>um comportamento por vez</b>.</div>
+
+<h2 id="videos">8. Vídeos</h2>
+<div class="videos">
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=EZ05e7EMOLM" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/EZ05e7EMOLM/hqdefault.jpg" alt="Miniatura do vídeo TDD, Where Did It All Go Wrong, de Ian Cooper"></a>
+    <div class="info"><b>TDD, Where Did It All Go Wrong (Ian Cooper)</b>
+      <div class="meta">DevTernity Conference · inglês · 1h04</div>
+      A palestra mais citada sobre testar comportamento pela interface pública, e não detalhes de implementação.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=guycIP56YeY" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/guycIP56YeY/hqdefault.jpg" alt="Miniatura do vídeo Kent Beck On The FIRST Testing Frameworks, TDD, Waterfall and More"></a>
+    <div class="info"><b>Kent Beck On The FIRST Testing Frameworks, TDD, Waterfall &amp; MORE | The Engineering Room Ep. 16</b>
+      <div class="meta">Modern Software Engineering · inglês · 1h08</div>
+      O criador do TDD conversa com Dave Farley sobre a origem da prática e como ele a usa hoje.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=ILmSEyeM9IU" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/ILmSEyeM9IU/hqdefault.jpg" alt="Miniatura do vídeo Test Driven Development vs Behavior Driven Development, Dave Farley, GOTO 2022"></a>
+    <div class="info"><b>Test Driven Development (TDD) vs Behavior Driven Development (BDD) • Dave Farley • GOTO 2022</b>
+      <div class="meta">GOTO Conferences · inglês · 19 min</div>
+      Curto e direto sobre a relação entre BDD e TDD, o tema da seção 6.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=nEohtTFeNsM" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/nEohtTFeNsM/hqdefault.jpg" alt="Miniatura do vídeo TDD Desenvolvimento Guiado por Testes: porque e como aplicar"></a>
+    <div class="info"><b>TEST-DRIVEN DEVELOPMENT (TDD) - Desenvolvimento Guiado por Testes: PORQUE e COMO aplicar</b>
+      <div class="meta">Manoel Campos Dev · português · 22 min</div>
+      Introdução em português ao porquê e ao como do TDD.</div>
+  </div>
+</div>
+
+<h2 id="leituras">9. Leituras</h2>
+<ul class="leituras">
+  <li><a href="https://newsletter.kentbeck.com/p/canon-tdd" target="_blank" rel="noopener"><b>Canon TDD</b></a> · Kent Beck (2023). O criador do TDD define o fluxo em cinco passos e lista os erros mais comuns.</li>
+  <li><a href="https://martinfowler.com/bliki/TestDrivenDevelopment.html" target="_blank" rel="noopener"><b>Test Driven Development</b></a> · Martin Fowler. Resumo curto do ciclo, da origem e do erro de pular o refactor.</li>
+  <li><a href="http://butunclebob.com/ArticleS.UncleBob.TheThreeRulesOfTdd" target="_blank" rel="noopener"><b>The Three Rules of TDD</b></a> · Robert C. Martin. O texto original das três leis e da ideia de testes como documentos de design.</li>
+  <li><a href="https://www.informit.com/store/test-driven-development-by-example-9780321146533" target="_blank" rel="noopener"><b>Test Driven Development: By Example</b></a> · Kent Beck (livro, Addison-Wesley). O livro que popularizou a prática, com katas resolvidos passo a passo.</li>
+  <li><a href="https://docs.pytest.org/en/stable/" target="_blank" rel="noopener"><b>pytest documentation</b></a> · documentação oficial. Referência da ferramenta usada no laboratório.</li>
+</ul>
+
+<h2 id="exercicio">10. Exercício prático</h2>
+<div class="pratica"><b>Sua vez</b>
+Faça por TDD o requisito “Tarefa tem prioridade” da mesma spec, numa pasta nova (por exemplo <code>~/Estudos/topicos/tdd/lab/meu-kata/</code>). Comportamento: <code>criar_tarefa(titulo, prioridade=None)</code> devolve uma tarefa com prioridade <code>"média"</code> se nenhuma for informada, aceita <code>"alta"</code>, <code>"média"</code> e <code>"baixa"</code> e recusa qualquer outra com <code>ValueError</code>.<br>
+Escreva a lista de testes primeiro, rode o pytest a cada passo e anote a cor.</div>
+<details><summary>Dica 1: a lista de testes</summary>
+Três ou quatro itens bastam: sem prioridade vira média; prioridade alta é guardada; prioridade inválida é recusada. Comece pelo mais simples (sem prioridade).</details>
+<details><summary>Dica 2: como testar o erro</summary>
+No pytest, use <code>with pytest.raises(ValueError):</code> envolvendo a chamada. E lembre: no green do primeiro teste, <code>return Tarefa(titulo, "média")</code> fixo é um fake it legítimo.</details>
+<details><summary>Exemplo de resposta</summary>
+<pre><code><span class="c"># test_criar_tarefa.py</span>
+import pytest
+from tarefas import criar_tarefa
+
+def test_sem_prioridade_fica_media():
+    assert criar_tarefa("Pagar boleto").prioridade == "média"
+
+def test_guarda_prioridade_informada():
+    assert criar_tarefa("Enviar relatório", "alta").prioridade == "alta"
+
+def test_recusa_prioridade_desconhecida():
+    with pytest.raises(ValueError):
+        criar_tarefa("Ler livro", "urgentíssima")
+
+<span class="c"># tarefas.py (depois do refactor)</span>
+from dataclasses import dataclass
+
+PRIORIDADES = ("alta", "média", "baixa")
+
+@dataclass
+class Tarefa:
+    titulo: str
+    prioridade: str
+
+def criar_tarefa(titulo, prioridade=None):
+    prioridade = prioridade or "média"
+    if prioridade not in PRIORIDADES:
+        raise ValueError(f"prioridade desconhecida: {prioridade}")
+    return Tarefa(titulo, prioridade)</code></pre>
+<p>Sequência típica de cores: vermelho (ImportError), verde (fake), vermelho (alta), verde, vermelho (inválida), verde, refactor (constante <code>PRIORIDADES</code>).</p>
+</details>
+
+<h2 id="quiz">11. Quiz de fixação</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="O ciclo é: um teste que falha (red), o mínimo para passar (green), e depois limpar o design com tudo verde (refactor).">
+  <div class="q">1. Qual é a ordem correta do ciclo de TDD?</div>
+  <button class="op">Escrever o código, depois o teste, depois refatorar</button>
+  <button class="op">Ver um teste falhar, fazê-lo passar, depois refatorar</button>
+  <button class="op">Refatorar o código, escrever o teste, depois implementar</button>
+  <button class="op">Escrever todos os testes, depois implementar tudo de uma vez</button>
+</div>
+
+<div class="quiz" data-certa="3" data-porque="Pela segunda lei, um erro de compilação (em Python, de importação) já conta como falha. Hora de parar e escrever o código mínimo.">
+  <div class="q">2. Você escreveu um teste e o pytest acusa ModuleNotFoundError. Pelas três leis, o que fazer?</div>
+  <button class="op">Escrever mais testes antes, já que ainda nada está rodando</button>
+  <button class="op">Apagar o teste, porque ele foi escrito cedo demais no ciclo</button>
+  <button class="op">Implementar a funcionalidade completa de uma vez só agora</button>
+  <button class="op">Parar o teste e criar o módulo mínimo para ele rodar</button>
+</div>
+
+<div class="quiz" data-certa="0" data-porque="Um teste que nunca foi visto falhando pode estar verificando nada. Forçar uma falha temporária prova que ele vigia a regra certa.">
+  <div class="q">3. Um teste novo passou de primeira, sem mudar o código. O que fazer?</div>
+  <button class="op">Provocar uma falha temporária para provar que ele pode falhar</button>
+  <button class="op">Apagar o teste, porque teste que nasce verde nunca tem valor</button>
+  <button class="op">Copiar o valor calculado pelo código para o valor esperado</button>
+  <button class="op">Pular o refactor, porque nada mudou no código de produção</button>
+</div>
+
+<div class="quiz" data-certa="2" data-porque="BDD trabalha na escala do comportamento de negócio, com várias perspectivas; TDD trabalha no ciclo curto do código, guiando o design.">
+  <div class="q">4. Qual frase descreve melhor a relação entre BDD e TDD?</div>
+  <button class="op">BDD substitui o TDD, porque os cenários já cobrem tudo</button>
+  <button class="op">TDD é para o negócio e BDD é só para quem programa</button>
+  <button class="op">BDD guia o cenário de negócio, TDD guia o código por dentro</button>
+  <button class="op">São nomes diferentes para exatamente a mesma prática</button>
+</div>
+
+<div class="quiz" data-certa="1" data-porque="O passo 1 do Canon TDD é a lista de cenários de teste. Numa change OpenSpec, os Scenarios da spec já cumprem esse papel.">
+  <div class="q">5. No fluxo OpenSpec, o que serve como a “lista de testes” do Canon TDD?</div>
+  <button class="op">As tarefas do tasks.md, na ordem em que a IA vai executar</button>
+  <button class="op">Os Scenarios da spec, cada um virando um teste concreto</button>
+  <button class="op">As decisões do design.md, com suas alternativas descartadas</button>
+  <button class="op">O texto do proposal.md, que explica o porquê da mudança</button>
+</div>
+
+<footer class="fim">
+  Dúvidas? Pergunte ao Professor no chat.<br>
+  <a href="../../painel.html">Voltar ao painel</a>
+</footer>
+</main>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

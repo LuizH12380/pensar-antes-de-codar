@@ -1,0 +1,175 @@
+{
+  "id": "adr",
+  "titulo": "ADR",
+  "subtitulo": "Architecture Decision Records: deixar escrito por que o sistema é assim",
+  "grupo": "Decisões e contexto",
+  "ordem": 6,
+  "prioridade": "alta",
+  "tempo_min": 40,
+  "resumo": "Um ADR é um documento curto que registra uma decisão de arquitetura, o contexto em que foi tomada e suas consequências. Sem ele, quem chega ao projeto (inclusive o agente de IA) só pode aceitar ou desfazer decisões às cegas.",
+  "aula": "topicos/adr/aula.html",
+  "videos": [
+    {
+      "titulo": "Documentando decisões técnicas com ADRs (Architecture Decision Record)",
+      "canal": "Matheus Castiglioni",
+      "url": "https://www.youtube.com/watch?v=8XO_6R9o5jo",
+      "id": "8XO_6R9o5jo",
+      "idioma": "pt",
+      "duracao": "16 min",
+      "por_que": "Explicação direta em português, com exemplos de cenários reais."
+    },
+    {
+      "titulo": "Como um ADR deve ser e o que ele deve ter?",
+      "canal": "André Secco",
+      "url": "https://www.youtube.com/watch?v=0RRITqhyvVU",
+      "id": "0RRITqhyvVU",
+      "idioma": "pt",
+      "duracao": "23 min",
+      "por_que": "Compara vários modelos de ADR, partindo do texto de Nygard."
+    },
+    {
+      "titulo": "SATURN 2017 Talk: Architecture Decision Records in Action",
+      "canal": "Software Engineering Institute | Carnegie Mellon University",
+      "url": "https://www.youtube.com/watch?v=41NVge3_cYo",
+      "id": "41NVge3_cYo",
+      "idioma": "en",
+      "duracao": "28 min",
+      "por_que": "Michael Keeling e Joe Runde contam como ADRs funcionaram num time real, com números."
+    },
+    {
+      "titulo": "Lesson 55 - Architecture Decision Records",
+      "canal": "Software Architecture Monday",
+      "url": "https://www.youtube.com/watch?v=LMBqGPLvonU",
+      "id": "LMBqGPLvonU",
+      "idioma": "en",
+      "duracao": "10 min",
+      "por_que": "Mark Richards resume o template de Nygard em dez minutos."
+    }
+  ],
+  "leituras": [
+    {
+      "titulo": "Documenting Architecture Decisions",
+      "autor": "Michael Nygard",
+      "url": "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions",
+      "tipo": "artigo",
+      "por_que": "O texto original de 2011, curto e escrito ele mesmo como um ADR."
+    },
+    {
+      "titulo": "Architecture Decision Record",
+      "autor": "Martin Fowler",
+      "url": "https://martinfowler.com/bliki/ArchitectureDecisionRecord.html",
+      "tipo": "artigo",
+      "por_que": "Resumo da prática atual: status, pirâmide invertida, brevidade e escrever para pensar."
+    },
+    {
+      "titulo": "MADR: Markdown Architectural Decision Records",
+      "autor": "Organização adr no GitHub",
+      "url": "https://adr.github.io/madr/",
+      "tipo": "guia",
+      "por_que": "Template completo, exemplos e convenções de pastas e nomes."
+    },
+    {
+      "titulo": "Architectural Decision Records",
+      "autor": "Organização adr no GitHub",
+      "url": "https://adr.github.io/",
+      "tipo": "guia",
+      "por_que": "Definições, comparação de templates e lista de ferramentas."
+    },
+    {
+      "titulo": "Lightweight Architecture Decision Records",
+      "autor": "Thoughtworks Technology Radar",
+      "url": "https://www.thoughtworks.com/radar/techniques/lightweight-architecture-decision-records",
+      "tipo": "artigo",
+      "por_que": "Por que a técnica foi para Adopt e por que guardar no controle de versão."
+    }
+  ],
+  "praticas": [
+    {
+      "titulo": "Escrever um ADR",
+      "descricao": "Escreva um ADR no formato de Nygard para a escolha entre REST e GraphQL na API do todo-app (situação descrita na aula). Contexto neutro, decisão com 'Vamos...', consequências positivas e negativas e um gatilho de reavaliação."
+    },
+    {
+      "titulo": "Do design.md ao ADR",
+      "descricao": "Leia o design.md arquivado em ~/Estudos/SDD-OpenSpec/laboratorio/todo-app/openspec/changes/archive/2026-12-02-add-task-priority/ (sem alterar o laboratório). A decisão 'prioridade como enum' merece virar ADR? Justifique em 3 frases e, se sim, reescreva-a no formato MADR num arquivo à parte."
+    },
+    {
+      "titulo": "Reescrever no formato MADR",
+      "descricao": "Pegue o seu ADR do primeiro exercício e reescreva no MADR, com Opções consideradas, Prós e contras e a seção Confirmação. Compare com o exemplo em topicos/adr/exemplos/0002-persistir-tarefas-em-sqlite.md."
+    }
+  ],
+  "cards": [
+    {
+      "frente": "O que é um ADR?",
+      "verso": "Architecture Decision Record: documento curto que registra <b>uma</b> decisão significativa, seu contexto e suas consequências."
+    },
+    {
+      "frente": "Quem popularizou os ADRs e quando?",
+      "verso": "Michael Nygard, no post “Documenting Architecture Decisions”, blog da Cognitect, 15/11/2011."
+    },
+    {
+      "frente": "As cinco partes do template de Nygard",
+      "verso": "Título, Contexto, Decisão, Status, Consequências."
+    },
+    {
+      "frente": "Segundo Nygard, quais as duas opções de quem não conhece o motivo de uma decisão antiga?",
+      "verso": "Aceitá-la às cegas ou mudá-la às cegas. As duas são arriscadas."
+    },
+    {
+      "frente": "Como deve ser escrito o Contexto de um ADR?",
+      "verso": "Com linguagem neutra, só fatos: as forças em jogo (técnicas, políticas, sociais), que costumam estar em tensão."
+    },
+    {
+      "frente": "Como Nygard pede que a Decisão seja escrita?",
+      "verso": "Frases completas, voz ativa: “Vamos…”."
+    },
+    {
+      "frente": "O que entra nas Consequências?",
+      "verso": "Todos os efeitos: positivos, negativos e neutros."
+    },
+    {
+      "frente": "Status possíveis de um ADR",
+      "verso": "Proposto, aceito, rejeitado (MADR), depreciado, substituído (com link para o novo)."
+    },
+    {
+      "frente": "O que fazer quando uma decisão registrada em ADR muda?",
+      "verso": "Escrever um ADR novo e marcar o antigo como <b>substituído</b>. ADR aceito não se edita."
+    },
+    {
+      "frente": "Quais decisões Nygard considera arquiteturalmente significativas?",
+      "verso": "As que afetam estrutura, características não funcionais, dependências, interfaces ou técnicas de construção."
+    },
+    {
+      "frente": "Onde guardar ADRs, segundo Fowler e Thoughtworks?",
+      "verso": "No repositório do código, em Markdown, um arquivo numerado por decisão (ex.: <code>doc/adr/0001-...md</code>)."
+    },
+    {
+      "frente": "O que significa MADR?",
+      "verso": "Markdown Architectural Decision Records: template estruturado mantido pela organização adr no GitHub (v4.0.0 em 2024)."
+    },
+    {
+      "frente": "O que o MADR pede que o template de Nygard não pede explicitamente?",
+      "verso": "Opções consideradas, prós e contras de cada uma, fatores de decisão e Confirmação."
+    },
+    {
+      "frente": "Para que serve a seção Confirmation do MADR?",
+      "verso": "Dizer como verificar que a decisão está sendo seguida: revisão de código, teste de arquitetura etc."
+    },
+    {
+      "frente": "Além de registrar, qual o outro valor de escrever um ADR, segundo Fowler?",
+      "verso": "Clarear o pensamento: escrever expõe pontos de vista diferentes e força a discussão."
+    },
+    {
+      "frente": "Para que serve o adr-tools?",
+      "verso": "Scripts de linha de comando de Nat Pryce: <code>adr init</code>, <code>adr new</code>, <code>adr new -s 9</code> (substitui o ADR 9)."
+    },
+    {
+      "frente": "ADR x design.md do OpenSpec",
+      "verso": "design.md: como implementar <b>esta</b> change, arquivado junto. ADR: decisão que vale para o <b>projeto</b>, fica em docs/adr."
+    },
+    {
+      "frente": "Spec x ADR",
+      "verso": "Spec diz <b>o que</b> o sistema faz. ADR diz <b>por que</b> ele foi construído daquele jeito."
+    }
+  ],
+  "anki_deck": "Pensar antes de codar::06 ADR"
+}

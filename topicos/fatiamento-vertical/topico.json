@@ -1,0 +1,163 @@
+{
+  "id": "fatiamento-vertical",
+  "titulo": "Fatiamento vertical",
+  "subtitulo": "Quebrar features grandes em fatias pequenas que já entregam valor",
+  "grupo": "Requisitos e escrita",
+  "ordem": 5,
+  "prioridade": "alta",
+  "tempo_min": 45,
+  "resumo": "Como decompor uma feature grande em fatias verticais que atravessam todas as camadas e entregam valor sozinhas, usando walking skeleton e os padrões de fatiamento de Richard Lawrence. Cada fatia vira uma change pequena do OpenSpec, fácil de revisar e de concluir numa sessão com IA.",
+  "aula": "topicos/fatiamento-vertical/aula.html",
+  "videos": [
+    {
+      "titulo": "COMO FATIAR HISTÓRIAS DE USUÁRIO? 🐧 | AULA #17 | FUNDAMENTOS DE GESTÃO DE BACKLOG",
+      "canal": "CANAL VALOR",
+      "url": "https://www.youtube.com/watch?v=VOCWB45s44g",
+      "id": "VOCWB45s44g",
+      "idioma": "pt",
+      "duracao": "11 min",
+      "por_que": "Em português, mostra fatiamento por fluxo, por papel e por regra de negócio."
+    },
+    {
+      "titulo": "How to Split a User Story",
+      "canal": "Humanizing Work",
+      "url": "https://www.youtube.com/watch?v=irorOjThcD8",
+      "id": "irorOjThcD8",
+      "idioma": "en",
+      "duracao": "10 min",
+      "por_que": "Richard Lawrence percorre o próprio fluxograma de fatiamento."
+    },
+    {
+      "titulo": "Lessons from 15 Years of Teaching Story Splitting with Richard Lawrence",
+      "canal": "Scrum Masters of the Universe",
+      "url": "https://www.youtube.com/watch?v=zIWmIX2wr3Y",
+      "id": "zIWmIX2wr3Y",
+      "idioma": "en",
+      "duracao": "55 min",
+      "por_que": "Conversa longa com o autor sobre os erros mais comuns ao fatiar."
+    },
+    {
+      "titulo": "Evolutionary Design: Walking Skeleton",
+      "canal": "#ModernAgileShow",
+      "url": "https://www.youtube.com/watch?v=tnVeBny9UOM",
+      "id": "tnVeBny9UOM",
+      "idioma": "en",
+      "duracao": "2 min",
+      "por_que": "Explicação curta de Joshua Kerievsky sobre o walking skeleton como ponto de partida."
+    }
+  ],
+  "leituras": [
+    {
+      "titulo": "The Humanizing Work Guide to Splitting User Stories",
+      "autor": "Richard Lawrence e Peter Green",
+      "url": "https://www.humanizingwork.com/the-humanizing-work-guide-to-splitting-user-stories/",
+      "tipo": "guia",
+      "por_que": "A fonte dos nove padrões de fatiamento, com exemplos e o fluxograma."
+    },
+    {
+      "titulo": "Walking Skeleton",
+      "autor": "Wiki C2 (definição de Alistair Cockburn)",
+      "url": "https://wiki.c2.com/?WalkingSkeleton",
+      "tipo": "artigo",
+      "por_que": "Definição original do termo e discussão sobre a diferença para spike."
+    },
+    {
+      "titulo": "Five Simple but Powerful Ways to Split User Stories",
+      "autor": "Mike Cohn",
+      "url": "https://www.mountaingoatsoftware.com/blog/five-simple-but-powerful-ways-to-split-user-stories",
+      "tipo": "artigo",
+      "por_que": "O SPIDR explicado pelo autor."
+    },
+    {
+      "titulo": "Minimum Marketable Feature (MMF)",
+      "autor": "Agile Alliance",
+      "url": "https://www.agilealliance.org/glossary/mmf/",
+      "tipo": "guia",
+      "por_que": "Definição e origem do MMF (Denne e Cleland-Huang, 2004)."
+    },
+    {
+      "titulo": "Minimum Viable Product (MVP)",
+      "autor": "Agile Alliance",
+      "url": "https://www.agilealliance.org/glossary/mvp/",
+      "tipo": "guia",
+      "por_que": "Para não confundir MVP com primeira versão do produto."
+    }
+  ],
+  "praticas": [
+    {
+      "titulo": "Fatiar o portal do assinante",
+      "descricao": "Fatie a feature 'portal do assinante' (faturas, 2ª via, Pix/cartão, chamados, troca de plano) em walking skeleton + 5 a 8 fatias verticais ordenadas, indicando o padrão de fatiamento de cada uma, o nome da change OpenSpec e o tasks.md da primeira change."
+    },
+    {
+      "titulo": "Revisar o tamanho das changes do laboratório",
+      "descricao": "Leia as changes arquivadas em ~/Estudos/SDD-OpenSpec/laboratorio/todo-app/openspec/changes/archive (sem alterar nada). Para cada uma, diga se é uma fatia vertical, qual padrão de fatiamento ela representa e como você a quebraria se ela tivesse o dobro do tamanho."
+    }
+  ],
+  "cards": [
+    {
+      "frente": "O que é uma fatia vertical?",
+      "verso": "Um item de trabalho que entrega uma <b>mudança valiosa no comportamento</b> do sistema, atravessando todas as camadas necessárias."
+    },
+    {
+      "frente": "Por que fatia horizontal (por camada) falha no INVEST?",
+      "verso": "Pode ser pequena, mas falha em <b>Independent</b> e <b>Valuable</b>: só gera valor quando todas as camadas terminam."
+    },
+    {
+      "frente": "Definição de walking skeleton (Cockburn)?",
+      "verso": "Implementação <b>minúscula</b> do sistema que executa uma pequena função <b>de ponta a ponta</b>, ligando os principais componentes da arquitetura."
+    },
+    {
+      "frente": "Walking skeleton é protótipo descartável?",
+      "verso": "Não. É <b>código de produção</b>, com teste e deploy real. Ganha músculos depois."
+    },
+    {
+      "frente": "Quais os 3 passos do fluxograma de fatiamento da Humanizing Work?",
+      "verso": "1. Preparar a story de entrada (INVEST, exceto Small)<br>2. Aplicar os padrões<br>3. Avaliar o corte"
+    },
+    {
+      "frente": "Cite os 9 padrões de fatiamento de Richard Lawrence.",
+      "verso": "Workflow Steps, Operations, Business Rule Variations, Variations in Data, Data Entry Methods, Major Effort, Simple/Complex, Defer Performance, Break Out a Spike."
+    },
+    {
+      "frente": "Qual é o meta-padrão de fatiamento?",
+      "verso": "Encontrar onde está a <b>complexidade</b> e <b>reduzir as variações</b>: faça uma variação completa primeiro."
+    },
+    {
+      "frente": "Quando usar o padrão Major Effort?",
+      "verso": "Quando o <b>primeiro</b> caso é difícil e os seguintes ficam fáceis (ex.: primeiro gateway de pagamento)."
+    },
+    {
+      "frente": "Quando usar Break Out a Spike?",
+      "verso": "Quando há <b>incerteza demais</b> para estimar. Faça uma investigação curta antes."
+    },
+    {
+      "frente": "Duas regras para escolher entre fatiamentos?",
+      "verso": "1. O corte que permite <b>despriorizar ou jogar fora</b> uma parte.<br>2. O corte que gera stories de <b>tamanho parecido</b>."
+    },
+    {
+      "frente": "O que significa SPIDR (Mike Cohn)?",
+      "verso": "<b>S</b>pike, <b>P</b>aths, <b>I</b>nterfaces, <b>D</b>ata, <b>R</b>ules."
+    },
+    {
+      "frente": "MVP x MMF: objetivo de cada um?",
+      "verso": "<b>MVP</b>: aprender se vale construir, com mínimo esforço.<br><b>MMF</b>: entregar o menor pedaço com valor real ao cliente."
+    },
+    {
+      "frente": "De onde vem o termo MMF?",
+      "verso": "Livro <i>Software by Numbers</i>, de Mark Denne e Jane Cleland-Huang (2004)."
+    },
+    {
+      "frente": "No OpenSpec, uma fatia vertical corresponde a quê?",
+      "verso": "Uma <b>change</b>, com nome verbo + objeto (ex.: <code>add-pagamento-pix</code>)."
+    },
+    {
+      "frente": "Onde ficam tarefas como \"criar migration\" e \"criar endpoint\"?",
+      "verso": "Como itens <code>- [ ] X.Y</code> do <code>tasks.md</code> dentro da change da fatia, cada um com verificação."
+    },
+    {
+      "frente": "Sinais de que uma change está grande demais?",
+      "verso": "Muitas capabilities tocadas, tasks.md com mais de ~8–10 itens, \"e também\" no What Changes, delta difícil de revisar de uma vez."
+    }
+  ],
+  "anki_deck": "Pensar antes de codar::05 Fatiamento vertical"
+}

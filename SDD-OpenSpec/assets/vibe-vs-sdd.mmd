@@ -1,0 +1,11 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  subgraph V["Vibe coding"]
+    direction LR
+    v1["Pedido vago<br/>no chat"] --> v2["IA adivinha<br/>a intenção"] --> v3["Código que<br/>parece certo"] --> v4["Retrabalho e<br/>surpresas"]
+  end
+  subgraph S["Spec-Driven Development"]
+    direction LR
+    s1["Spec: o quê<br/>e por quê"] --> s2["Plano técnico:<br/>como"] --> s3["Tarefas pequenas<br/>e verificáveis"] --> s4["Implementação<br/>guiada"]
+  end
+  V ~~~ S

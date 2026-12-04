@@ -1,0 +1,10 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  P["Pressão por prazo"] -- "+" --> A["Atalhos no código"]
+  A -- "+" --> D[("Dívida técnica<br/>(estoque)")]
+  D -- "+" --> B["Bugs e retrabalho"]
+  B -- "−" --> V["Velocidade de entrega"]
+  V -- "−" --> P
+  D -- "+ com atraso ||" --> R["Tempo reservado<br/>para refatorar"]
+  R -- "−" --> D
+  P -- "−" --> R

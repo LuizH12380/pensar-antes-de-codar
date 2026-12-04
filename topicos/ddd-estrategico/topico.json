@@ -1,0 +1,167 @@
+{
+  "id": "ddd-estrategico",
+  "titulo": "DDD estratégico",
+  "subtitulo": "Subdomínios, linguagem ubíqua e bounded contexts para dividir o problema antes do código",
+  "grupo": "Modelagem e organização",
+  "ordem": 8,
+  "prioridade": "média",
+  "tempo_min": 45,
+  "resumo": "A metade estratégica do Domain-Driven Design ensina a separar o negócio em subdomínios, decidir onde investir e traçar fronteiras onde a linguagem muda. Essas fronteiras guiam a organização do código, dos times e das capabilities do OpenSpec.",
+  "aula": "topicos/ddd-estrategico/aula.html",
+  "videos": [
+    {
+      "titulo": "Bounded Contexts - Eric Evans - DDD Europe 2020",
+      "canal": "Domain-Driven Design Europe",
+      "url": "https://www.youtube.com/watch?v=am-HXycfalo",
+      "id": "am-HXycfalo",
+      "idioma": "en",
+      "duracao": "34 min",
+      "por_que": "O criador do DDD explicando o conceito central da aula."
+    },
+    {
+      "titulo": "Language in Context - Eric Evans   - DDD Europe 2019",
+      "canal": "Domain-Driven Design Europe",
+      "url": "https://www.youtube.com/watch?v=xyuKx5HsGK8",
+      "id": "xyuKx5HsGK8",
+      "idioma": "en",
+      "duracao": "60 min",
+      "por_que": "Desfaz a confusão entre subdomínio, bounded context e microserviço."
+    },
+    {
+      "titulo": "Event Storming: 50.000 Orange Stickies Later • Alberto Brandolini • GOTO 2018",
+      "canal": "GOTO Conferences",
+      "url": "https://www.youtube.com/watch?v=NGXl1D-KwRI",
+      "id": "NGXl1D-KwRI",
+      "idioma": "en",
+      "duracao": "51 min",
+      "por_que": "O autor da técnica mostra os formatos de workshop e para que serve cada um."
+    },
+    {
+      "titulo": "Subdomínios e contextos delimitados | DDD do jeito certo | Parte 03",
+      "canal": "Eximia - Excelência Tecnológica ",
+      "url": "https://www.youtube.com/watch?v=9hlRHZ4Pfyo",
+      "id": "9hlRHZ4Pfyo",
+      "idioma": "pt",
+      "duracao": "18 min",
+      "por_que": "Revisão em português da diferença entre subdomínio e contexto delimitado."
+    }
+  ],
+  "leituras": [
+    {
+      "titulo": "Bounded Context",
+      "autor": "Martin Fowler",
+      "url": "https://martinfowler.com/bliki/BoundedContext.html",
+      "tipo": "artigo",
+      "por_que": "Explicação curta e clara, com o exemplo do termo que muda de sentido entre departamentos."
+    },
+    {
+      "titulo": "Ubiquitous Language",
+      "autor": "Martin Fowler",
+      "url": "https://martinfowler.com/bliki/UbiquitousLanguage.html",
+      "tipo": "artigo",
+      "por_que": "Define a linguagem ubíqua e por que ela evolui junto com o modelo."
+    },
+    {
+      "titulo": "Domain-Driven Design Reference",
+      "autor": "Eric Evans",
+      "url": "https://www.domainlanguage.com/wp-content/uploads/2016/05/DDD_Reference_2015-03.pdf",
+      "tipo": "guia",
+      "por_que": "Resumo oficial de todos os padrões do DDD, incluindo os do context map."
+    },
+    {
+      "titulo": "Introducing Event Storming",
+      "autor": "Alberto Brandolini",
+      "url": "https://ziobrando.blogspot.com/2013/11/introducing-event-storming.html",
+      "tipo": "artigo",
+      "por_que": "O post original de 2013 que apresentou a técnica."
+    },
+    {
+      "titulo": "Context Mapping",
+      "autor": "DDD Crew",
+      "url": "https://github.com/ddd-crew/context-mapping",
+      "tipo": "guia",
+      "por_que": "Folha de consulta visual dos padrões de relação entre contextos."
+    }
+  ],
+  "praticas": [
+    {
+      "titulo": "Mapear um provedor de internet",
+      "descricao": "Classifique os subdomínios de um provedor (cadastro, rede, cobrança, suporte, nota fiscal, e-mail) em core, supporting e generic; proponha 3 a 5 bounded contexts com a definição de 'cliente' em cada um; desenhe 2 relações do context map e sugira 3 nomes de capabilities do OpenSpec."
+    },
+    {
+      "titulo": "Ler o laboratório com olhos de DDD",
+      "descricao": "Sem alterar nada em ~/Estudos/SDD-OpenSpec/laboratorio/todo-app, leia openspec/specs/task-priority/spec.md e liste as palavras da linguagem do domínio (tarefa, prioridade, concluída...). Numa nota sua, escreva em que contexto essa capability vive e proponha o nome de uma próxima capability usando a mesma linguagem."
+    }
+  ],
+  "cards": [
+    {
+      "frente": "Quais são as duas metades do DDD?",
+      "verso": "<b>Estratégica</b> (dividir o problema: subdomínios, contextos, linguagem) e <b>tática</b> (padrões de código: entidades, agregados, repositórios)."
+    },
+    {
+      "frente": "Quem criou o DDD e em que livro?",
+      "verso": "Eric Evans, em <i>Domain-Driven Design: Tackling Complexity in the Heart of Software</i> (2003)."
+    },
+    {
+      "frente": "O que é um subdomínio core?",
+      "verso": "A parte do negócio que gera <b>vantagem competitiva</b>. Merece o melhor time e o modelo mais cuidadoso."
+    },
+    {
+      "frente": "O que fazer com um subdomínio generic?",
+      "verso": "Comprar, assinar ou usar pronto. Não reinventar."
+    },
+    {
+      "frente": "Subdomínio supporting: o que é?",
+      "verso": "Específico do negócio e necessário, mas não é o diferencial. Construir simples."
+    },
+    {
+      "frente": "Complexidade técnica define o core?",
+      "verso": "Não. Core é o que <b>diferencia</b> a empresa. Algo complexo pode ser genérico."
+    },
+    {
+      "frente": "O que é linguagem ubíqua?",
+      "verso": "Vocabulário rigoroso compartilhado por devs e especialistas, usado na conversa, nas specs, nos testes e no código, dentro de um contexto."
+    },
+    {
+      "frente": "O que é um bounded context?",
+      "verso": "Fronteira explícita dentro da qual um modelo e sua linguagem são consistentes."
+    },
+    {
+      "frente": "Subdomínio x bounded context: qual é problema e qual é solução?",
+      "verso": "Subdomínio = espaço do <b>problema</b> (negócio). Bounded context = espaço da <b>solução</b> (software)."
+    },
+    {
+      "frente": "Bounded context precisa ser um microserviço?",
+      "verso": "Não. Pode ser um módulo de um monólito. Fronteira de modelo não exige fronteira de deploy."
+    },
+    {
+      "frente": "No context map, o que é upstream?",
+      "verso": "O contexto que fornece o modelo e cujas mudanças afetam o downstream."
+    },
+    {
+      "frente": "Padrão Conformist",
+      "verso": "O downstream adota o modelo do upstream como ele é, sem tradução. Comum quando não há poder de negociar."
+    },
+    {
+      "frente": "Padrão Anticorruption Layer",
+      "verso": "Camada que traduz o modelo externo para o seu, protegendo seu modelo de conceitos alheios."
+    },
+    {
+      "frente": "Padrão Open Host Service",
+      "verso": "O upstream oferece uma API estável e documentada para vários consumidores, geralmente com uma <b>Published Language</b>."
+    },
+    {
+      "frente": "Quem criou o Event Storming e quando o apresentou?",
+      "verso": "Alberto Brandolini, no post “Introducing Event Storming” (novembro de 2013)."
+    },
+    {
+      "frente": "No Event Storming, que cor e tempo verbal têm os eventos de domínio?",
+      "verso": "Post-it <b>laranja</b>, verbo no <b>passado</b>: “Contrato assinado”."
+    },
+    {
+      "frente": "Como bounded contexts ajudam a nomear capabilities do OpenSpec?",
+      "verso": "O contexto agrupa as capabilities e dá a linguagem: <code>cobranca-suspensao-inadimplencia</code>, não <code>fatura</code>."
+    }
+  ],
+  "anki_deck": "Pensar antes de codar::08 DDD estratégico"
+}

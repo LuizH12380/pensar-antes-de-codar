@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Context engineering para agentes de código</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<style>
+  .videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+  .video { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+  .video img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+  .video div { padding: .6rem .8rem .8rem; font-size: .9rem; }
+  .video .meta { color: var(--muted); font-size: .82rem; margin: .2rem 0 .4rem; }
+  ul.leituras li { margin-bottom: .6rem; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Trilha Pensar antes de codar · Decisões e contexto</p>
+  <h1>Context engineering: o que o agente vê antes de escrever uma linha</h1>
+  <p class="lead">Ao final desta aula você vai saber explicar a diferença entre prompt engineering e context engineering, escrever um <code>AGENTS.md</code> enxuto e decidir onde cada informação deve morar: arquivo de regras, skill, spec, subagente ou lugar nenhum.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#problema">O problema: cada sessão começa do zero</a></li>
+    <li><a href="#definicao">Prompt engineering x context engineering</a></li>
+    <li><a href="#janela">Janela de contexto e “context rot”</a></li>
+    <li><a href="#pecas">As peças do contexto de um agente de código</a></li>
+    <li><a href="#agentsmd">AGENTS.md e CLAUDE.md</a></li>
+    <li><a href="#colocar">O que colocar e o que NÃO colocar</a></li>
+    <li><a href="#longo">Tarefas longas: compactação, notas e subagentes</a></li>
+    <li><a href="#sdd">Ligação com SDD/OpenSpec</a></li>
+    <li><a href="#exercicio">Exercício prático</a></li>
+    <li><a href="#videos">Vídeos</a></li>
+    <li><a href="#leituras">Leituras</a></li>
+    <li><a href="#quiz">Quiz de fixação</a></li>
+  </ol>
+</nav>
+
+<h2 id="problema">1. O problema: cada sessão começa do zero</h2>
+<p>A documentação do Claude Code diz isso sem rodeio: <b>cada sessão começa com uma janela de contexto vazia</b>. O agente não lembra que seu projeto usa <code>pnpm</code>, que os testes rodam com um comando específico ou que vocês decidiram não usar ORM. Se ninguém escrever isso em algum lugar que ele leia, ele vai adivinhar.</p>
+<p>O resultado é conhecido: você corrige a mesma coisa toda semana. “Não, aqui a gente usa yarn.” “Não, o teste fica em <code>tests/</code>.” “Não, esse arquivo é gerado, não edite.”</p>
+<p>Na direção oposta, existe o erro de despejar tudo: o README inteiro, a wiki, o histórico do chat, 40 ferramentas MCP. O agente fica mais lento, mais caro e, como você vai ver, <b>pior</b>.</p>
+
+<div class="analogia"><b>Analogia</b>
+Pense num colega novo e muito competente que chega amanhã. Ele sabe programar. O que ele não sabe é <i>como as coisas funcionam aqui</i>. Você não entrega a ele os 300 documentos da empresa no primeiro dia: entrega uma página com o essencial e diz onde procurar o resto. Context engineering é preparar essa página, e decidir o que fica para ele achar sozinho.</div>
+
+<h2 id="definicao">2. Prompt engineering x context engineering</h2>
+<div class="ideia"><b>Ideia central</b>
+<b>Context</b> (contexto) é o conjunto de tokens que o modelo recebe quando gera uma resposta. <b>Context engineering</b> é o trabalho de escolher e manter o melhor conjunto possível desses tokens, a cada passo, para chegar ao resultado desejado.</div>
+<p>A Anthropic, no artigo “Effective context engineering for AI agents” (29/09/2025), trata context engineering como a <b>evolução natural</b> do prompt engineering:</p>
+<table>
+  <tr><th></th><th>Prompt engineering</th><th>Context engineering</th></tr>
+  <tr><td><b>Foco</b></td><td>Como escrever boas instruções, principalmente o prompt de sistema</td><td>Tudo o que entra na janela: instruções, ferramentas, MCP, arquivos lidos, histórico, dados externos</td></tr>
+  <tr><td><b>Quando acontece</b></td><td>Uma vez, ao escrever o prompt</td><td>Em todo passo do agente. É iterativo: a curadoria acontece cada vez que decidimos o que passar ao modelo</td></tr>
+  <tr><td><b>Pergunta-guia</b></td><td>“Quais palavras dão o melhor resultado?”</td><td>“Que configuração de contexto tem mais chance de gerar o comportamento que eu quero?”</td></tr>
+</table>
+<p>Birgitta Böckeler (Thoughtworks) cita uma definição curta de um colega, Bharani Subramaniam: <i>“context engineering é fazer a curadoria do que o modelo vê para obter um resultado melhor”</i>.</p>
+<p>Por que o termo apareceu agora? Porque agentes de código trabalham em <b>loop</b>: leem arquivo, rodam comando, leem saída, editam, rodam teste. Cada volta gera mais texto que pode ou não ser útil no passo seguinte. Um prompt bem escrito não resolve isso; é preciso gerenciar o estado inteiro da janela.</p>
+
+<h2 id="janela">3. Janela de contexto e “context rot”</h2>
+<p>A <b>janela de contexto</b> (context window) é o limite de tokens que o modelo consegue considerar de uma vez. O erro comum é pensar: “se cabe, pode pôr”. Não é bem assim.</p>
+<div class="ideia"><b>Context rot (apodrecimento do contexto)</b>
+Conforme o número de tokens na janela cresce, a capacidade do modelo de recuperar com precisão uma informação que está nela <b>diminui</b>. A Anthropic chama isso de “orçamento de atenção”: cada token novo gasta um pouco desse orçamento.</div>
+<p>De onde vem isso, segundo o artigo da Anthropic:</p>
+<ul>
+  <li>Na arquitetura transformer, cada token “presta atenção” a todos os outros. Com <i>n</i> tokens, são <i>n²</i> relações. Quanto maior o contexto, mais diluída fica a atenção.</li>
+  <li>Os modelos são treinados com mais sequências curtas do que longas, então têm menos prática com dependências que atravessam o contexto inteiro.</li>
+  <li>O resultado é uma <b>rampa</b>, não um penhasco: o modelo continua capaz com contexto longo, mas perde precisão para recuperar detalhes e raciocinar sobre coisas distantes.</li>
+</ul>
+<p>O relatório técnico da Chroma “Context Rot” (14/07/2025) testou 18 modelos, entre eles GPT-4.1, Claude 4, Gemini 2.5 e Qwen3, e concluiu que o desempenho fica cada vez menos confiável conforme a entrada cresce, mesmo em tarefas simples.</p>
+
+<figure>
+  <img src="assets/janela-contexto.svg" alt="Diagrama da janela de contexto. Entram sempre no início: prompt de sistema, AGENTS.md ou CLAUDE.md e as descrições de skills, ferramentas e MCP. Entram sob demanda: arquivos lidos com grep e read, o corpo de uma skill, resultados de ferramentas MCP e a spec da change em andamento. Um subagente com janela própria devolve só um resumo. Perto do limite, a janela é compactada e notas vão para fora dela.">
+  <figcaption>O que disputa espaço na janela. A regra da Anthropic: o menor conjunto possível de tokens de alto sinal.</figcaption>
+</figure>
+
+<div class="armadilha"><b>Armadilha comum</b>
+“Meu modelo tem uma janela enorme, então vou colar a documentação toda.” Janela grande não elimina o context rot. Böckeler resume: a eficácia do agente cai quando ele recebe contexto demais, e contexto demais também custa dinheiro.</div>
+
+<h2 id="pecas">4. As peças do contexto de um agente de código</h2>
+<p>Böckeler organiza as opções em três perguntas: <b>o que</b> é (guia geral ou instrução de tarefa), <b>quem decide</b> carregar (o modelo, você ou o próprio software do agente) e <b>quanto</b> espaço ocupa. A tabela usa o Claude Code como exemplo, mas quase todo agente tem equivalentes.</p>
+<table>
+  <tr><th>Peça</th><th>O que é</th><th>Quem decide carregar</th><th>Use para</th></tr>
+  <tr><td><b>AGENTS.md / CLAUDE.md</b></td><td>Arquivo de regras do projeto</td><td>O agente, sempre, no início da sessão</td><td>Convenções que valem para o projeto inteiro e se repetem muito</td></tr>
+  <tr><td><b>Rules por caminho</b> (<code>.claude/rules/</code>)</td><td>Regras ligadas a tipos de arquivo ou pastas</td><td>O agente, quando mexe em arquivos daquele caminho</td><td>“Em <code>*.sh</code>, use <code>${var}</code>”: só ocupa espaço quando é relevante</td></tr>
+  <tr><td><b>Skills</b></td><td>Pasta com <code>SKILL.md</code>, instruções, scripts e arquivos de apoio</td><td>O modelo (pela descrição) ou você</td><td>Procedimentos de vários passos que só importam às vezes: deploy, integração com uma API</td></tr>
+  <tr><td><b>Subagentes</b></td><td>Outro agente, com janela própria, ferramentas e até modelo diferentes</td><td>O modelo ou você</td><td>Tarefas grandes de busca ou revisão. Devolvem só o resumo</td></tr>
+  <tr><td><b>MCP</b> (Model Context Protocol)</td><td>Protocolo aberto para ligar o agente a programas que expõem ferramentas e dados</td><td>O modelo, quando chama a ferramenta</td><td>Acesso a Jira, navegador, banco de conhecimento</td></tr>
+  <tr><td><b>Hooks</b></td><td>Scripts disparados em eventos do agente</td><td>O software do agente, de forma determinística</td><td>O que precisa acontecer <b>toda vez</b>: formatar após editar, bloquear um comando</td></tr>
+  <tr><td><b>Memória automática</b></td><td>Notas que o próprio agente escreve sobre suas correções e preferências</td><td>O agente</td><td>Aprendizados que surgem com o uso, sem você escrever à mão</td></tr>
+</table>
+
+<h3>Skills e “progressive disclosure”</h3>
+<p>O artigo da Anthropic sobre Agent Skills (16/10/2025) explica por que skills economizam contexto. É a <b>revelação progressiva</b> (progressive disclosure), em três níveis:</p>
+<ol>
+  <li>No início, o agente carrega só o <b>nome e a descrição</b> de cada skill instalada.</li>
+  <li>Se a tarefa combina com a descrição, ele lê o <code>SKILL.md</code> inteiro.</li>
+  <li>Se o <code>SKILL.md</code> aponta para outros arquivos, ele só os abre quando precisa.</li>
+</ol>
+<p>Você já usou isso sem perceber: o <code>openspec init</code> instalou sete skills em <code>.agents/skills/</code> no laboratório. O agente sabe que elas existem, mas só lê o passo a passo de <code>openspec-propose</code> quando você pede uma proposta.</p>
+
+<h3>MCP em alto nível</h3>
+<p>MCP é uma forma padronizada de dizer ao agente “estas são as ferramentas que você pode chamar, e estes são os parâmetros”. É um <b>contexto de interface</b>: ele não traz os dados, traz o jeito de buscá-los. O custo: a descrição de cada ferramenta ocupa espaço. A Anthropic aponta como falha comum o conjunto inchado de ferramentas, em que nem um humano saberia dizer qual usar.</p>
+
+<h2 id="agentsmd">5. AGENTS.md e CLAUDE.md</h2>
+<div class="ideia"><b>Ideia central</b>
+O <code>AGENTS.md</code> é “um README para agentes”: um lugar previsível, na raiz do repositório, com o contexto que um agente de código precisa para trabalhar no projeto. É Markdown comum, sem campos obrigatórios.</div>
+<p>Fatos do site oficial <a href="https://agents.md/">agents.md</a>:</p>
+<ul>
+  <li>É um <b>formato aberto</b>, criado em colaboração por OpenAI Codex, Amp, Jules (Google), Cursor e Factory. Hoje é mantido pela Agentic AI Foundation, sob a Linux Foundation.</li>
+  <li>Funciona em muitos agentes: Codex, Cursor, Gemini CLI, GitHub Copilot, Jules, Aider, Zed, VS Code e outros. O site diz que mais de 60 mil projetos open source usam.</li>
+  <li><b>Monorepo:</b> cada pacote pode ter o seu <code>AGENTS.md</code>. O mais próximo do arquivo editado vence. O pedido explícito no chat vence todos.</li>
+  <li>Deve ser tratado como <b>documentação viva</b>: atualize quando o projeto mudar.</li>
+</ul>
+
+<h3>E o CLAUDE.md?</h3>
+<p>O Claude Code tem o seu próprio arquivo, o <code>CLAUDE.md</code>, com vários níveis:</p>
+<table>
+  <tr><th>Nível</th><th>Onde</th><th>Para quê</th></tr>
+  <tr><td>Organização</td><td><code>/etc/claude-code/CLAUDE.md</code> (Linux)</td><td>Políticas da empresa, gerido pela TI</td></tr>
+  <tr><td>Usuário</td><td><code>~/.claude/CLAUDE.md</code></td><td>Suas preferências em todos os projetos</td></tr>
+  <tr><td>Projeto</td><td><code>./CLAUDE.md</code> ou <code>./.claude/CLAUDE.md</code></td><td>Regras do time, versionadas no Git</td></tr>
+  <tr><td>Local</td><td><code>./CLAUDE.local.md</code> (no <code>.gitignore</code>)</td><td>Preferências suas só naquele projeto</td></tr>
+</table>
+<p>Como os dois convivem, segundo a documentação do Claude Code:</p>
+<ul>
+  <li>Por padrão, o Claude Code lê o <code>AGENTS.md</code> <b>só quando não há</b> <code>CLAUDE.md</code> no diretório de trabalho ou acima dele.</li>
+  <li>Se você precisa dos dois, a recomendação é um <code>CLAUDE.md</code> que importa o outro com <code>@AGENTS.md</code> e acrescenta abaixo só o que é específico do Claude. Se não há nada específico, um link simbólico (<code>ln -s AGENTS.md CLAUDE.md</code>) também serve.</li>
+  <li>O comando <code>/init</code> gera um <code>CLAUDE.md</code> inicial analisando o código. É ponto de partida, não produto final.</li>
+  <li>Comentários HTML em bloco (<code>&lt;!-- nota --&gt;</code>) são removidos antes de ir para o contexto: servem para deixar recados a humanos sem gastar tokens.</li>
+</ul>
+
+<div class="armadilha"><b>Armadilha: achar que é configuração</b>
+A documentação do Claude Code avisa: o <code>CLAUDE.md</code> é <b>contexto, não configuração imposta</b>. O modelo pode não seguir. Se algo precisa ser bloqueado sempre, use um hook. E se duas instruções se contradizem, o modelo pode escolher qualquer uma.</div>
+
+<h2 id="colocar">6. O que colocar e o que NÃO colocar</h2>
+<p>A regra mais útil vem da própria documentação do Claude Code: escreva ali <b>o que você teria que explicar de novo</b>. Os gatilhos para acrescentar algo:</p>
+<ul>
+  <li>O agente cometeu o mesmo erro pela segunda vez.</li>
+  <li>Um code review pegou algo que o agente deveria saber sobre este código.</li>
+  <li>Você digitou no chat a mesma correção da sessão passada.</li>
+  <li>Uma pessoa nova no time precisaria da mesma informação.</li>
+</ul>
+
+<table>
+  <tr><th>Coloque</th><th>Não coloque (ou mova para outro lugar)</th></tr>
+  <tr><td>
+    Comandos de build, teste e lint, exatos<br>
+    Convenções que o código não revela (“usamos yarn, não npm”)<br>
+    Onde ficam as coisas (“handlers em <code>src/api/handlers/</code>”)<br>
+    Armadilhas do projeto (“<code>gen/</code> é gerado, não edite”)<br>
+    Regras de PR e commit<br>
+    Ponteiros: “specs em <code>openspec/specs/</code>”, “decisões em <code>docs/adr/</code>”
+  </td><td>
+    O que o agente descobre lendo o código (lista de arquivos, stack óbvia)<br>
+    Procedimentos longos de vários passos → <b>skill</b><br>
+    Regras de uma só pasta ou tipo de arquivo → <b>rule por caminho</b><br>
+    Comportamento do sistema → <b>spec</b><br>
+    Instruções vagas (“escreva código limpo”)<br>
+    Segredos, tokens, senhas<br>
+    Regras desatualizadas ou contraditórias
+  </td></tr>
+</table>
+
+<p>Três critérios de escrita, todos da documentação do Claude Code:</p>
+<ol>
+  <li><b>Concreto o bastante para verificar.</b> “Use indentação de 2 espaços” em vez de “formate bem o código”. “Rode <code>npm test</code> antes do commit” em vez de “teste suas mudanças”.</li>
+  <li><b>Curto.</b> A meta é ficar abaixo de 200 linhas por arquivo. Arquivo longo gasta contexto e <b>reduz</b> a adesão. Importar outros arquivos com <code>@</code> organiza, mas não economiza: o importado também é carregado.</li>
+  <li><b>Organizado.</b> Títulos e listas. Seções separadas são mais fáceis de seguir que parágrafos densos.</li>
+</ol>
+
+<div class="ideia"><b>A “altitude certa”</b>
+A Anthropic descreve dois extremos ruins. Num, lógica rígida do tipo “se X, faça Y” para cada caso, que quebra fácil. No outro, orientação vaga que supõe que o modelo já sabe o que você sabe. O bom contexto fica no meio: específico o bastante para guiar, flexível o bastante para dar heurísticas.</div>
+
+<div class="armadilha"><b>Armadilha: deixar a IA escrever tudo</b>
+Gerar o arquivo com <code>/init</code> e nunca revisar produz um texto que repete o que está no código. Böckeler recomenda construir o arquivo de regras <b>aos poucos</b>, a partir de problemas reais, e lembra que modelos novos podem nem precisar do que era necessário meses atrás. Não existe teste unitário para contexto: você só sabe se funciona usando.</div>
+
+<h2 id="longo">7. Tarefas longas: compactação, notas e subagentes</h2>
+<p>Quando uma tarefa leva horas (uma migração grande, por exemplo), o histórico estoura a janela. A Anthropic descreve três técnicas:</p>
+<table>
+  <tr><th>Técnica</th><th>Como funciona</th><th>Melhor para</th></tr>
+  <tr><td><b>Compactação</b> (compaction)</td><td>Resume a conversa perto do limite e recomeça com o resumo. No Claude Code, preserva decisões de arquitetura, bugs abertos e detalhes de implementação, e descarta saídas de ferramentas repetidas.</td><td>Tarefas com muito vai e volta na conversa</td></tr>
+  <tr><td><b>Notas estruturadas</b> (memória do agente)</td><td>O agente escreve notas fora da janela (um <code>NOTES.md</code>, uma lista de tarefas) e relê depois.</td><td>Desenvolvimento iterativo com marcos claros</td></tr>
+  <tr><td><b>Subagentes</b></td><td>Cada subagente explora com janela limpa, pode gastar dezenas de milhares de tokens e devolve só um resumo (muitas vezes 1.000 a 2.000 tokens).</td><td>Pesquisa e análise que se beneficiam de exploração em paralelo</td></tr>
+</table>
+<p>Repare que <code>tasks.md</code> do OpenSpec, com checkboxes marcados pelo agente, é exatamente uma <b>nota estruturada</b>: se a sessão cair no meio do <code>/openspec-apply-change</code>, a próxima sessão sabe onde parou.</p>
+
+<h3>Memória automática</h3>
+<p>Além do arquivo que você escreve, o Claude Code tem uma <b>memória automática</b>: notas que o próprio agente grava a partir das suas correções. Ela guarda coisas como seu papel, feedback que você deu e decisões do projeto que não dá para tirar do código. Ela ignora o que já está no código ou no <code>CLAUDE.md</code>. Só as primeiras 200 linhas (ou 25 KB) do índice <code>MEMORY.md</code> entram no início de cada sessão. Você pode ver e editar tudo com <code>/memory</code>.</p>
+
+<h2 id="sdd">8. Ligação com SDD/OpenSpec</h2>
+<p>Na Aula 1 de SDD você viu a tabela de Böckeler que separa <b>spec</b> de <b>memory bank</b>. Agora dá para ver que as duas coisas são peças de context engineering, com papéis diferentes:</p>
+<table>
+  <tr><th></th><th>Memory bank (AGENTS.md, CLAUDE.md)</th><th>Spec (openspec/specs, changes)</th></tr>
+  <tr><td><b>Responde</b></td><td><b>Como</b> trabalhamos aqui</td><td><b>O que</b> o sistema faz (ou vai fazer)</td></tr>
+  <tr><td><b>Vale para</b></td><td>Todas as sessões</td><td>As tarefas que tocam aquela capability</td></tr>
+  <tr><td><b>Carregado</b></td><td>Sempre, no início</td><td>Sob demanda, na tarefa (just in time)</td></tr>
+  <tr><td><b>Muda quando</b></td><td>As convenções do time mudam</td><td>O comportamento do sistema muda</td></tr>
+</table>
+
+<figure>
+  <img src="assets/memoria-vs-spec.svg" alt="Diagrama. O AGENTS.md diz como trabalhamos aqui e é sempre carregado pelo agente. A pasta da change diz o que estamos mudando agora e é carregada na tarefa. As specs dizem o que o sistema faz hoje e os ADRs dizem por que decidimos assim; ambos são lidos quando necessário. O AGENTS.md aponta para specs e ADRs.">
+  <figcaption>O AGENTS.md não repete as specs nem os ADRs: ele aponta para eles. Cada informação mora em um lugar só.</figcaption>
+</figure>
+
+<p>Três consequências práticas:</p>
+<ul>
+  <li><b>O OpenSpec já é context engineering.</b> A pasta <code>changes/&lt;nome&gt;/</code> junta, num lugar só, exatamente o contexto que a tarefa precisa: o porquê (proposal), o quê (delta), o como (design) e os passos (tasks). É contexto “just in time”.</li>
+  <li><b>O <code>config.yaml</code> do OpenSpec segue a mesma regra do AGENTS.md.</b> O próprio arquivo do laboratório diz: coloque só restrições que o agente não consegue inferir lendo o código e deixe de fora fatos que ele descobre sozinho.</li>
+  <li><b>Não duplique.</b> Se uma regra de comportamento está no AGENTS.md e na spec, um dia elas vão divergir, e o agente vai escolher uma das duas.</li>
+</ul>
+
+<h2 id="exercicio">9. Exercício prático</h2>
+<div class="pratica"><b>Sua vez</b>
+Escreva um <code>AGENTS.md</code> enxuto (até ~30 linhas) para o laboratório <code>~/Estudos/SDD-OpenSpec/laboratorio/todo-app</code>. Escreva no seu caderno ou num arquivo à parte: <b>não altere o laboratório</b>.<br>
+Antes, abra o laboratório e responda: o que um agente novo erraria aqui? O que ele descobre sozinho lendo as pastas?</div>
+<details><summary>Dica 1: o que observar</summary>
+O laboratório ainda não tem código de aplicação: tem só <code>openspec/</code>, as skills em <code>.agents/skills/</code> (com cópia em <code>.claude/skills/</code>) e duas changes arquivadas. Os artefatos estão em português. Qual é a fonte da verdade do comportamento? Qual comando valida uma change?</details>
+<details><summary>Dica 2: estrutura</summary>
+Quatro seções curtas bastam: <b>Visão geral</b> (1 a 2 frases), <b>Como mudar comportamento</b> (o fluxo do OpenSpec), <b>Comandos</b> e <b>Convenções</b>. Para cada linha, pergunte: “o agente descobriria isso lendo os arquivos?” Se sim, corte.</details>
+<details><summary>Exemplo de resposta</summary>
+<pre><code><span class="k"># AGENTS.md</span>
+
+<span class="k">## Visão geral</span>
+App de lista de tarefas usado para estudar SDD. Ainda não há código de
+aplicação: o comportamento está descrito em `openspec/specs/`.
+
+<span class="k">## Como mudar comportamento</span>
+- `openspec/specs/` é a fonte da verdade. Nunca edite esses arquivos à mão.
+- Toda mudança de comportamento passa por uma change do OpenSpec:
+  /openspec-propose → revisão humana → /openspec-apply-change → /openspec-archive-change
+- Só implemente depois que eu aprovar a proposta.
+- Ajuste de texto ou typo não precisa de change.
+
+<span class="k">## Comandos</span>
+- Validar uma change: `openspec validate &lt;nome&gt; --strict` (precisa passar antes do apply)
+- Ver o que existe: `openspec list` e `openspec list --specs`
+
+<span class="k">## Convenções</span>
+- Escreva todos os artefatos em português do Brasil.
+- Requisitos usam SHALL e cada um tem pelo menos um cenário WHEN/THEN.
+- Para mudar um requisito existente, copie o bloco inteiro em MODIFIED
+  (MODIFIED parcial apaga cenários).
+- Nome de capability descreve comportamento (`task-priority`), não tarefa.</code></pre>
+<p>Repare no que ficou de fora: a lista de pastas (o agente vê sozinho), o passo a passo de cada skill (já está nas skills) e as regras de prioridade (estão na spec). A linha sobre MODIFIED entrou porque é uma armadilha que o agente <b>não</b> descobre lendo os arquivos, e que você viu acontecer na Aula 2.</p>
+</details>
+
+<h2 id="videos">10. Vídeos</h2>
+<div class="videos">
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=gv0WHhKelSE" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/gv0WHhKelSE/hqdefault.jpg" alt="Miniatura do vídeo Claude Code best practices"></a>
+    <div><b>Claude Code best practices | Code w/ Claude</b>
+    <p class="meta">Anthropic · inglês · 26 min</p>
+    Cal Rueb, da Anthropic, mostra como usar <code>CLAUDE.md</code>, gerenciar contexto e planejar antes de codar.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=qcvXSMKpVww" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/qcvXSMKpVww/hqdefault.jpg" alt="Miniatura do vídeo Context Engineering: a habilidade mais importante para programar com IA"></a>
+    <div><b>Context Engineering: a habilidade MAIS importante para programar com IA (RIP Prompt Engineering)</b>
+    <p class="meta">Rafael Quintanilha – QuantBrasil · português · 34 min</p>
+    Boa porta de entrada em português para a virada de “prompt” para “contexto”.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=shZgedW15vg" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/shZgedW15vg/hqdefault.jpg" alt="Miniatura do vídeo How Anthropic uses Claude Code"></a>
+    <div><b>How Anthropic uses Claude Code: Agentic Software Engineering at Scale - Daisy Hollman</b>
+    <p class="meta">NDC Conferences · inglês · 60 min</p>
+    Palestra de uma engenheira da Anthropic sobre as peças de context engineering (plugins, skills, subagentes) no uso real.</div>
+  </div>
+</div>
+
+<h2 id="leituras">11. Leituras</h2>
+<ul class="leituras">
+  <li><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">“Effective context engineering for AI agents”</a>, Applied AI team da Anthropic (29/09/2025). A fonte principal desta aula: definição, context rot, altitude certa, compactação, notas e subagentes.</li>
+  <li><a href="https://code.claude.com/docs/en/memory">“How Claude remembers your project”</a>, documentação oficial do Claude Code. Tudo sobre <code>CLAUDE.md</code>, <code>AGENTS.md</code>, rules e memória automática, com os limites atuais.</li>
+  <li><a href="https://agents.md/">AGENTS.md</a>, site oficial do formato. Curto, com exemplos e perguntas frequentes.</li>
+  <li><a href="https://martinfowler.com/articles/exploring-gen-ai/context-engineering-coding-agents.html">“Context Engineering for Coding Agents”</a>, Birgitta Böckeler (martinfowler.com, 05/02/2026). O mapa mais claro de rules, skills, subagentes, MCP e hooks, com “quem decide carregar”.</li>
+  <li><a href="https://research.trychroma.com/context-rot">“Context Rot: How Increasing Input Tokens Impacts LLM Performance”</a>, Kelly Hong, Anton Troynikov e Jeff Huber (Chroma, 14/07/2025). Os experimentos por trás do termo, com 18 modelos.</li>
+</ul>
+
+<h2 id="quiz">12. Quiz de fixação</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="Prompt engineering cuida das instruções; context engineering cuida de tudo que entra na janela, a cada passo do agente.">
+  <div class="q">1. Qual frase descreve melhor a diferença entre prompt engineering e context engineering?</div>
+  <button class="op">Context engineering é o nome novo para escrever prompts de sistema mais longos</button>
+  <button class="op">Context engineering cuida de todo o conteúdo da janela, a cada passo do agente</button>
+  <button class="op">Prompt engineering serve para agentes e context engineering serve só para chat</button>
+  <button class="op">Prompt engineering usa Markdown e context engineering usa sempre arquivos YAML</button>
+</div>
+
+<div class="quiz" data-certa="3" data-porque="Context rot: quanto mais tokens na janela, menor a precisão para recuperar o que está nela. Janela grande não resolve.">
+  <div class="q">2. O que é “context rot”?</div>
+  <button class="op">O contexto salvo em disco que expira depois de alguns dias sem uso no projeto</button>
+  <button class="op">O erro que acontece quando o AGENTS.md e o CLAUDE.md existem no mesmo projeto</button>
+  <button class="op">A perda das instruções antigas quando o agente faz a compactação da conversa</button>
+  <button class="op">A queda de precisão do modelo conforme cresce o número de tokens na janela</button>
+</div>
+
+<div class="quiz" data-certa="2" data-porque="Procedimento longo que só importa às vezes vai para uma skill: só o nome e a descrição ficam sempre carregados.">
+  <div class="q">3. Você tem um passo a passo de 25 linhas para fazer deploy, usado uma vez por semana. Onde ele deve ficar?</div>
+  <button class="op">No AGENTS.md, para o agente sempre saber como fazer o deploy</button>
+  <button class="op">Na spec da capability de deploy, junto com os cenários de teste</button>
+  <button class="op">Numa skill, que o agente só lê por inteiro quando a tarefa pede</button>
+  <button class="op">Na memória automática, para o agente aprender sozinho com o tempo</button>
+</div>
+
+<div class="quiz" data-certa="0" data-porque="Por padrão, o Claude Code lê o AGENTS.md só quando não há CLAUDE.md. Para usar os dois, importe com @AGENTS.md ou use um link simbólico.">
+  <div class="q">4. O projeto tem AGENTS.md e você criou um CLAUDE.md vazio na raiz. O que acontece no Claude Code, por padrão?</div>
+  <button class="op">Ele lê o CLAUDE.md e ignora o AGENTS.md, a menos que você o importe</button>
+  <button class="op">Ele lê os dois e dá prioridade às regras que estão no AGENTS.md</button>
+  <button class="op">Ele lê os dois e junta tudo, removendo as regras que se repetem</button>
+  <button class="op">Ele recusa iniciar a sessão até você apagar um dos dois arquivos</button>
+</div>
+
+<div class="quiz" data-certa="1" data-porque="O AGENTS.md diz como trabalhar; o comportamento mora na spec. Duplicar faz as duas versões divergirem.">
+  <div class="q">5. Num projeto com OpenSpec, onde deve ficar a regra “tarefas sem prioridade recebem prioridade média”?</div>
+  <button class="op">No AGENTS.md, porque o agente precisa dela em toda sessão</button>
+  <button class="op">Na spec da capability, porque descreve comportamento do sistema</button>
+  <button class="op">No config.yaml, porque é uma restrição que vale para o projeto</button>
+  <button class="op">Nos dois arquivos, para garantir que o agente nunca esqueça dela</button>
+</div>
+
+<footer class="fim">
+  Dúvidas? Pergunte ao Professor no chat.<br>
+  <a href="../../painel.html">Voltar ao painel</a>
+</footer>
+</main>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

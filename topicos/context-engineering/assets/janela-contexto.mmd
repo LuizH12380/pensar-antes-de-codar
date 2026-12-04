@@ -1,0 +1,18 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  subgraph S["Sempre carregado no início da sessão"]
+    SP["Prompt de sistema do agente"]
+    AM["AGENTS.md / CLAUDE.md<br/>regras do projeto"]
+    DS["Nomes e descrições de<br/>skills, ferramentas e MCP"]
+  end
+  subgraph D["Carregado sob demanda (just in time)"]
+    AR["Arquivos lidos com<br/>grep, glob, read"]
+    SK["Corpo de uma skill<br/>quando ela é útil"]
+    MC["Resultado de uma<br/>ferramenta MCP"]
+    SPC["Spec e tasks da<br/>change em andamento"]
+  end
+  S --> J[("Janela de contexto<br/>orçamento finito de atenção")]
+  D --> J
+  J --> M["Modelo decide o<br/>próximo passo"]
+  SA["Subagente com janela própria"] -- "devolve só um resumo" --> J
+  J -. "perto do limite: compactação<br/>e notas fora da janela" .-> N["Memória / NOTES.md"]

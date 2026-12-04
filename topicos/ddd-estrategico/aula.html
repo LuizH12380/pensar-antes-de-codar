@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DDD estratégico · domínios, contextos e linguagem</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<style>
+.videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+.video { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.video img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+.video .txt { padding: .6rem .8rem; font-size: .92rem; }
+.video .meta { color: var(--muted); font-size: .85rem; display: block; margin: .2rem 0; }
+ul.leituras li { margin-bottom: .5rem; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Trilha Pensar antes de codar · Modelagem e organização</p>
+  <h1>DDD estratégico: dividir o problema antes de dividir o código</h1>
+  <p class="lead">Ao final desta aula você vai saber separar um domínio em subdomínios, decidir onde investir esforço, desenhar bounded contexts com uma linguagem própria e usar isso para nomear capabilities no OpenSpec.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#problema">O problema: um modelo para tudo</a></li>
+    <li><a href="#dominio">Domínio e subdomínios</a></li>
+    <li><a href="#linguagem">Linguagem ubíqua</a></li>
+    <li><a href="#contextos">Bounded contexts</a></li>
+    <li><a href="#mapa">Context map: como os contextos conversam</a></li>
+    <li><a href="#eventstorming">Event Storming: descobrir em grupo</a></li>
+    <li><a href="#openspec">Ligação com SDD/OpenSpec</a></li>
+    <li><a href="#exercicio">Exercício prático</a></li>
+    <li><a href="#videos">Vídeos</a></li>
+    <li><a href="#leituras">Leituras</a></li>
+    <li><a href="#quiz">Quiz de fixação</a></li>
+  </ol>
+</nav>
+
+<h2 id="problema">1. O problema: um modelo para tudo</h2>
+<p>Todo sistema que cresce chega a um ponto em que a mesma palavra significa coisas diferentes para pessoas diferentes. Num provedor de internet, pergunte o que é um “cliente”:</p>
+<ul>
+  <li>Para <b>vendas</b>, é quem assinou um contrato, com CPF, endereço e plano.</li>
+  <li>Para <b>cobrança</b>, é quem paga: tem faturas, forma de pagamento e situação (em dia, inadimplente).</li>
+  <li>Para <b>rede</b>, é um ponto de acesso: tem equipamento instalado, porta na OLT, velocidade configurada.</li>
+  <li>Para <b>suporte</b>, é quem abriu chamados e tem um histórico de atendimentos.</li>
+</ul>
+<p>Se você tenta enfiar tudo isso numa única classe <code>Cliente</code> com 80 campos, nasce o famoso “modelo-deus”: toda mudança mexe em tudo, ninguém entende o todo e cada time briga pelo significado dos campos.</p>
+<p><b>DDD (Domain-Driven Design)</b>, proposto por Eric Evans no livro de 2003 <i>Domain-Driven Design: Tackling Complexity in the Heart of Software</i>, tem duas metades. A <b>tática</b> trata de padrões de código (entidades, agregados, repositórios). A <b>estratégica</b>, tema desta aula, trata de uma pergunta anterior: <b>como dividir o problema</b> em partes que façam sentido para o negócio e para os times.</p>
+
+<div class="ideia"><b>Ideia central</b>
+DDD estratégico não começa no código. Começa entendendo o negócio, separando o que é diferencial do que é commodity, e traçando fronteiras onde a <b>linguagem</b> muda.</div>
+
+<h2 id="dominio">2. Domínio e subdomínios</h2>
+<p><b>Domínio</b> é a área de atividade que o software atende: “provedor de internet”, “clínica veterinária”, “marketplace de livros”. É o <b>espaço do problema</b>, existe mesmo sem software.</p>
+<p>Todo domínio razoável se divide em <b>subdomínios</b>, partes com objetivos próprios. A comunidade DDD costuma classificá-los em três tipos: <i>core</i>, <i>supporting</i> e <i>generic</i>.</p>
+<table>
+  <tr><th>Tipo</th><th>O que é</th><th>Estratégia</th></tr>
+  <tr><td><b>Core</b> (núcleo)</td><td>O que diferencia a empresa da concorrência. Se for mal feito, a empresa perde.</td><td>Construir em casa, com as melhores pessoas e o modelo mais cuidadoso.</td></tr>
+  <tr><td><b>Supporting</b> (de apoio)</td><td>Específico do negócio, necessário, mas não é o diferencial.</td><td>Construir de forma simples, ou adaptar algo pronto.</td></tr>
+  <tr><td><b>Generic</b> (genérico)</td><td>Problema que todo mundo tem e já está resolvido no mercado.</td><td>Comprar, assinar um serviço ou usar biblioteca. Não reinventar.</td></tr>
+</table>
+
+<figure>
+  <img src="assets/subdominios.svg" alt="Diagrama do domínio provedor de internet dividido em três subdomínios. Core: rede e qualidade da conexão, estratégia construir com o melhor time. Supporting: cadastro, contratos e suporte técnico, estratégia construir simples. Generic: cobrança, nota fiscal, login e e-mail, estratégia comprar ou terceirizar.">
+  <figcaption>Uma classificação possível para um provedor. Ela é uma decisão de negócio, não uma verdade técnica: outro provedor, que compete por atendimento, colocaria o suporte no core.</figcaption>
+</figure>
+
+<div class="analogia"><b>Analogia</b>
+Um restaurante. O core é a cozinha: a receita é o motivo de o cliente voltar. O supporting é o salão e o sistema de reservas: precisa funcionar, mas ninguém escolhe o restaurante por isso. O generic é a maquininha de cartão e a contabilidade: o restaurante compra pronto. Ninguém sensato desenvolve a própria maquininha.</div>
+
+<p>Por que isso importa para quem programa? Porque define <b>onde colocar esforço</b>. Escrever um motor de cobrança do zero é tentador para um dev (é um problema interessante), mas costuma ser dinheiro gasto num subdomínio genérico. Já o código que decide quando alertar sobre uma queda de sinal, se for o diferencial da empresa, merece testes, revisão e o melhor modelo possível.</p>
+
+<div class="armadilha"><b>Armadilha comum</b>
+Achar que o core é “a parte mais complexa tecnicamente”. Não é. Core é o que gera <b>vantagem competitiva</b>. Um integrador de nota fiscal pode ser difícil e mesmo assim ser genérico.</div>
+
+<h2 id="linguagem">3. Linguagem ubíqua</h2>
+<div class="ideia"><b>Ideia central</b>
+<b>Linguagem ubíqua</b> (<i>ubiquitous language</i>, “linguagem presente em todo lugar”) é o vocabulário rigoroso que desenvolvedores e especialistas do negócio compartilham. A mesma palavra aparece na conversa, nos documentos, nos testes e no código.</div>
+<p>No verbete de Martin Fowler (2006), a linguagem se baseia no modelo de domínio usado no software, e Evans é citado: especialistas devem reclamar de termos estranhos ou inadequados, e devs devem ficar atentos a ambiguidades que vão atrapalhar o design. A linguagem e o modelo evoluem juntos, conforme o time entende melhor o negócio.</p>
+<p>Exemplo concreto. O atendente diz “o cliente está <b>bloqueado</b>”. No código existe <code>status = 3</code>, <code>is_active = false</code> e <code>suspended_at</code>. Qual deles é “bloqueado”? Se ninguém sabe, toda conversa vira tradução, e toda tradução gera bug.</p>
+<table>
+  <tr><th>Sem linguagem ubíqua</th><th>Com linguagem ubíqua</th></tr>
+  <tr><td><code>cliente.status = 3</code></td><td><code>assinatura.suspenderPorInadimplencia()</code></td></tr>
+  <tr><td>“O registro fica inativo”</td><td>“A assinatura fica <b>suspensa</b> e a velocidade cai para a mínima”</td></tr>
+  <tr><td>Tabela <code>tb_aux_cli2</code></td><td>Conceito <code>ContratoDePermanencia</code></td></tr>
+</table>
+<p>A linguagem ubíqua <b>não</b> é um glossário corporativo único. Ela vale <b>dentro de um contexto</b>. É exatamente aí que entram os bounded contexts.</p>
+
+<h2 id="contextos">4. Bounded contexts</h2>
+<div class="ideia"><b>Ideia central</b>
+<b>Bounded context</b> (contexto delimitado) é uma fronteira explícita dentro da qual um modelo e sua linguagem são consistentes. Dentro dele, “cliente” tem <b>um</b> significado. Fora, pode ter outro.</div>
+<p>Fowler, no texto de referência sobre o tema, cita Evans: a unificação total do modelo de um sistema grande “não será viável nem custo-efetiva”. Em vez de lutar contra isso, o DDD aceita vários modelos e torna explícitas as fronteiras e as relações entre eles. O exemplo de Fowler é uma empresa de energia em que “medidor” (<i>meter</i>) significava coisas diferentes para cada departamento.</p>
+
+<h3>Subdomínio x bounded context</h3>
+<p>É a confusão mais comum. Na palestra <i>Language in Context</i> (DDD Europe 2019), o próprio Evans aponta que os times confundem os dois.</p>
+<table>
+  <tr><th></th><th>Subdomínio</th><th>Bounded context</th></tr>
+  <tr><td><b>Espaço</b></td><td>Do <b>problema</b> (o negócio)</td><td>Da <b>solução</b> (o software)</td></tr>
+  <tr><td><b>Pergunta</b></td><td>Que partes o negócio tem e qual vale mais?</td><td>Onde o modelo e a linguagem são consistentes?</td></tr>
+  <tr><td><b>Quem define</b></td><td>A realidade do negócio (você descobre)</td><td>Você e seu time (você desenha)</td></tr>
+</table>
+<p>O ideal é cada subdomínio caber em um contexto, mas nem sempre acontece. Um sistema legado pode ter um único contexto gigante cobrindo cinco subdomínios. Saber disso já ajuda a planejar a separação.</p>
+
+<h3>Como achar as fronteiras</h3>
+<ul>
+  <li><b>A palavra muda de sentido</b>: “cliente” em cobrança é diferente de “cliente” em rede.</li>
+  <li><b>Os especialistas mudam</b>: quem responde sobre fatura é o financeiro; sobre ONU (o equipamento óptico na casa do cliente) é o técnico de rede.</li>
+  <li><b>O ritmo de mudança muda</b>: regras fiscais mudam por lei; regras de rede mudam por tecnologia.</li>
+  <li><b>O time muda</b>: pela Lei de Conway, a estrutura do software tende a copiar a comunicação da organização (veja a aula de pensamento sistêmico).</li>
+</ul>
+
+<div class="armadilha"><b>Armadilha comum</b>
+Igualar bounded context a microserviço. Evans critica essa simplificação: um contexto pode ser um módulo dentro de um monólito bem organizado. Fronteira de modelo não exige fronteira de deploy.</div>
+
+<h2 id="mapa">5. Context map: como os contextos conversam</h2>
+<p>Contextos separados ainda precisam trocar informação. O <b>context map</b> (mapa de contextos) desenha essas relações e, principalmente, <b>quem manda em quem</b>. Na relação entre dois contextos, o <b>upstream</b> (rio acima) é quem fornece o modelo; o <b>downstream</b> (rio abaixo) é quem é afetado pelas mudanças dele.</p>
+<p>Os padrões principais, conforme a <i>DDD Reference</i> de Evans:</p>
+<table>
+  <tr><th>Padrão</th><th>Em uma frase</th><th>Quando aparece</th></tr>
+  <tr><td><b>Partnership</b></td><td>Dois times se coordenam e sobem ou caem juntos.</td><td>Times próximos, entregas acopladas.</td></tr>
+  <tr><td><b>Shared Kernel</b></td><td>Uma parte pequena do modelo é compartilhada e só muda com acordo.</td><td>Conceito realmente comum, ex.: tipos de dinheiro.</td></tr>
+  <tr><td><b>Customer/Supplier</b></td><td>O downstream é cliente; o upstream considera as necessidades dele no planejamento.</td><td>Times internos com prioridades negociáveis.</td></tr>
+  <tr><td><b>Conformist</b></td><td>O downstream aceita o modelo do upstream como ele é.</td><td>Você não tem poder de negociar, ex.: padrão de nota fiscal.</td></tr>
+  <tr><td><b>Anticorruption Layer</b></td><td>Uma camada traduz o modelo externo para o seu, protegendo seu modelo.</td><td>Sistema legado ou fornecedor com modelo ruim.</td></tr>
+  <tr><td><b>Open Host Service</b> + <b>Published Language</b></td><td>O upstream oferece uma API estável e documentada para vários consumidores.</td><td>Muitos contextos consomem o mesmo serviço.</td></tr>
+  <tr><td><b>Separate Ways</b></td><td>Os contextos não se integram; cada um resolve sozinho.</td><td>Integrar custa mais do que duplicar.</td></tr>
+</table>
+
+<figure>
+  <img src="assets/context-map.svg" alt="Context map do provedor. Cadastro é upstream de Cobrança e de Rede numa relação customer/supplier. Gateway de pagamento externo chega em Cobrança por uma anticorruption layer. Prefeitura ou SEFAZ chega em Cobrança como conformist. Cobrança envia o evento FaturaVencida para Rede. Rede oferece o status da conexão ao Suporte por open host service. Cada contexto define Cliente de um jeito.">
+  <figcaption>Cada caixa tem sua própria definição de “Cliente”. As setas mostram quem é upstream e qual padrão governa a relação.</figcaption>
+</figure>
+
+<div class="analogia"><b>Analogia</b>
+Países com idiomas diferentes. Dentro de cada país, todo mundo se entende (linguagem ubíqua). Na fronteira, há acordos: às vezes um país simplesmente adota o padrão do vizinho mais forte (conformist), às vezes contrata um tradutor (anticorruption layer), às vezes publica um documento oficial bilíngue para todos (published language).</div>
+
+<h2 id="eventstorming">6. Event Storming: descobrir em grupo</h2>
+<p>Como descobrir subdomínios e contextos sem passar meses entrevistando gente? <b>Event Storming</b> (o criador escreve <i>EventStorming</i>, junto) é uma técnica de workshop criada por <b>Alberto Brandolini</b>, apresentada no post “Introducing Event Storming”, de 18/11/2013.</p>
+<p>A ideia é simples: juntar especialistas do negócio e devs diante de uma parede grande (ou um quadro virtual) e mapear o processo como uma <b>linha do tempo de eventos de domínio</b>, escritos no passado.</p>
+<ol>
+  <li><b>Eventos</b> (post-its laranja): coisas relevantes que aconteceram. “Contrato assinado”, “Instalação agendada”, “Fatura vencida”.</li>
+  <li><b>Ordenar</b> na linha do tempo e discutir onde as pessoas discordam. As discordâncias são ouro: mostram regras implícitas.</li>
+  <li><b>Comandos</b> (azul): a ação que provocou o evento. “Registrar contrato”.</li>
+  <li><b>Atores</b> (amarelo pequeno) e <b>sistemas externos</b>: quem ou o quê disparou o comando.</li>
+  <li><b>Políticas</b> (lilás, em muitas versões): regras do tipo “sempre que X, então Y”.</li>
+  <li><b>Pontos quentes</b>: dúvidas, conflitos e dores marcados para investigar.</li>
+</ol>
+<figure>
+  <img src="assets/event-storming.svg" alt="Trecho de Event Storming. Em Vendas, o ator Vendedor executa o comando Registrar contrato, que gera o evento Contrato assinado. Em Instalação e rede, a política sempre que assinar agendar instalação leva aos eventos Instalação agendada e Conexão ativada. Em Cobrança, o evento Primeira fatura emitida.">
+  <figcaption>Os grupos de eventos onde a linguagem muda (“contrato” vira “instalação” e depois “fatura”) são candidatos naturais a bounded contexts.</figcaption>
+</figure>
+<p>Brandolini, na palestra <i>50.000 Orange Stickies Later</i> (GOTO 2018), explica que a técnica começou como ferramenta para descobrir agregados e virou algo mais amplo, com “receitas” diferentes para objetivos diferentes: o <b>big picture</b> (o negócio inteiro, para achar fronteiras e gargalos) e versões mais detalhadas para desenhar um processo ou o software.</p>
+
+<div class="armadilha"><b>Armadilhas do Event Storming</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Só devs na sala</b>: vira chute técnico. O valor vem de quem conhece o negócio.</li>
+  <li><b>Começar pelos dados</b> (“tabela cliente”): eventos são comportamento, não estrutura.</li>
+  <li><b>Querer consenso cedo</b>: deixe o caos aparecer primeiro e organize depois.</li>
+</ul></div>
+
+<h2 id="openspec">7. Ligação com SDD/OpenSpec</h2>
+<p>No OpenSpec, a fonte da verdade fica em <code>openspec/specs/&lt;capability&gt;/spec.md</code>. No laboratório você já tem uma: <code>task-priority</code>. Cada <b>capability</b> é uma pasta de requisitos sobre um comportamento do sistema. O OpenSpec não diz como escolher essas pastas. O DDD estratégico ajuda.</p>
+<table>
+  <tr><th>Conceito DDD</th><th>Uso no OpenSpec</th></tr>
+  <tr><td><b>Bounded context</b></td><td>Agrupa capabilities. Use o nome do contexto como prefixo ou agrupador: <code>cobranca-emissao-fatura</code>, <code>cobranca-suspensao</code>, <code>rede-ativacao</code>.</td></tr>
+  <tr><td><b>Linguagem ubíqua</b></td><td>Os requisitos usam as palavras do contexto. Se a spec diz “suspender assinatura”, o código não deve dizer <code>deactivate_user</code>.</td></tr>
+  <tr><td><b>Subdomínio core</b></td><td>Merece specs mais detalhadas, mais cenários e design.md cuidadoso. Generic pode ter só a spec da integração.</td></tr>
+  <tr><td><b>Context map</b></td><td>Relações entre contextos viram requisitos de integração explícitos, ex.: “Rede SHALL reduzir a velocidade quando receber FaturaVencida”.</td></tr>
+  <tr><td><b>Eventos do Event Storming</b></td><td>Viram cenários: o WHEN/THEN costuma ser “quando comando X, então evento Y acontece”.</td></tr>
+</table>
+<div class="ideia"><b>Regra prática</b>
+Antes de rodar <code>/openspec-propose</code> numa funcionalidade nova, pergunte: “em que contexto isto vive e que palavra esse contexto usa?”. Se a resposta for “em dois contextos”, provavelmente são duas capabilities, e talvez duas changes.</div>
+<div class="armadilha"><b>Cuidado</b>
+Não crie uma capability por entidade (<code>cliente</code>, <code>fatura</code>). Capability descreve <b>comportamento</b>; entidade é estrutura. “Emissão de fatura” é capability; “Fatura” não.</div>
+
+<h2 id="exercicio">8. Exercício prático</h2>
+<div class="pratica"><b>Sua vez</b>
+Um provedor de internet pequeno tem estas atividades: cadastrar clientes e contratos, instalar e ativar a conexão, monitorar a rede, emitir boletos e notas fiscais, cobrar inadimplentes, abrir e resolver chamados de suporte, enviar e-mails e SMS.<br>
+1. Classifique os subdomínios em core, supporting e generic, e justifique o core.<br>
+2. Proponha de 3 a 5 bounded contexts e escreva como cada um define “cliente”.<br>
+3. Desenhe 2 relações do context map com o padrão de cada uma.<br>
+4. Sugira 3 nomes de capabilities do OpenSpec.</div>
+<details><summary>Dica 1: por onde começar</summary>
+Pergunte “por que um cliente escolheria este provedor e não outro?”. A resposta aponta o core. Depois procure as palavras que mudam de sentido entre setores.</details>
+<details><summary>Dica 2: estrutura</summary>
+Para o mapa, identifique o que é externo e você não controla (banco, prefeitura): isso pede conformist ou anticorruption layer. Para capabilities, use “contexto-verbo-objeto” em kebab-case.</details>
+<details><summary>Exemplo de resposta</summary>
+<p><b>Subdomínios.</b> Core: qualidade e disponibilidade da rede (monitoramento, ativação rápida), porque provedor pequeno compete por estabilidade e instalação no mesmo dia. Supporting: cadastro/contratos e suporte. Generic: boleto, nota fiscal, e-mail/SMS, login.</p>
+<p><b>Contextos e “cliente”.</b> Comercial (titular com contrato e plano) · Rede (assinante com ONU, porta e perfil de velocidade) · Financeiro (pagador com faturas e situação) · Atendimento (solicitante com chamados e histórico).</p>
+<p><b>Context map.</b> Comercial → Rede: customer/supplier (rede precisa do plano contratado). Banco → Financeiro: anticorruption layer, traduzindo o retorno bancário para “PagamentoConfirmado”.</p>
+<p><b>Capabilities.</b> <code>rede-ativacao-conexao</code>, <code>financeiro-suspensao-inadimplencia</code>, <code>atendimento-abertura-chamado</code>.</p>
+<p>Outra resposta pode colocar o atendimento no core, se esse for o diferencial do negócio. O que importa é a justificativa.</p>
+</details>
+
+<h2 id="videos">9. Vídeos</h2>
+<div class="videos">
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=am-HXycfalo" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/am-HXycfalo/hqdefault.jpg" alt="Miniatura: Bounded Contexts, Eric Evans, DDD Europe 2020"></a>
+    <div class="txt"><b>Bounded Contexts - Eric Evans - DDD Europe 2020</b>
+      <span class="meta">Domain-Driven Design Europe · inglês · 34 min</span>
+      O criador do DDD explicando o conceito central desta aula, sem rodeios.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=xyuKx5HsGK8" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/xyuKx5HsGK8/hqdefault.jpg" alt="Miniatura: Language in Context, Eric Evans, DDD Europe 2019"></a>
+    <div class="txt"><b>Language in Context - Eric Evans - DDD Europe 2019</b>
+      <span class="meta">Domain-Driven Design Europe · inglês · 60 min</span>
+      Aprofunda linguagem e contexto e desfaz a confusão entre subdomínio, contexto e microserviço.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=NGXl1D-KwRI" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/NGXl1D-KwRI/hqdefault.jpg" alt="Miniatura: Event Storming 50.000 Orange Stickies Later, Alberto Brandolini, GOTO 2018"></a>
+    <div class="txt"><b>Event Storming: 50.000 Orange Stickies Later • Alberto Brandolini • GOTO 2018</b>
+      <span class="meta">GOTO Conferences · inglês · 51 min</span>
+      O autor da técnica conta o que aprendeu em anos de workshops e quando usar cada formato.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=9hlRHZ4Pfyo" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/9hlRHZ4Pfyo/hqdefault.jpg" alt="Miniatura: Subdomínios e contextos delimitados, DDD do jeito certo, parte 3"></a>
+    <div class="txt"><b>Subdomínios e contextos delimitados | DDD do jeito certo | Parte 03</b>
+      <span class="meta">Eximia - Excelência Tecnológica · português · 18 min</span>
+      Boa revisão em português da diferença entre subdomínio e contexto delimitado.</div>
+  </div>
+</div>
+
+<h2 id="leituras">10. Leituras</h2>
+<ul class="leituras">
+  <li><a href="https://martinfowler.com/bliki/BoundedContext.html" target="_blank" rel="noopener">Martin Fowler, “Bounded Context”</a> (2014). Texto curto e claro, com o exemplo do “medidor” que muda de sentido entre departamentos.</li>
+  <li><a href="https://martinfowler.com/bliki/UbiquitousLanguage.html" target="_blank" rel="noopener">Martin Fowler, “Ubiquitous Language”</a> (2006). O que é a linguagem ubíqua e por que ela precisa aparecer no código.</li>
+  <li><a href="https://www.domainlanguage.com/wp-content/uploads/2016/05/DDD_Reference_2015-03.pdf" target="_blank" rel="noopener">Eric Evans, “Domain-Driven Design Reference”</a> (PDF, 2015). Resumo oficial de todos os padrões, incluindo os do context map, pelo próprio autor.</li>
+  <li><a href="https://ziobrando.blogspot.com/2013/11/introducing-event-storming.html" target="_blank" rel="noopener">Alberto Brandolini, “Introducing Event Storming”</a> (2013). O post original que apresentou a técnica.</li>
+  <li><a href="https://github.com/ddd-crew/context-mapping" target="_blank" rel="noopener">DDD Crew, “Context Mapping”</a> (GitHub). Folha de consulta visual dos padrões de relação entre contextos.</li>
+</ul>
+
+<h2 id="quiz">11. Quiz de fixação</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="Core é o que gera vantagem competitiva. Complexidade técnica não define core: um integrador fiscal complexo continua sendo genérico.">
+  <div class="q">1. O que define um subdomínio como core?</div>
+  <button class="op">Ser a parte com o código tecnicamente mais complexo</button>
+  <button class="op">Ser o que diferencia a empresa dos seus concorrentes</button>
+  <button class="op">Ser a parte com o maior número de tabelas no banco</button>
+  <button class="op">Ser a parte usada pelo maior número de usuários</button>
+</div>
+
+<div class="quiz" data-certa="3" data-porque="O bounded context é a fronteira onde um modelo e sua linguagem são consistentes. Ele pertence ao espaço da solução; o subdomínio, ao do problema.">
+  <div class="q">2. Qual frase descreve melhor um bounded context?</div>
+  <button class="op">Um microserviço com banco de dados próprio e deploy independente</button>
+  <button class="op">Uma área do negócio, como financeiro ou vendas, que existe sem software</button>
+  <button class="op">Um glossário único de termos válido para toda a empresa</button>
+  <button class="op">Uma fronteira onde um modelo e sua linguagem são consistentes</button>
+</div>
+
+<div class="quiz" data-certa="0" data-porque="A anticorruption layer traduz o modelo externo para o seu, impedindo que os conceitos ruins do outro sistema vazem para dentro.">
+  <div class="q">3. Seu contexto precisa consumir um sistema legado com modelo confuso. Qual padrão protege seu modelo?</div>
+  <button class="op">Anticorruption Layer, que traduz o modelo externo para o seu</button>
+  <button class="op">Conformist, que adota o modelo do legado exatamente como ele é</button>
+  <button class="op">Shared Kernel, que compartilha uma parte do modelo com o legado</button>
+  <button class="op">Partnership, que faz os dois times planejarem tudo juntos</button>
+</div>
+
+<div class="quiz" data-certa="2" data-porque="No Event Storming, o elemento básico é o evento de domínio, escrito no passado, em post-it laranja, numa linha do tempo.">
+  <div class="q">4. No Event Storming, qual é o ponto de partida do workshop?</div>
+  <button class="op">Listar as tabelas do banco de dados e os seus relacionamentos</button>
+  <button class="op">Desenhar as telas do sistema na ordem em que o usuário navega</button>
+  <button class="op">Escrever eventos de domínio no passado, numa linha do tempo</button>
+  <button class="op">Definir os microserviços e as filas de mensagens entre eles</button>
+</div>
+
+<div class="quiz" data-certa="1" data-porque="Capability descreve comportamento e deve usar a linguagem do contexto. Nome de entidade sozinho (fatura) descreve estrutura, não comportamento.">
+  <div class="q">5. Qual nome de capability do OpenSpec segue melhor as ideias desta aula?</div>
+  <button class="op"><code>fatura</code>, que reúne tudo sobre a entidade Fatura</button>
+  <button class="op"><code>cobranca-suspensao-inadimplencia</code>, comportamento num contexto</button>
+  <button class="op"><code>backend-api</code>, que agrupa todos os endpoints do servidor</button>
+  <button class="op"><code>sistema-geral</code>, que concentra as regras em um lugar só</button>
+</div>
+
+<footer class="fim">
+  Dúvidas? Pergunte ao Professor no chat.<br>
+  <a href="../../painel.html">Voltar ao painel</a>
+</footer>
+</main>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

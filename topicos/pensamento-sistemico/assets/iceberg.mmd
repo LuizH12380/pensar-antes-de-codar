@@ -1,0 +1,13 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  E["EVENTOS · o que aconteceu<br/>o deploy de sexta derrubou o checkout"]
+  P["PADRÕES · o que se repete<br/>todo fim de sprint há incidente"]
+  S["ESTRUTURAS · o que produz o padrão<br/>sem testes automatizados, deploy manual,<br/>meta de sprint por número de tarefas"]
+  M["MODELOS MENTAIS · o que sustenta a estrutura<br/>'teste é luxo', 'entregar rápido é entregar muito'"]
+  E -- "acima da linha d'água: reagir" --> P
+  P -- "abaixo: antecipar" --> S
+  S -- "mais fundo: redesenhar" --> M
+  style E fill:#FFFFFF,stroke:#0B7A75
+  style P fill:#E3EEF0,stroke:#0B7A75
+  style S fill:#C9E0E3,stroke:#0B7A75
+  style M fill:#14213D,stroke:#14213D,color:#FFFFFF

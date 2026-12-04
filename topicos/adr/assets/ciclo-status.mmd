@@ -1,0 +1,7 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  P["Proposto<br/>em discussão, aberto a mudanças"] -- "time concorda" --> A["Aceito<br/>vale a partir de agora<br/>o texto não muda mais"]
+  P -- "time recusa" --> R["Rejeitado<br/>fica registrado o porquê"]
+  A -- "novo ADR muda a decisão" --> S["Substituído por ADR-NNNN<br/>aponta para o novo"]
+  A -- "deixa de valer sem substituto" --> D["Depreciado"]
+  S -. "o novo ADR começa como" .-> P

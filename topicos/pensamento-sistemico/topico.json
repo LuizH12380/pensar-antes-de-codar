@@ -1,0 +1,167 @@
+{
+  "id": "pensamento-sistemico",
+  "titulo": "Pensamento sistêmico",
+  "subtitulo": "Estoques, fluxos, laços e alavancas para enxergar as causas que não aparecem no ticket",
+  "grupo": "Modelagem e organização",
+  "ordem": 11,
+  "prioridade": "complementar",
+  "tempo_min": 45,
+  "resumo": "Pensamento sistêmico explica o comportamento de times e sistemas pela sua estrutura: estoques, fluxos, laços de realimentação e atrasos. Ajuda a tratar causas em vez de sintomas e a escolher intervenções de maior alavancagem, como mostram Meadows, Conway e Gall.",
+  "aula": "topicos/pensamento-sistemico/aula.html",
+  "videos": [
+    {
+      "titulo": "A Philosophical Look at System Dynamics",
+      "canal": "Donella Meadows",
+      "url": "https://www.youtube.com/watch?v=XL_lOoomRTA",
+      "id": "XL_lOoomRTA",
+      "idioma": "en",
+      "duracao": "53 min",
+      "por_que": "Aula de Meadows em Dartmouth (1977) sobre laços de realimentação e as suposições de todo modelo."
+    },
+    {
+      "titulo": "If Russ Ackoff had given a TED Talk...",
+      "canal": "Steven Brant",
+      "url": "https://www.youtube.com/watch?v=OqEeIG8aPPk",
+      "id": "OqEeIG8aPPk",
+      "idioma": "en",
+      "duracao": "12 min",
+      "por_que": "Ackoff mostra em 12 minutos por que melhorar as partes separadas não melhora o todo."
+    },
+    {
+      "titulo": "The Only Unbreakable Law",
+      "canal": "Molly Rocket",
+      "url": "https://www.youtube.com/watch?v=5IUj1EZwpJY",
+      "id": "5IUj1EZwpJY",
+      "idioma": "en",
+      "duracao": "53 min",
+      "por_que": "Casey Muratori argumenta que a Lei de Conway é a única lei real da arquitetura de software."
+    },
+    {
+      "titulo": "Donela Meadows: Quem pensa sistemicamente culpa sistemas, não pessoas.",
+      "canal": "Software Zen",
+      "url": "https://www.youtube.com/watch?v=5CyWQ9Lm1r0",
+      "id": "5CyWQ9Lm1r0",
+      "idioma": "en",
+      "duracao": "1 min",
+      "por_que": "Trecho curto de Meadows, em inglês com legendas em português, com a ideia central da aula."
+    }
+  ],
+  "leituras": [
+    {
+      "titulo": "Leverage Points: Places to Intervene in a System",
+      "autor": "Donella Meadows",
+      "url": "https://donellameadows.org/archives/leverage-points-places-to-intervene-in-a-system/",
+      "tipo": "artigo",
+      "por_que": "O ensaio original com os 12 pontos de alavancagem."
+    },
+    {
+      "titulo": "Thinking in Systems: A Primer",
+      "autor": "Donella Meadows (ed. Diana Wright)",
+      "url": "https://www.penguinrandomhouse.com/books/801035/thinking-in-systems-by-donella-meadows/",
+      "tipo": "livro",
+      "por_que": "Melhor introdução a estoques, fluxos e laços; tem edição em português, Pensando em Sistemas."
+    },
+    {
+      "titulo": "How Do Committees Invent?",
+      "autor": "Melvin Conway",
+      "url": "https://www.melconway.com/Home/Committees_Paper.html",
+      "tipo": "artigo",
+      "por_que": "O artigo original de 1968 que deu origem à Lei de Conway."
+    },
+    {
+      "titulo": "Conway's Law",
+      "autor": "Martin Fowler",
+      "url": "https://martinfowler.com/bliki/ConwaysLaw.html",
+      "tipo": "artigo",
+      "por_que": "A lei na prática e a Manobra Inversa de Conway, com seus limites."
+    },
+    {
+      "titulo": "Shades of Conway's Law",
+      "autor": "Thierry de Pauw",
+      "url": "https://thinkinglabs.io/articles/2021/05/07/shades-of-conways-law.html",
+      "tipo": "artigo",
+      "por_que": "Reúne variações e extensões da lei, incluindo as de Ruth Malan."
+    }
+  ],
+  "praticas": [
+    {
+      "titulo": "Diagrama de laços causais de dívida técnica",
+      "descricao": "Escolha um problema real de dívida técnica (ou o módulo de relatórios frágil da aula), liste 5 a 7 variáveis, ligue-as com setas + e −, identifique um laço de reforço, um de equilíbrio e um atraso, e aponte um ponto de alavancagem com seu nível na lista de Meadows."
+    },
+    {
+      "titulo": "Iceberg de um incidente",
+      "descricao": "Pegue um incidente ou bug recorrente que você viveu e escreva uma linha para cada nível do iceberg: evento, padrão, estrutura e modelo mental. Termine propondo uma mudança no nível de estrutura."
+    }
+  ],
+  "cards": [
+    {
+      "frente": "Quais são os três ingredientes de um sistema segundo Meadows?",
+      "verso": "<b>Elementos</b>, <b>interconexões</b> e <b>função/propósito</b>."
+    },
+    {
+      "frente": "Como descobrir o propósito real de um sistema?",
+      "verso": "Pelo <b>comportamento</b>, não pelo discurso declarado."
+    },
+    {
+      "frente": "O que é um estoque (stock)?",
+      "verso": "Algo que se acumula e pode ser medido num instante. Ex.: bugs abertos, dívida técnica."
+    },
+    {
+      "frente": "O que é um fluxo (flow)?",
+      "verso": "Taxa que enche ou esvazia um estoque por unidade de tempo. Ex.: bugs criados por semana."
+    },
+    {
+      "frente": "Quando um estoque diminui?",
+      "verso": "Só quando o fluxo de saída é <b>maior</b> que o de entrada."
+    },
+    {
+      "frente": "Laço de reforço: comportamento?",
+      "verso": "Amplifica a mudança (círculo vicioso ou virtuoso). Crescimento ou colapso."
+    },
+    {
+      "frente": "Laço de equilíbrio: comportamento?",
+      "verso": "Busca uma meta e resiste à mudança. Ex.: autoscaling, termostato."
+    },
+    {
+      "frente": "Como saber o tipo de um laço causal pelos sinais?",
+      "verso": "Conte os “−”: <b>par</b> (ou zero) = reforço; <b>ímpar</b> = equilíbrio."
+    },
+    {
+      "frente": "Por que atrasos causam oscilação?",
+      "verso": "Você age, não vê efeito, age de novo, e os efeitos chegam somados depois."
+    },
+    {
+      "frente": "O que é um efeito de segunda ordem?",
+      "verso": "A consequência da consequência. Pergunte “e depois?” duas vezes."
+    },
+    {
+      "frente": "Quais são os 4 níveis do iceberg?",
+      "verso": "Eventos → padrões → estruturas → modelos mentais."
+    },
+    {
+      "frente": "Lei de Conway (1968)",
+      "verso": "O design de um sistema copia a <b>estrutura de comunicação</b> da organização que o projeta."
+    },
+    {
+      "frente": "O que é a Manobra Inversa de Conway?",
+      "verso": "Reorganizar os times para favorecer a arquitetura desejada."
+    },
+    {
+      "frente": "Lei de Gall (Systemantics, 1975)",
+      "verso": "Um sistema complexo que funciona evoluiu de um sistema <b>simples que funcionava</b>."
+    },
+    {
+      "frente": "Qual o ponto de MENOR alavancagem na lista de Meadows?",
+      "verso": "Nº 12: constantes, parâmetros e números."
+    },
+    {
+      "frente": "Ponto 6 de Meadows e um exemplo em software",
+      "verso": "Estrutura dos <b>fluxos de informação</b>. Ex.: mostrar ao time os erros em produção."
+    },
+    {
+      "frente": "Qual o ponto de MAIOR alavancagem na lista de Meadows?",
+      "verso": "Nº 1: o poder de transcender paradigmas."
+    }
+  ],
+  "anki_deck": "Pensar antes de codar::11 Pensamento sistêmico"
+}

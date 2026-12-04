@@ -1,0 +1,15 @@
+# Configurações e notas pessoais (não publicar)
+.obsidian/
+.trash/
+Bem-vindo.md
+Trilha - Pensar antes de codar.md
+*/00 - Roteiro.md
+_diagramas/
+progresso-estudos.json
+
+# Gerados e temporários
+__pycache__/
+.pytest_cache/
+node_modules/
+*.pyc
+.DS_Store

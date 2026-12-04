@@ -1,0 +1,8 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  P["Pedido do negócio<br/>'quero exportar rápido'"] --> Q{"Perguntas<br/>quem? quando? quanto? e se falhar?"}
+  Q --> R["Requisito testável<br/>MUST / SHALL ou padrão EARS"]
+  Q --> N["Requisitos não funcionais<br/>com número e condição"]
+  R & N --> C["Critérios de aceite<br/>cenários GIVEN / WHEN / THEN"]
+  C --> T["Teste automatizado<br/>passa ou falha, sem debate"]
+  T -. "dúvida nova volta para" .-> Q

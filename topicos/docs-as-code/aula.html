@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docs as Code e Diátaxis</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<style>
+  .videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+  .video { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+  .video img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+  .video div { padding: .6rem .8rem .8rem; font-size: .9rem; }
+  .video .meta { color: var(--muted); font-size: .82rem; margin: .2rem 0 .4rem; }
+  ul.leituras li { margin-bottom: .6rem; }
+  figure.estreita img { max-width: 30rem; margin: 0 auto; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Trilha Pensar antes de codar · Decisões e contexto</p>
+  <h1>Docs as Code: documentação que vive ao lado do código</h1>
+  <p class="lead">Ao final desta aula você vai saber o que significa tratar documentação como código, ter um panorama dos geradores de site, e usar o Diátaxis para decidir se um texto é tutorial, guia how-to, referência ou explicação.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#problema">O problema: a documentação que ninguém confia</a></li>
+    <li><a href="#definicao">O que é Docs as Code</a></li>
+    <li><a href="#fluxo">O fluxo na prática</a></li>
+    <li><a href="#geradores">Geradores de site: panorama</a></li>
+    <li><a href="#diataxis">Diátaxis: os quatro tipos de documentação</a></li>
+    <li><a href="#bussola">A bússola do Diátaxis</a></li>
+    <li><a href="#vivos">Docs vivos x docs mortos</a></li>
+    <li><a href="#sdd">Ligação com SDD/OpenSpec</a></li>
+    <li><a href="#exercicio">Exercício prático</a></li>
+    <li><a href="#videos">Vídeos</a></li>
+    <li><a href="#leituras">Leituras</a></li>
+    <li><a href="#quiz">Quiz de fixação</a></li>
+  </ol>
+</nav>
+
+<h2 id="problema">1. O problema: a documentação que ninguém confia</h2>
+<p>Quase todo time já teve uma wiki assim: a página “Como subir o ambiente” tem três versões, a mais recente é de dois anos atrás, e o comando que ela manda rodar não existe mais. Ninguém sabe quem é o dono. Ninguém revisa. Aos poucos, as pessoas param de ler e passam a perguntar no chat.</p>
+<p>O problema não é falta de boa vontade. É que a documentação mora <b>longe</b> do código: em outra ferramenta, com outro fluxo, sem revisão e sem ligação com a mudança que a deixou desatualizada.</p>
+<p>Há um segundo problema, mais sutil: mesmo quando a documentação existe e está certa, ela <b>mistura tudo</b>. Uma página começa como tutorial, vira lista de parâmetros, depois discute por que a arquitetura é assim. Quem chegou para aprender se perde; quem só queria consultar um parâmetro tem que ler a história toda.</p>
+<p>Esta aula trata das duas coisas: <b>onde e como</b> a documentação é mantida (Docs as Code) e <b>como organizá-la</b> (Diátaxis).</p>
+
+<h2 id="definicao">2. O que é Docs as Code</h2>
+<div class="ideia"><b>Ideia central</b>
+<b>Docs as Code</b> (documentação como código) é escrever documentação <b>com as mesmas ferramentas e o mesmo fluxo do código</b>: arquivos de texto simples versionados no Git, revisados em pull request, verificados por testes automatizados e publicados pela integração contínua.</div>
+<p>O guia da comunidade Write the Docs, assinado por Eric Holscher e pela comunidade, lista as ferramentas desse fluxo:</p>
+<ul>
+  <li><b>Issue tracker</b>: erro na documentação vira issue, como bug no código.</li>
+  <li><b>Controle de versão (Git)</b>: cada mudança tem autor, data e motivo.</li>
+  <li><b>Markup em texto simples</b>: Markdown, reStructuredText ou AsciiDoc, que dão diff legível.</li>
+  <li><b>Code review</b>: o texto passa pela mesma revisão que o código.</li>
+  <li><b>Testes automatizados</b>: links quebrados, ortografia, estilo, build do site.</li>
+</ul>
+<p>E os benefícios que o mesmo guia aponta:</p>
+<ul>
+  <li>Quem escreve documentação se integra melhor ao time de desenvolvimento.</li>
+  <li>Desenvolvedores muitas vezes escrevem o primeiro rascunho.</li>
+  <li>Dá para <b>bloquear o merge</b> de uma funcionalidade nova que não traga documentação, o que incentiva escrever enquanto o assunto está fresco.</li>
+</ul>
+
+<div class="analogia"><b>Analogia</b>
+A wiki separada é como o manual do carro guardado na casa da sua avó: existe, mas quando a luz do painel acende você não tem ele à mão, e ninguém atualizou depois do recall. Docs as Code é o manual no porta-luvas, e a oficina só libera o carro depois de corrigir a página do recall.</div>
+
+<div class="armadilha"><b>Armadilha comum</b>
+Achar que basta mover os arquivos para o repositório. Na palestra “Docs as Code: The Missing Manual” (Write the Docs 2016), Margaret Eker e Jennifer Rondeau mostram que juntar docs e código no mesmo repositório não resolve sozinho: é preciso mapear o fluxo de escrita no fluxo de código, definir quem revisa o texto e automatizar os testes.</div>
+
+<h2 id="fluxo">3. O fluxo na prática</h2>
+<figure class="estreita">
+  <img src="assets/fluxo-docs-as-code.svg" alt="Fluxo de Docs as Code. A branch da funcionalidade traz código, arquivos Markdown de documentação e spec. O pull request tem revisão de código e de texto. A integração contínua faz o build da documentação e checa links e lint de Markdown; se falha, volta para a branch; se passa, faz merge na main e publica automaticamente com MkDocs, Docusaurus ou GitHub Pages. Um leitor que acha erro abre uma issue, que gera nova branch.">
+  <figcaption>A documentação anda junto com a mudança. Se o build da doc quebra, o PR não entra.</figcaption>
+</figure>
+<p>Um exemplo concreto: você muda o comando de iniciar o projeto de <code>npm start</code> para <code>npm run dev</code>.</p>
+<ul>
+  <li><b>Sem Docs as Code:</b> o código muda hoje; a página da wiki muda “quando alguém lembrar”.</li>
+  <li><b>Com Docs as Code:</b> o mesmo PR altera <code>package.json</code> e <code>docs/como-rodar.md</code>. O revisor vê os dois no mesmo diff. Se o PR esquecer a doc, o revisor pede.</li>
+</ul>
+<p>Ferramentas típicas de verificação: um <i>linter</i> de Markdown (o MADR, por exemplo, sugere o <code>markdownlint</code> para seus ADRs), checagem de links e o próprio build do site, que falha se uma página referenciada não existir.</p>
+
+<h2 id="geradores">4. Geradores de site: panorama</h2>
+<p>Markdown no repositório já é Docs as Code. Um <b>gerador de site estático</b> transforma essa pasta num site navegável, com busca e menu. Só o panorama:</p>
+<table>
+  <tr><th>Ferramenta</th><th>Base</th><th>Característica</th></tr>
+  <tr><td><b>MkDocs</b></td><td>Python</td><td>Gerador focado em documentação de projeto. Fontes em Markdown e configuração num único arquivo YAML (<code>mkdocs.yml</code>). Muito usado com temas de terceiros.</td></tr>
+  <tr><td><b>Docusaurus</b></td><td>React (mantido pela Meta)</td><td>Escreve em MDX (Markdown que aceita componentes React), tem versionamento de documentação por release e blog embutido.</td></tr>
+  <tr><td><b>Sphinx</b></td><td>Python</td><td>Tradicional no ecossistema Python, em reStructuredText (aceita Markdown com extensão).</td></tr>
+  <tr><td><b>GitHub/GitLab</b></td><td>Renderização nativa</td><td>Sem gerador nenhum: Markdown já aparece formatado no navegador do repositório. Nygard usava isso em 2011 para mostrar ADRs a clientes.</td></tr>
+</table>
+<p>Para começar, não escolha ferramenta: escolha a <b>pasta</b> (<code>docs/</code>) e o <b>fluxo</b> (PR com doc). O gerador pode vir depois.</p>
+
+<h2 id="diataxis">5. Diátaxis: os quatro tipos de documentação</h2>
+<div class="ideia"><b>Ideia central</b>
+O <b>Diátaxis</b>, de Daniele Procida, diz que não existe “a documentação”: existem <b>quatro tipos</b>, que atendem a quatro necessidades diferentes e precisam ser escritos de jeitos diferentes. Misturar os tipos na mesma página é a origem de boa parte dos problemas de documentação.</div>
+<p>O nome vem do grego antigo: <i>dia</i> (“através”) e <i>taxis</i> (“arranjo”). A ideia nasceu na palestra “What nobody tells you about documentation”, apresentada por Procida, e virou o site <a href="https://diataxis.fr/">diataxis.fr</a>. Projetos como a documentação da Cloudflare e a do Gatsby relatam ter se reorganizado com ele.</p>
+
+<figure>
+  <img src="assets/diataxis.svg" alt="Mapa do Diátaxis em quatro quadrantes. No eixo horizontal, estudo (adquirir habilidade) à esquerda e trabalho (aplicar habilidade) à direita. No eixo vertical, ação (fazer) em cima e cognição (saber) embaixo. Tutorial: ação e estudo. Guia how-to: ação e trabalho. Explicação: cognição e estudo. Referência: cognição e trabalho. Cada quadrante traz um exemplo com OpenSpec.">
+  <figcaption>O mapa do Diátaxis. Dois eixos, quatro tipos. Os exemplos usam o OpenSpec, que você já conhece.</figcaption>
+</figure>
+
+<table>
+  <tr><th>Tipo</th><th>Serve para</th><th>Como é escrito</th><th>Exemplo</th></tr>
+  <tr><td><b>Tutorial</b></td><td>Uma pessoa iniciante <b>aprender</b> fazendo</td><td>Uma aula: passo a passo seguro, que sempre dá certo, com o mínimo de explicação. O autor é responsável pelo sucesso do aluno.</td><td>“Seu primeiro ciclo com OpenSpec: do init ao archive”</td></tr>
+  <tr><td><b>Guia how-to</b></td><td>Uma pessoa já competente <b>resolver</b> um problema real</td><td>Uma receita: passos para atingir um objetivo, sem ensinar o básico.</td><td>“Como desligar a telemetria do OpenSpec”</td></tr>
+  <tr><td><b>Referência</b></td><td><b>Consultar</b> fatos exatos durante o trabalho</td><td>Descrição neutra, completa e precisa. Estrutura espelha a do que é descrito.</td><td>“Opções do comando <code>openspec validate</code>”</td></tr>
+  <tr><td><b>Explicação</b></td><td><b>Entender</b> o porquê e o contexto</td><td>Discursiva, liga ideias, pode ter opinião e comparar alternativas.</td><td>“Por que o OpenSpec separa specs de changes”</td></tr>
+</table>
+
+<div class="armadilha"><b>Armadilha comum: o tutorial que vira palestra</b>
+O próprio Diátaxis aponta: quem escreve tutorial, ansioso para que o aluno saiba tudo, enche o texto de explicação. Melhor dar a explicação mínima (“aqui usamos HTTPS porque é mais seguro”) e um link para um texto de explicação, para quando a pessoa estiver pronta.</div>
+
+<p>Note também a diferença entre <b>tutorial</b> e <b>how-to</b>, a mais confundida. Procida compara o tutorial a uma aula de direção: o objetivo é ganhar habilidade e confiança, não chegar a algum lugar. O how-to é a rota para quem já dirige e precisa chegar.</p>
+
+<h2 id="bussola">6. A bússola do Diátaxis</h2>
+<p>O mapa é intuitivo, mas na dúvida a intuição engana. Para isso o Diátaxis tem a <b>bússola</b> (compass): só duas perguntas.</p>
+<table>
+  <tr><th>O conteúdo…</th><th>…e serve à pessoa para…</th><th>…então é</th></tr>
+  <tr><td>orienta <b>ação</b> (fazer)</td><td><b>adquirir</b> habilidade (estudo)</td><td>Tutorial</td></tr>
+  <tr><td>orienta <b>ação</b> (fazer)</td><td><b>aplicar</b> habilidade (trabalho)</td><td>Guia how-to</td></tr>
+  <tr><td>informa <b>cognição</b> (saber)</td><td><b>aplicar</b> habilidade (trabalho)</td><td>Referência</td></tr>
+  <tr><td>informa <b>cognição</b> (saber)</td><td><b>adquirir</b> habilidade (estudo)</td><td>Explicação</td></tr>
+</table>
+<p>A bússola funciona em qualquer escala: num documento inteiro, numa seção, até numa frase. Se você está escrevendo um how-to e de repente começa um parágrafo sobre a história do framework, a bússola diz: isso é explicação, mova para outro lugar e deixe um link.</p>
+
+<h2 id="vivos">7. Docs vivos x docs mortos</h2>
+<p>Um <b>doc vivo</b> é mantido junto com aquilo que descreve: quando o sistema muda, o doc muda na mesma mudança, e alguém percebe se ele ficar para trás. Um <b>doc morto</b> foi escrito uma vez e abandonado. O perigo não é ele estar velho, é <b>parecer</b> atual.</p>
+<table>
+  <tr><th>Sinais de doc vivo</th><th>Sinais de doc morto</th></tr>
+  <tr><td>Fica no repositório, perto do código<br>Muda no mesmo PR que o código<br>É verificado de forma automática (build, links, testes)<br>Tem dono claro<br>É pequeno e focado</td>
+      <td>Fica numa ferramenta à parte<br>Ninguém sabe quando foi revisado<br>Comandos e telas não batem com o sistema<br>Um documento enorme sobre tudo<br>As pessoas preferem perguntar no chat</td></tr>
+</table>
+<p>Nygard, no texto que criou os ADRs, já dizia: documentos grandes nunca são atualizados, e documentos pequenos e modulares têm ao menos uma chance. O <code>AGENTS.md</code> pede o mesmo: o site oficial recomenda tratá-lo como documentação viva.</p>
+
+<div class="ideia"><b>Nem tudo precisa estar vivo</b>
+Alguns documentos são <b>históricos por natureza</b> e não devem mudar: um ADR aceito, uma change arquivada no OpenSpec, uma ata. Eles não estão mortos; são registros datados. O problema é um documento histórico <b>se passando</b> por descrição do estado atual.</div>
+
+<h2 id="sdd">8. Ligação com SDD/OpenSpec</h2>
+<p>Você já pratica Docs as Code sem ter dado esse nome:</p>
+<ul>
+  <li><b>As specs do OpenSpec são docs vivos.</b> Ficam em <code>openspec/specs/</code>, em Markdown, no Git. Cada change traz um delta que, ao ser arquivado, atualiza a spec. É o nível <i>spec-anchored</i> da Aula 1: a spec evolui junto com o sistema.</li>
+  <li><b>A change é revisada como código.</b> Proposal, delta, design e tasks podem ir num PR antes de qualquer implementação.</li>
+  <li><b>Há verificação automática.</b> O <code>openspec validate --strict</code> é o “lint” das specs: reprova requisito sem cenário ou delta mal formado. Pode rodar na CI, como o build de uma doc.</li>
+  <li><b>O arquivo de changes é registro histórico</b>, como um ADR: não se edita uma change arquivada.</li>
+</ul>
+<p>E onde cada artefato cai no Diátaxis?</p>
+<table>
+  <tr><th>Artefato</th><th>Tipo no Diátaxis</th><th>Por quê</th></tr>
+  <tr><td><code>openspec/specs/*/spec.md</code></td><td>Referência</td><td>Descreve de forma neutra e precisa o que o sistema faz, para consulta durante o trabalho</td></tr>
+  <tr><td><code>proposal.md</code> e ADRs</td><td>Explicação</td><td>Dão o porquê e o contexto de uma mudança ou decisão</td></tr>
+  <tr><td><code>tasks.md</code></td><td>Parecido com how-to</td><td>Passos para atingir um objetivo concreto, para quem já sabe trabalhar</td></tr>
+  <tr><td>Aula 2 de OpenSpec</td><td>Tutorial</td><td>Leva você pela mão num ciclo completo para aprender fazendo</td></tr>
+</table>
+<p>Por fim, os agentes de IA mudaram o peso da documentação. Um agente lê o que está no repositório; ele não lê a wiki. Documentação em Markdown, versionada e bem separada por tipo é contexto barato e confiável para ele, como você viu na aula de context engineering.</p>
+
+<h2 id="exercicio">9. Exercício prático</h2>
+<div class="pratica"><b>Sua vez</b>
+Classifique cada documento abaixo como <b>tutorial</b>, <b>how-to</b>, <b>referência</b> ou <b>explicação</b>. Use a bússola: ação ou cognição? Estudo ou trabalho?
+<ol style="margin:.4rem 0 0">
+  <li>“Lista de todas as variáveis de ambiente do sistema, com tipo e valor padrão.”</li>
+  <li>“Como restaurar o banco a partir de um backup em produção.”</li>
+  <li>“Primeiros passos: crie sua primeira tarefa no todo-app e veja a lista ordenada.”</li>
+  <li>“Por que escolhemos SQLite em vez de PostgreSQL.”</li>
+  <li>“Documentação da API REST gerada a partir do arquivo OpenAPI.”</li>
+  <li>“Como adicionar um novo idioma à interface.”</li>
+  <li>“Visão geral da arquitetura: como os módulos conversam e por que foram separados assim.”</li>
+  <li>“Workshop para novos devs: monte do zero um endpoint com teste, passo a passo.”</li>
+</ol></div>
+<details><summary>Dica 1: a pergunta que mais ajuda</summary>
+Pergunte quem é o leitor <b>no momento</b> em que abre o documento. Ele está estudando (tem tempo, quer aprender) ou trabalhando (tem um problema agora)? Depois: ele vai fazer algo seguindo o texto, ou vai ler para saber?</details>
+<details><summary>Dica 2: tutorial x how-to</summary>
+Os dois têm passos. O tutorial é para iniciante e o objetivo é <b>aprender</b>; o caminho é escolhido pelo autor para dar certo. O how-to é para quem já sabe e o objetivo é <b>resolver</b> algo que a pessoa escolheu. “Primeiros passos” e “workshop” sugerem estudo; “como restaurar”, trabalho.</details>
+<details><summary>Exemplo de resposta</summary>
+<table>
+  <tr><th>#</th><th>Tipo</th><th>Raciocínio</th></tr>
+  <tr><td>1</td><td>Referência</td><td>Fatos para consultar durante o trabalho</td></tr>
+  <tr><td>2</td><td>How-to</td><td>Ação, pessoa competente, problema real</td></tr>
+  <tr><td>3</td><td>Tutorial</td><td>Ação guiada para quem está aprendendo</td></tr>
+  <tr><td>4</td><td>Explicação</td><td>O porquê de uma decisão (é um ADR)</td></tr>
+  <tr><td>5</td><td>Referência</td><td>Descrição completa e neutra, com a estrutura da própria API</td></tr>
+  <tr><td>6</td><td>How-to</td><td>Objetivo concreto para quem já conhece o projeto</td></tr>
+  <tr><td>7</td><td>Explicação</td><td>Contexto e motivos, para entender</td></tr>
+  <tr><td>8</td><td>Tutorial</td><td>Aula prática para iniciantes, aprender fazendo</td></tr>
+</table>
+<p>O item 7 costuma gerar dúvida: “visão geral da arquitetura” parece referência. Mas o “por que foram separados assim” é explicação. Se o texto só listasse módulos e interfaces, seria referência. Na prática, muitos documentos assim misturam os dois, e o Diátaxis sugere separar.</p>
+</details>
+
+<h2 id="videos">10. Vídeos</h2>
+<div class="videos">
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=t4vKPhjcMZg" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/t4vKPhjcMZg/hqdefault.jpg" alt="Miniatura do vídeo What nobody tells you about documentation"></a>
+    <div><b>What nobody tells you about documentation</b>
+    <p class="meta">PyCon AU · inglês · 31 min</p>
+    A palestra de Daniele Procida que deu origem aos quatro tipos do Diátaxis.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=JvRd7MmAxPw" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/JvRd7MmAxPw/hqdefault.jpg" alt="Miniatura do vídeo Docs as Code: The Missing Manual"></a>
+    <div><b>Margaret Eker, Jennifer Rondeau - Docs as Code: The Missing Manual</b>
+    <p class="meta">Write the Docs · inglês · 28 min</p>
+    Mostra o que falta além de “pôr a doc no repositório”: fluxo, revisão e automação.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=s46m8H4BrrE" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/s46m8H4BrrE/hqdefault.jpg" alt="Miniatura do vídeo How GitHub uses GitHub to document GitHub"></a>
+    <div><b>How GitHub uses GitHub to document GitHub</b>
+    <p class="meta">Next Day Video · inglês · 23 min</p>
+    Garen Torikian mostra o time de documentação do GitHub usando o mesmo fluxo dos desenvolvedores (Write the Docs 2015).</div>
+  </div>
+</div>
+<p style="font-size:.9rem;color:var(--muted)">Não encontrei uma palestra boa e verificável em português sobre Docs as Code ou Diátaxis; por isso os três vídeos estão em inglês.</p>
+
+<h2 id="leituras">11. Leituras</h2>
+<ul class="leituras">
+  <li><a href="https://www.writethedocs.org/guide/docs-as-code/">“Docs as Code”</a>, Eric Holscher e comunidade Write the Docs. Definição curta, benefícios e indicações de livros e palestras.</li>
+  <li><a href="https://diataxis.fr/">Diátaxis</a>, Daniele Procida. O site oficial; comece pela página “Start here”, de cinco minutos.</li>
+  <li><a href="https://diataxis.fr/compass/">“The compass”</a>, Daniele Procida (diataxis.fr). As duas perguntas que classificam qualquer texto.</li>
+  <li><a href="https://www.docslikecode.com/">Docs Like Code</a>, Anne Gentle. Site e livro sobre versionamento, automação e colaboração aplicados à documentação técnica.</li>
+  <li><a href="https://www.mkdocs.org/">MkDocs</a>, documentação oficial. Para ver como um gerador transforma uma pasta de Markdown num site, com um único arquivo de configuração.</li>
+</ul>
+
+<h2 id="quiz">12. Quiz de fixação</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="3" data-porque="Docs as Code é usar as mesmas ferramentas e o mesmo fluxo do código: Git, Markdown, PR, testes e CI.">
+  <div class="q">1. O que define Docs as Code?</div>
+  <button class="op">Gerar a documentação inteira a partir dos comentários do código-fonte</button>
+  <button class="op">Escrever documentação só em linguagens de programação, nunca em texto</button>
+  <button class="op">Usar a wiki da empresa com um controle de permissões mais rígido</button>
+  <button class="op">Manter a documentação com o mesmo fluxo do código: Git, PR, testes e CI</button>
+</div>
+
+<div class="quiz" data-certa="1" data-porque="How-to: ação para quem já é competente e tem um objetivo real de trabalho.">
+  <div class="q">2. “Como rotacionar as chaves de acesso do banco em produção” é qual tipo no Diátaxis?</div>
+  <button class="op">Tutorial, porque ensina passo a passo uma tarefa nova para a pessoa</button>
+  <button class="op">Guia how-to, porque orienta uma ação para resolver um problema real</button>
+  <button class="op">Referência, porque descreve um procedimento técnico de forma exata</button>
+  <button class="op">Explicação, porque trata de segurança, que é um tema de contexto</button>
+</div>
+
+<div class="quiz" data-certa="0" data-porque="A bússola cruza ação/cognição com aquisição/aplicação (estudo/trabalho).">
+  <div class="q">3. Quais são as duas perguntas da bússola do Diátaxis?</div>
+  <button class="op">Ação ou cognição? Adquirir habilidade ou aplicar habilidade?</button>
+  <button class="op">Para iniciante ou para avançado? Texto curto ou texto longo?</button>
+  <button class="op">Escrito por dev ou por redator? Interno ou para o cliente final?</button>
+  <button class="op">Fica no repositório ou na wiki? Em Markdown ou em HTML puro?</button>
+</div>
+
+<div class="quiz" data-certa="2" data-porque="A spec descreve com precisão e neutralidade o que o sistema faz, para consulta: é referência. E é viva porque cada change arquivada a atualiza.">
+  <div class="q">4. Como classificar <code>openspec/specs/task-priority/spec.md</code>?</div>
+  <button class="op">Tutorial morto, porque foi escrito antes do código e não muda mais</button>
+  <button class="op">Explicação viva, porque registra o porquê de cada decisão técnica</button>
+  <button class="op">Referência viva, porque descreve o sistema atual e muda a cada change</button>
+  <button class="op">Guia how-to morto, porque lista passos que já foram implementados</button>
+</div>
+
+<div class="quiz" data-certa="3" data-porque="ADR aceito é registro histórico por natureza. Não deve mudar; se a decisão muda, outro ADR o substitui.">
+  <div class="q">5. Um ADR aceito em 2024 nunca foi editado. Isso é sinal de doc morto?</div>
+  <button class="op">Sim, todo documento precisa ser revisado pelo menos uma vez ao ano</button>
+  <button class="op">Sim, ele deveria ser atualizado sempre que a arquitetura evoluir</button>
+  <button class="op">Não, porque ADRs ficam fora do repositório e não seguem Docs as Code</button>
+  <button class="op">Não, porque ADR é registro histórico e não deve ser editado depois</button>
+</div>
+
+<footer class="fim">
+  Dúvidas? Pergunte ao Professor no chat.<br>
+  <a href="../../painel.html">Voltar ao painel</a>
+</footer>
+</main>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

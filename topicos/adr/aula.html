@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADR · Architecture Decision Records</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<style>
+  .videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+  .video { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+  .video img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+  .video div { padding: .6rem .8rem .8rem; font-size: .9rem; }
+  .video .meta { color: var(--muted); font-size: .82rem; margin: .2rem 0 .4rem; }
+  ul.leituras li { margin-bottom: .6rem; }
+  figure.estreita img { max-width: 32rem; margin: 0 auto; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Trilha Pensar antes de codar · Decisões e contexto</p>
+  <h1>ADR: deixar escrito por que o sistema é assim</h1>
+  <p class="lead">Ao final desta aula você vai saber o que é um Architecture Decision Record, escrever um no formato de Nygard ou no MADR, reconhecer quando uma decisão merece um ADR e onde ele se encaixa ao lado do <code>design.md</code> do OpenSpec.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#problema">O problema: “o que eles estavam pensando?”</a></li>
+    <li><a href="#definicao">O que é um ADR</a></li>
+    <li><a href="#nygard">O template de Nygard</a></li>
+    <li><a href="#madr">O template MADR</a></li>
+    <li><a href="#status">Status e ciclo de vida</a></li>
+    <li><a href="#quando">Quando escrever (e quando não)</a></li>
+    <li><a href="#onde">Onde guardar e como numerar</a></li>
+    <li><a href="#sdd">Ligação com SDD/OpenSpec: ADR x design.md</a></li>
+    <li><a href="#exercicio">Exercício prático</a></li>
+    <li><a href="#videos">Vídeos</a></li>
+    <li><a href="#leituras">Leituras</a></li>
+    <li><a href="#quiz">Quiz de fixação</a></li>
+  </ol>
+</nav>
+
+<h2 id="problema">1. O problema: “o que eles estavam pensando?”</h2>
+<p>Você entra num projeto e encontra algo estranho: as tarefas ficam num arquivo SQLite, não no PostgreSQL que a empresa inteira usa. Ninguém do time original está mais lá. O que você faz?</p>
+<p>Michael Nygard descreveu esse momento em 2011. Sem conhecer o motivo nem as consequências de uma decisão antiga, quem chega tem só duas opções, as duas ruins:</p>
+<ul>
+  <li><b>Aceitar às cegas.</b> Funciona se a decisão ainda vale. Mas se o projeto acumula muitas decisões aceitas sem entendimento, o time passa a ter medo de mudar qualquer coisa.</li>
+  <li><b>Mudar às cegas.</b> Funciona se a decisão precisava mesmo mudar. Mas pode quebrar algo que ela protegia, por exemplo um requisito não funcional que nenhum teste cobre.</li>
+</ul>
+<p>Hoje há um terceiro “recém-chegado” em todo projeto: o agente de IA. Ele também não sabe por que o SQLite está ali, e vai sugerir trocar por PostgreSQL com toda a confiança.</p>
+
+<div class="analogia"><b>Analogia</b>
+Um ADR é como a ata de uma reunião de condomínio que decidiu trocar o portão. Daqui a cinco anos ninguém lembra por que o portão é de correr e não basculante. A ata diz: “o basculante batia nos carros da vaga 3; o de correr custa mais, mas resolve”. Com isso, quem quiser mudar o portão sabe exatamente o que precisa reavaliar.</div>
+
+<h2 id="definicao">2. O que é um ADR</h2>
+<div class="ideia"><b>Ideia central</b>
+Um <b>Architecture Decision Record</b> (registro de decisão de arquitetura) é um documento curto que registra <b>uma</b> decisão significativa, o <b>contexto</b> em que ela foi tomada e as <b>consequências</b> que ela traz. O conjunto de ADRs de um projeto forma o seu <b>decision log</b> (registro de decisões).</div>
+<p>A origem é o post “Documenting Architecture Decisions”, de Michael Nygard, publicado no blog da Cognitect em 15/11/2011. Martin Fowler, no verbete sobre ADR do seu site (24/03/2026), atribui a Nygard a criação do termo e diz que ele se inspirou em Philippe Kruchten, que falava de registros de decisão, e no estilo de escrita dos padrões de software. Nygard não inventou a ideia de registrar decisões, mas defendeu um documento <b>leve</b>, focado na decisão.</p>
+<p>Alguns pontos do texto original que valem até hoje:</p>
+<ul>
+  <li><b>Documentos grandes nunca são atualizados.</b> E ninguém os lê. Documentos pequenos e modulares têm ao menos uma chance.</li>
+  <li><b>Um ADR, uma decisão.</b> A decisão é a peça central.</li>
+  <li><b>Escreva como uma conversa com um desenvolvedor do futuro</b>: frases completas, em parágrafos, de uma a duas páginas.</li>
+</ul>
+<p>Fowler acrescenta uma razão que muita gente esquece: o ADR não serve só como registro. <b>O ato de escrever ajuda a pensar</b>, principalmente em grupo, porque expõe pontos de vista diferentes e força a discussão.</p>
+
+<p>A Thoughtworks colocou os “Lightweight Architecture Decision Records” no anel <b>Adopt</b> do seu Technology Radar a partir de novembro de 2017, recomendando guardá-los no controle de versão, e não numa wiki.</p>
+
+<h2 id="nygard">3. O template de Nygard</h2>
+<p>São só cinco partes. O próprio post de Nygard é escrito nesse formato.</p>
+<table>
+  <tr><th>Parte</th><th>O que vai ali</th></tr>
+  <tr><td><b>Título</b></td><td>Frase nominal curta, com número. Ex.: “ADR 9: LDAP para integração multi-inquilino”.</td></tr>
+  <tr><td><b>Contexto</b></td><td>As forças em jogo: técnicas, políticas, sociais, do projeto. Elas costumam estar em tensão. Linguagem neutra, só fatos.</td></tr>
+  <tr><td><b>Decisão</b></td><td>A resposta a essas forças, em voz ativa: “Vamos…”.</td></tr>
+  <tr><td><b>Status</b></td><td>Proposto, aceito, depreciado ou substituído (com link para o substituto).</td></tr>
+  <tr><td><b>Consequências</b></td><td>O contexto que resulta depois da decisão. <b>Todas</b> as consequências: positivas, negativas e neutras.</td></tr>
+</table>
+<pre><code><span class="k"># 1. Registrar decisões de arquitetura</span>
+
+<span class="k">## Status</span>
+Aceito
+
+<span class="k">## Contexto</span>
+As specs do OpenSpec dizem o que o sistema faz, mas não guardam por que
+escolhemos uma tecnologia. Essas escolhas ficam no chat com a IA e somem.
+
+<span class="k">## Decisão</span>
+Vamos registrar decisões de arquitetura significativas como ADRs, no formato
+de Nygard, em docs/adr/NNNN-titulo-com-hifens.md.
+
+<span class="k">## Consequências</span>
+Quem chega entende por que as coisas são como são. Escrever um ADR custa de
+15 a 30 minutos, então decisões pequenas continuam só no design.md da change.</code></pre>
+<p>Esse é um resumo do exemplo completo que está em <code>topicos/adr/exemplos/0001-registrar-decisoes-de-arquitetura.md</code>. Registrar a decisão de usar ADRs como o ADR número 1 é uma tradição: a ferramenta adr-tools cria esse primeiro registro automaticamente.</p>
+
+<div class="armadilha"><b>Armadilha comum</b>
+Escrever o Contexto já defendendo a decisão (“como o PostgreSQL é pesado demais…”). O Contexto descreve as forças de forma neutra. A opinião vai na Decisão, e o preço dela vai nas Consequências.</div>
+
+<h2 id="madr">4. O template MADR</h2>
+<p>O <b>MADR</b> (Markdown Architectural Decision Records) é um template mais estruturado, mantido pela organização <code>adr</code> no GitHub. A versão 4.0.0 saiu em 17/09/2024, com variantes completa, “bare” e “minimal”. A diferença principal para Nygard: o MADR pede explicitamente as <b>opções consideradas</b> e os prós e contras de cada uma.</p>
+<table>
+  <tr><th>Seção (original em inglês)</th><th>Em português</th><th>Obrigatória?</th></tr>
+  <tr><td>Metadados YAML: status, date, decision-makers, consulted, informed</td><td>Status, data e quem decidiu, foi consultado ou informado</td><td>Opcional</td></tr>
+  <tr><td>Context and Problem Statement</td><td>Contexto e problema, de preferência como uma pergunta</td><td>Sim</td></tr>
+  <tr><td>Decision Drivers</td><td>Fatores de decisão: forças e preocupações</td><td>Opcional</td></tr>
+  <tr><td>Considered Options</td><td>Opções consideradas</td><td>Sim</td></tr>
+  <tr><td>Decision Outcome</td><td>Opção escolhida e por quê</td><td>Sim</td></tr>
+  <tr><td>Consequences</td><td>Consequências: “Bom, porque…” e “Ruim, porque…”</td><td>Opcional</td></tr>
+  <tr><td>Confirmation</td><td>Como vamos verificar que a decisão está sendo seguida (revisão, teste de arquitetura)</td><td>Opcional</td></tr>
+  <tr><td>Pros and Cons of the Options</td><td>Prós e contras de cada opção</td><td>Opcional</td></tr>
+  <tr><td>More Information</td><td>Links, quando reavaliar</td><td>Opcional</td></tr>
+</table>
+<p>O exemplo completo, com todas as seções, está em <code>topicos/adr/exemplos/0002-persistir-tarefas-em-sqlite.md</code>. Abra o arquivo agora e leia; ele é uma decisão hipotética de persistência para o todo-app.</p>
+
+<div class="ideia"><b>Nygard ou MADR?</b>
+Nygard é mais curto e fluido, bom para times que estão começando. MADR força a listar alternativas, o que ajuda a mostrar que houve escolha de verdade, e a seção <i>Confirmation</i> diz como checar que a decisão está sendo cumprida. Escolha um formato por projeto e registre essa escolha… num ADR.</div>
+
+<h2 id="status">5. Status e ciclo de vida</h2>
+<figure>
+  <img src="assets/ciclo-status.svg" alt="Ciclo de status de um ADR. Proposto vai para Aceito quando o time concorda, ou para Rejeitado quando recusa. Aceito vai para Substituído quando um novo ADR muda a decisão, ou para Depreciado quando deixa de valer sem substituto. O novo ADR começa como Proposto.">
+  <figcaption>Um ADR aceito não é reescrito. Se a decisão muda, nasce um ADR novo e o antigo aponta para ele.</figcaption>
+</figure>
+<table>
+  <tr><th>Status</th><th>Significado</th></tr>
+  <tr><td><b>Proposto</b> (proposed)</td><td>Em discussão. Ainda pode mudar à vontade.</td></tr>
+  <tr><td><b>Aceito</b> (accepted)</td><td>O time concordou. A decisão vale a partir de agora.</td></tr>
+  <tr><td><b>Rejeitado</b> (rejected)</td><td>O time recusou. Fica registrado para ninguém propor de novo sem saber por quê. Aparece no MADR.</td></tr>
+  <tr><td><b>Depreciado</b> (deprecated)</td><td>Deixou de valer.</td></tr>
+  <tr><td><b>Substituído</b> (superseded)</td><td>Um ADR mais novo mudou ou reverteu a decisão. Sempre com link: “Substituído por ADR-0007”.</td></tr>
+</table>
+<p>A regra mais importante, nas palavras de Fowler: depois de aceito, o ADR <b>nunca é reaberto nem alterado</b>; ele é substituído. Assim você tem um histórico claro das decisões e de quanto tempo cada uma governou o trabalho. Nygard já dizia: o antigo continua relevante, porque saber que aquela <i>foi</i> a decisão é útil, mesmo que ela não <i>seja</i> mais.</p>
+
+<div class="armadilha"><b>Armadilha comum</b>
+Editar o ADR antigo quando a decisão muda (“atualizei o 0002 para PostgreSQL”). Você apaga a história: ninguém mais sabe que houve SQLite, por quê, nem o que levou à troca. Escreva o 0007, marque o 0002 como substituído e explique no Contexto do 0007 o que mudou.</div>
+
+<h2 id="quando">6. Quando escrever (e quando não)</h2>
+<p>Nygard define as decisões que merecem registro como as “arquiteturalmente significativas”: as que afetam a <b>estrutura</b>, as <b>características não funcionais</b>, as <b>dependências</b>, as <b>interfaces</b> ou as <b>técnicas de construção</b>.</p>
+<table>
+  <tr><th>Merece ADR</th><th>Não merece ADR</th></tr>
+  <tr><td>
+    Escolha de banco de dados ou de framework<br>
+    Estilo de comunicação entre serviços (REST, filas)<br>
+    Como fazer autenticação<br>
+    Formato de versionamento da API<br>
+    Adotar monorepo, ou OpenSpec, ou ADRs<br>
+    Uma decisão que já foi discutida duas vezes no PR
+  </td><td>
+    Nome de uma variável ou de uma função<br>
+    Detalhe interno de uma change só<br>
+    Algo fácil e barato de desfazer<br>
+    Regra de estilo que o linter já impõe<br>
+    Comportamento do sistema (isso é spec)
+  </td></tr>
+</table>
+<p>Dois testes rápidos:</p>
+<ol>
+  <li><b>Custo de reverter:</b> se desfazer a decisão daqui a um ano vai doer, escreva.</li>
+  <li><b>Pergunta repetida:</b> se alguém (ou a IA) vai perguntar “por que não usamos X?”, escreva.</li>
+</ol>
+<p>Escreva <b>na hora da decisão</b>, enquanto o contexto está fresco. Fowler recomenda o estilo de “pirâmide invertida” do jornalismo: o mais importante primeiro, detalhes depois. E brevidade: tipicamente uma página, com links para o material de apoio.</p>
+
+<h2 id="onde">7. Onde guardar e como numerar</h2>
+<ul>
+  <li><b>No repositório do código</b>, em Markdown, para ser revisado em PR e versionado junto. Nygard usou <code>doc/arch/adr-NNN.md</code>; Fowler cita <code>doc/adr</code> como escolha comum; o MADR sugere <code>docs/decisions</code>. O nome da pasta importa menos que a consistência.</li>
+  <li><b>Um arquivo por decisão</b>, com número sequencial no nome e título com hífens: <code>0002-persistir-tarefas-em-sqlite.md</code>. Números nunca são reaproveitados.</li>
+  <li><b>Exceção:</b> decisões que valem para vários sistemas não cabem no repositório de um só. Aí faz sentido um repositório próprio de decisões.</li>
+</ul>
+
+<h3>Ferramentas (só para saber que existem)</h3>
+<p>O <b>adr-tools</b>, de Nat Pryce, é um conjunto de scripts de linha de comando: <code>adr init</code> cria a pasta e o ADR 1, <code>adr new</code> cria o próximo número, e <code>adr new -s 9 …</code> cria um ADR que substitui o 9 e atualiza o status do antigo. Você não precisa de ferramenta nenhuma: copiar o template à mão funciona.</p>
+
+<h2 id="sdd">8. Ligação com SDD/OpenSpec: ADR x design.md</h2>
+<p>Na Aula 2 você viu que uma change do OpenSpec pode ter um <code>design.md</code> com a seção <b>Decisions</b>, e que ela lista alternativas consideradas. Parece um ADR. Qual a diferença?</p>
+<table>
+  <tr><th></th><th><code>design.md</code> da change</th><th>ADR</th></tr>
+  <tr><td><b>Escopo</b></td><td>Como implementar <b>esta</b> mudança</td><td>Uma decisão que vale para o <b>projeto</b></td></tr>
+  <tr><td><b>Vida útil</b></td><td>Vai para <code>changes/archive/</code> quando a change termina</td><td>Fica em <code>docs/adr/</code> enquanto valer, depois é substituído</td></tr>
+  <tr><td><b>Quem procura</b></td><td>Quem revisa a change agora</td><td>Quem chega no projeto daqui a meses</td></tr>
+  <tr><td><b>Exemplo no laboratório</b></td><td>“Guardar a prioridade como enum, não como inteiro 1–5”</td><td>“Persistir as tarefas em SQLite local”</td></tr>
+</table>
+<figure class="estreita">
+  <img src="assets/adr-vs-design.svg" alt="Fluxograma. Se a decisão afeta só esta mudança, ela vai para a seção Decisions do design.md da change e é arquivada junto. Se vale para o projeto por muito tempo, vira um ADR em docs/adr. Uma decisão do design.md que virou regra do projeto é promovida a ADR, e a change cita o ADR no design.md.">
+  <figcaption>O design.md decide o “como” de uma change. O ADR guarda o “porquê” do projeto. Um cita o outro.</figcaption>
+</figure>
+<p>Como eles trabalham juntos:</p>
+<ul>
+  <li>Se, ao escrever o <code>design.md</code>, você toma uma decisão que vai valer para as próximas changes, <b>promova</b> a decisão a ADR e deixe no design só o link.</li>
+  <li>Specs dizem <b>o quê</b>; ADRs dizem <b>por quê</b>. A spec <code>task-priority</code> não fala de SQLite, e o ADR de SQLite não descreve cenários.</li>
+  <li>Para o agente de IA, o <code>AGENTS.md</code> só precisa de uma linha: “decisões de arquitetura em <code>docs/adr/</code>; leia antes de propor trocar tecnologia”. Isso é context engineering: o agente acha o porquê quando precisa, sem carregar tudo sempre.</li>
+</ul>
+
+<h2 id="exercicio">9. Exercício prático</h2>
+<div class="pratica"><b>Sua vez</b>
+Escreva um ADR no formato de Nygard (Título, Status, Contexto, Decisão, Consequências) para esta situação:<br>
+<i>“O todo-app vai ganhar uma API para um app de celular. O time discute se a API usa REST com JSON ou GraphQL. Só há um cliente previsto (o próprio app), o time nunca usou GraphQL e quer publicar em três semanas.”</i><br>
+Escolha uma opção, mas registre o que se perde com ela.</div>
+<details><summary>Dica 1: o que pensar</summary>
+Liste as forças antes de escolher: número de clientes, experiência do time, prazo, necessidade de consultas flexíveis. No Contexto, só fatos. Pergunte-se também: o que faria vocês reverem a decisão?</details>
+<details><summary>Dica 2: estrutura</summary>
+Contexto em 3 a 5 frases neutras. Decisão começando por “Vamos…”. Consequências com pelo menos uma positiva, uma negativa e um gatilho de reavaliação. Status: Proposto (o time ainda não aprovou).</details>
+<details><summary>Exemplo de resposta</summary>
+<pre><code><span class="k"># 3. API do todo-app em REST com JSON</span>
+
+<span class="k">## Status</span>
+Proposto
+
+<span class="k">## Contexto</span>
+O todo-app vai expor uma API para um app de celular, que é o único cliente
+previsto. O time tem experiência com REST e nenhuma com GraphQL. A primeira
+versão precisa ser publicada em três semanas. As telas do celular usam
+poucas consultas, todas parecidas com a lista ordenada da spec task-priority.
+
+<span class="k">## Decisão</span>
+Vamos expor a API em REST com JSON, com recursos /tasks e /tasks/{id}, e
+descrever o contrato num arquivo OpenAPI versionado no repositório.
+
+<span class="k">## Consequências</span>
+O time entrega no prazo usando o que já conhece, e o contrato OpenAPI pode
+gerar o cliente do celular. Em troca, se surgirem telas que precisem combinar
+muitos dados, o celular fará várias chamadas ou criaremos endpoints sob medida.
+Não teremos as consultas flexíveis do GraphQL. Reavaliar se aparecer um
+segundo cliente com necessidades de dados muito diferentes.</code></pre>
+<p>Repare que o ADR não diz que GraphQL é ruim. Ele diz por que, <b>neste contexto</b>, REST venceu, e quando essa conta muda.</p>
+</details>
+
+<h2 id="videos">10. Vídeos</h2>
+<div class="videos">
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=8XO_6R9o5jo" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/8XO_6R9o5jo/hqdefault.jpg" alt="Miniatura do vídeo Documentando decisões técnicas com ADRs"></a>
+    <div><b>Documentando decisões técnicas com ADRs (Architecture Decision Record)</b>
+    <p class="meta">Matheus Castiglioni · português · 16 min</p>
+    Explicação direta em português, com exemplos de cenários reais.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=0RRITqhyvVU" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/0RRITqhyvVU/hqdefault.jpg" alt="Miniatura do vídeo Como um ADR deve ser e o que ele deve ter?"></a>
+    <div><b>Como um ADR deve ser e o que ele deve ter?</b>
+    <p class="meta">André Secco · português · 23 min</p>
+    Compara vários modelos de ADR, partindo do texto de Nygard.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=41NVge3_cYo" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/41NVge3_cYo/hqdefault.jpg" alt="Miniatura do vídeo SATURN 2017 Talk: Architecture Decision Records in Action"></a>
+    <div><b>SATURN 2017 Talk: Architecture Decision Records in Action</b>
+    <p class="meta">Software Engineering Institute | Carnegie Mellon University · inglês · 28 min</p>
+    Michael Keeling e Joe Runde contam como ADRs funcionaram num time real, com números.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=LMBqGPLvonU" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/LMBqGPLvonU/hqdefault.jpg" alt="Miniatura do vídeo Lesson 55 - Architecture Decision Records"></a>
+    <div><b>Lesson 55 - Architecture Decision Records</b>
+    <p class="meta">Software Architecture Monday · inglês · 10 min</p>
+    Mark Richards resume o template de Nygard em dez minutos.</div>
+  </div>
+</div>
+
+<h2 id="leituras">11. Leituras</h2>
+<ul class="leituras">
+  <li><a href="https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions">“Documenting Architecture Decisions”</a>, Michael Nygard (Cognitect, 15/11/2011). O texto original, curto e escrito ele mesmo como um ADR.</li>
+  <li><a href="https://martinfowler.com/bliki/ArchitectureDecisionRecord.html">“Architecture Decision Record”</a>, Martin Fowler (24/03/2026). Resume a prática atual: status, pirâmide invertida, brevidade e o valor de escrever para pensar.</li>
+  <li><a href="https://adr.github.io/madr/">MADR: Markdown Architectural Decision Records</a>, organização adr no GitHub. Template completo, exemplos e convenções de pastas e nomes.</li>
+  <li><a href="https://adr.github.io/">Architectural Decision Records (adr.github.io)</a>, organização adr no GitHub. Definições, comparação de templates e lista de ferramentas.</li>
+  <li><a href="https://www.thoughtworks.com/radar/techniques/lightweight-architecture-decision-records">“Lightweight Architecture Decision Records”</a>, Thoughtworks Technology Radar. Por que a técnica foi para Adopt e por que guardar no controle de versão.</li>
+</ul>
+
+<h2 id="quiz">12. Quiz de fixação</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="Nygard propôs Título, Contexto, Decisão, Status e Consequências. Opções consideradas aparecem explicitamente no MADR.">
+  <div class="q">1. Quais são as partes do template original de Nygard?</div>
+  <button class="op">Problema, Opções, Prós e contras, Escolha e Responsáveis</button>
+  <button class="op">Requisito, Cenários, Design, Tarefas e Data de entrega</button>
+  <button class="op">Título, Contexto, Decisão, Status e Consequências</button>
+  <button class="op">Resumo, Motivação, Proposta, Riscos e Plano de testes</button>
+</div>
+
+<div class="quiz" data-certa="0" data-porque="ADR aceito não se edita: escreve-se um novo e o antigo vira “substituído”, com link. Assim a história fica preservada.">
+  <div class="q">2. Um ADR aceito há um ano escolheu SQLite. Agora o time decidiu migrar para PostgreSQL. O que fazer?</div>
+  <button class="op">Escrever um ADR novo e marcar o antigo como substituído por ele</button>
+  <button class="op">Editar o ADR antigo, trocando SQLite por PostgreSQL no texto</button>
+  <button class="op">Apagar o ADR antigo para não confundir quem chegar no projeto</button>
+  <button class="op">Mudar o status do ADR antigo para proposto e reabrir a discussão</button>
+</div>
+
+<div class="quiz" data-certa="3" data-porque="As consequências incluem tudo o que a decisão causa: positivo, negativo e neutro. Esconder o custo tira o valor do registro.">
+  <div class="q">3. O que deve ir na seção Consequências?</div>
+  <button class="op">Só os benefícios, para convencer o time a aprovar a decisão</button>
+  <button class="op">A lista de tarefas para implementar a decisão no código</button>
+  <button class="op">Os nomes das pessoas que votaram contra a decisão tomada</button>
+  <button class="op">Todos os efeitos da decisão: positivos, negativos e neutros</button>
+</div>
+
+<div class="quiz" data-certa="1" data-porque="Decisão local da change fica no design.md, que é arquivado junto. ADR é para decisões que valem para o projeto por muito tempo.">
+  <div class="q">4. Numa change do OpenSpec, você decide guardar a prioridade como enum em vez de inteiro. Onde isso deve ficar?</div>
+  <button class="op">Num ADR novo, porque toda decisão técnica precisa de registro</button>
+  <button class="op">No design.md da change, porque vale só para essa mudança</button>
+  <button class="op">Na spec da capability, porque descreve o comportamento visível</button>
+  <button class="op">No AGENTS.md, para que o agente nunca use números de novo</button>
+</div>
+
+<div class="quiz" data-certa="2" data-porque="Nygard (2011) usou doc/arch; Fowler, Thoughtworks e MADR recomendam o repositório do código, em Markdown, um arquivo numerado por decisão.">
+  <div class="q">5. Onde a recomendação mais comum manda guardar os ADRs de um sistema?</div>
+  <button class="op">Numa wiki da empresa, separada do código, para gestores lerem</button>
+  <button class="op">No histórico de mensagens do chat com o agente de IA do time</button>
+  <button class="op">No repositório do código, em Markdown, um arquivo por decisão</button>
+  <button class="op">Num único documento grande, atualizado a cada nova decisão</button>
+</div>
+
+<footer class="fim">
+  Dúvidas? Pergunte ao Professor no chat.<br>
+  <a href="../../painel.html">Voltar ao painel</a>
+</footer>
+</main>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aula 2 · OpenSpec na prática</title>
+<link rel="stylesheet" href="assets/estilo.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Trilha SDD + OpenSpec · Aula 2 de 2</p>
+  <h1>OpenSpec na prática: do pedido à spec arquivada</h1>
+  <p class="lead">Você vai instalar o OpenSpec, entender cada arquivo que ele cria e percorrer o ciclo completo (propor, implementar e arquivar) num projeto de laboratório que já está pronto no seu computador.</p>
+</header>
+
+<div class="fonte"><b>Versão usada nesta aula</b>
+OpenSpec <b>2.2.0</b>, testado em 02/12/2026. Todos os comandos e saídas abaixo foram rodados de verdade no laboratório <code>~/Estudos/SDD-OpenSpec/laboratorio/todo-app</code>. O OpenSpec muda rápido; se algo não bater, confira com <code>openspec --help</code>.</div>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#oque">O que é o OpenSpec</a></li>
+    <li><a href="#instalar">Instalar e iniciar num projeto</a></li>
+    <li><a href="#estrutura">A estrutura de pastas</a></li>
+    <li><a href="#ciclo">O ciclo de uma mudança</a></li>
+    <li><a href="#artefatos">Os quatro artefatos de uma change</a></li>
+    <li><a href="#delta">Deltas: ADDED, MODIFIED, REMOVED, RENAMED</a></li>
+    <li><a href="#cli">Comandos de terminal que você vai usar</a></li>
+    <li><a href="#lab">O laboratório: dois ciclos reais</a></li>
+    <li><a href="#armadilhas">Armadilhas (descobertas no teste)</a></li>
+    <li><a href="#comparar">OpenSpec, Spec Kit e Kiro</a></li>
+    <li><a href="#exercicio">Exercício: sua primeira change</a></li>
+    <li><a href="#quiz">Quiz de fixação</a></li>
+  </ol>
+</nav>
+
+<h2 id="oque">1. O que é o OpenSpec</h2>
+<p>O OpenSpec, da Fission-AI, se define como “spec-driven development para assistentes de código com IA”. Ele adiciona ao seu projeto uma camada leve de specs para que <b>você e a IA concordem sobre o que construir antes de escrever código</b>.</p>
+<p>Os princípios que o projeto declara:</p>
+<ul>
+  <li><b>Fluido, não rígido</b>: não há portões obrigatórios entre as fases.</li>
+  <li><b>Iterativo, não cascata</b>: cada mudança é pequena e entra no ciclo sozinha.</li>
+  <li><b>Feito para projetos existentes</b> (<i>brownfield</i>), não só para projetos do zero.</li>
+  <li><b>Funciona com o agente que você já usa</b>: Claude Code, Codex, Cursor, Copilot e mais de 30 outros.</li>
+</ul>
+<div class="ideia"><b>A ideia que organiza tudo</b>
+O OpenSpec separa <b>o que o sistema faz hoje</b> (pasta <code>openspec/specs/</code>) de <b>o que você propõe mudar</b> (pasta <code>openspec/changes/</code>). Uma mudança descreve só a diferença, o <b>delta</b>. Quando ela termina, o delta é aplicado às specs e a pasta da mudança vai para o histórico. É o nível <i>spec-anchored</i> da Aula 1.</div>
+
+<h2 id="instalar">2. Instalar e iniciar num projeto</h2>
+<p>Requer Node.js 22.20 ou mais novo. Nesta máquina ele já está instalado (comando <code>openspec</code>).</p>
+<pre><code><span class="c"># instalação global via npm</span>
+npm install -g @fission-ai/openspec@latest
+
+<span class="c"># dentro da pasta do seu projeto</span>
+cd meu-projeto
+openspec init                          <span class="c"># pergunta quais agentes configurar</span>
+openspec init --tools claude           <span class="c"># ou já informa o agente</span>
+openspec init --language "Portuguese"  <span class="c"># artefatos novos escritos em português</span></code></pre>
+<p>Saída real do <code>init</code> no laboratório:</p>
+<pre><code>OpenSpec Setup Complete
+Created: Claude Code
+7 skills in .agents/skills/ (also in .claude/skills/)
+Config: openspec/config.yaml (schema: spec-driven)
+Getting started:
+  Start your first change: /openspec-propose "your idea"</code></pre>
+<div class="armadilha"><b>Telemetria</b>
+O OpenSpec envia estatísticas anônimas de uso (nome do comando e versão). Para desligar: <code>openspec config set telemetry.enabled false</code> ou a variável <code>OPENSPEC_TELEMETRY=0</code>.</div>
+
+<h2 id="estrutura">3. A estrutura de pastas</h2>
+<pre><code>meu-projeto/
+├── .claude/skills/  →  .agents/skills/   <span class="c"># instruções que ensinam o agente a usar o OpenSpec</span>
+└── openspec/
+    ├── config.yaml                       <span class="c"># contexto e regras do projeto (opcional)</span>
+    ├── specs/                            <span class="c"># O QUE O SISTEMA FAZ HOJE (fonte da verdade)</span>
+    │   └── task-priority/spec.md
+    └── changes/                          <span class="c"># MUDANÇAS EM ANDAMENTO</span>
+        ├── add-task-priority/
+        │   ├── .openspec.yaml            <span class="c"># schema e data de criação</span>
+        │   ├── proposal.md               <span class="c"># por quê</span>
+        │   ├── specs/task-priority/spec.md   <span class="c"># o quê (delta)</span>
+        │   ├── design.md                 <span class="c"># como (opcional)</span>
+        │   └── tasks.md                  <span class="c"># passos com checkbox</span>
+        └── archive/
+            └── 2026-12-02-add-task-priority/   <span class="c"># mudança concluída</span></code></pre>
+<p>Cada subpasta de <code>specs/</code> é uma <b>capability</b>: um comportamento duradouro do sistema, como <code>user-auth</code> ou <code>task-priority</code>. O nome deve descrever o comportamento, não a tarefa. Por exemplo, <code>user-auth</code> e não <code>add-login-endpoint</code>.</p>
+
+<h3>O config.yaml</h3>
+<p>Vem comentado. Nele você pode colocar um <code>context</code> (restrições que a IA não descobre lendo o código), <code>rules</code> por artefato e orientações para as fases de aplicar e arquivar:</p>
+<pre><code><span class="k">schema:</span> spec-driven
+<span class="k">context:</span> |
+  Escreva todos os artefatos em português do Brasil
+  O sistema precisa funcionar offline
+<span class="k">rules:</span>
+  <span class="k">proposal:</span>
+    - Sempre diga o que está fora do escopo
+  <span class="k">tasks:</span>
+    - Tarefas de no máximo 2 horas</code></pre>
+
+<h2 id="ciclo">4. O ciclo de uma mudança</h2>
+<figure>
+  <img src="assets/ciclo-openspec.svg" alt="Fluxo: explore, propose cria proposal, specs delta, design e tasks; você revisa; apply implementa; archive arquiva e atualiza openspec/specs, que serve de base para a próxima mudança.">
+  <figcaption>O ciclo completo. Você conversa com o agente pelos comandos com barra; o agente usa a CLI <code>openspec</code> por baixo.</figcaption>
+</figure>
+
+<table>
+  <tr><th>Comando no agente</th><th>O que faz</th></tr>
+  <tr><td><code>/openspec-explore</code></td><td>Parceiro de raciocínio: lê o código, investiga o problema e ajuda a clarear a ideia. Não escreve código.</td></tr>
+  <tr><td><code>/openspec-propose &lt;ideia&gt;</code></td><td>Cria a change e gera proposal, specs, design e tasks de uma vez. <b>Só planeja</b>: para antes de implementar e espera você pedir.</td></tr>
+  <tr><td><code>/openspec-apply-change</code></td><td>Implementa as tarefas do <code>tasks.md</code>, marcando os checkboxes.</td></tr>
+  <tr><td><code>/openspec-archive-change</code></td><td>Aplica o delta às specs principais e move a change para <code>archive/</code>.</td></tr>
+</table>
+<p>O <code>init</code> também instalou <code>openspec-update-change</code> (revisar o plano de uma change), <code>openspec-sync-specs</code> (aplicar o delta sem arquivar) e <code>openspec</code> (ponto de partida quando você não sabe qual usar). No Codex, os comandos usam <code>$</code> em vez de <code>/</code>. Pedidos em linguagem natural (“propõe uma mudança para…”) também funcionam.</p>
+<p>Existe ainda um <b>perfil expandido</b>, ativado com <code>openspec config profile</code>, que adiciona <code>new</code>, <code>continue</code>, <code>ff</code> (gerar tudo rápido), <code>verify</code>, <code>bulk-archive</code> e <code>onboard</code>. Quem vem da versão 1.x conhecia esses fluxos como <code>/opsx:*</code>.</p>
+
+<h2 id="artefatos">5. Os quatro artefatos de uma change</h2>
+<p>A ordem é fixa porque um depende do outro. Saída real de <code>openspec status</code> logo após criar a change:</p>
+<pre><code>Progress: 0/4 artifacts complete
+[ ] proposal
+[-] specs   (blocked by: proposal)
+[-] design  (blocked by: proposal)
+[-] tasks   (blocked by: specs, design)</code></pre>
+
+<h3>proposal.md: o porquê</h3>
+<p>Seções: <b>Why</b> (1 ou 2 frases sobre o problema), <b>What Changes</b> (lista do que muda; quebras de compatibilidade marcadas com <b>BREAKING</b>), <b>Capabilities</b> (novas e modificadas) e <b>Impact</b> (código, APIs e dependências afetadas).</p>
+<div class="ideia"><b>A seção mais importante</b>
+<b>Capabilities</b> é o contrato entre a proposta e as specs. Cada capability listada vai precisar de um arquivo de spec. Uma capability modificada deve usar <b>exatamente</b> o caminho que já existe em <code>openspec/specs/</code>.</div>
+
+<h3>specs/&lt;capability&gt;/spec.md: o quê</h3>
+<p>Contém só o <b>delta</b>, a diferença em relação ao que existe. Se a capability é nova, a primeira seção é <code>## Purpose</code> (o arquivamento copia esse texto para a spec principal).</p>
+
+<h3>design.md: o como (opcional)</h3>
+<p>Só é necessário quando a mudança atravessa vários módulos, traz dependência nova, mexe em segurança, desempenho ou migração, ou tem ambiguidade técnica. Seções: Context, Goals / Non-Goals, Decisions (com alternativas consideradas), Risks / Trade-offs no formato <code>[Risco] → Mitigação</code>, Migration Plan e Open Questions.</p>
+
+<h3>tasks.md: os passos</h3>
+<pre><code># Tasks
+
+## 1. Modelo de dados
+
+- [ ] 1.1 Adicionar o campo priority (padrão medium) e verificar com teste
+         que uma tarefa nova sem prioridade fica medium
+- [ ] 1.2 Migrar tarefas existentes para medium e verificar que nenhuma fica sem o campo</code></pre>
+<p>Regras: cada tarefa é um checkbox <code>- [ ] X.Y</code>, pequena o bastante para uma sessão, e <b>diz como verificar</b> que ficou pronta. Testes e documentação ficam no grupo de cada tarefa, não num grupo final. O apply só considera concluída a tarefa com <code>[x]</code>.</p>
+
+<h2 id="delta">6. Deltas: ADDED, MODIFIED, REMOVED, RENAMED</h2>
+<figure>
+  <img src="assets/delta-merge.svg" alt="O delta da change, com ADDED, MODIFIED, REMOVED e RENAMED, é aplicado na spec principal pelo openspec archive, e a pasta da change vai para o histórico em changes/archive com a data no nome.">
+  <figcaption>O arquivamento aplica o delta e guarda o histórico com a data.</figcaption>
+</figure>
+<table>
+  <tr><th>Cabeçalho</th><th>Quando usar</th><th>Regra</th></tr>
+  <tr><td><code>## ADDED Requirements</code></td><td>Comportamento novo</td><td>Requisito com pelo menos um cenário</td></tr>
+  <tr><td><code>## MODIFIED Requirements</code></td><td>Mudar um comportamento existente</td><td>Copiar o bloco <b>inteiro</b> (requisito e todos os cenários) e editar. O título precisa ser idêntico.</td></tr>
+  <tr><td><code>## REMOVED Requirements</code></td><td>Remover comportamento</td><td>Informar <b>Reason</b> e <b>Migration</b></td></tr>
+  <tr><td><code>## RENAMED Requirements</code></td><td>Só trocar o nome</td><td>Formato <code>FROM:</code> / <code>TO:</code></td></tr>
+</table>
+<div class="armadilha"><b>MODIFIED parcial apaga coisas</b>
+Se você colocar em MODIFIED só o cenário novo, o arquivamento substitui o requisito pelo que você escreveu e os cenários antigos <b>somem</b>. Se você só quer acrescentar algo sem mudar o comportamento existente, use ADDED.</div>
+
+<h2 id="cli">7. Comandos de terminal que você vai usar</h2>
+<p>No dia a dia é o agente que roda esses comandos, mas você precisa saber ler o resultado.</p>
+<table>
+  <tr><th>Comando</th><th>Para quê</th></tr>
+  <tr><td><code>openspec list</code></td><td>Changes em andamento</td></tr>
+  <tr><td><code>openspec list --specs</code></td><td>Capabilities que o sistema já tem</td></tr>
+  <tr><td><code>openspec show &lt;nome&gt;</code></td><td>Mostra uma change ou spec</td></tr>
+  <tr><td><code>openspec status --change &lt;nome&gt;</code></td><td>Quais artefatos estão prontos</td></tr>
+  <tr><td><code>openspec validate &lt;nome&gt; --strict</code></td><td>Valida o formato. Com <code>--strict</code>, avisos também reprovam.</td></tr>
+  <tr><td><code>openspec view</code></td><td>Painel interativo de specs e changes</td></tr>
+  <tr><td><code>openspec archive &lt;nome&gt; -y</code></td><td>Arquiva e aplica o delta nas specs</td></tr>
+  <tr><td><code>openspec new change &lt;nome&gt;</code></td><td>Cria a pasta da change vazia</td></tr>
+  <tr><td><code>openspec instructions &lt;artefato&gt; --change &lt;nome&gt;</code></td><td>Instruções e modelo de cada artefato (é o que o agente lê)</td></tr>
+  <tr><td><code>openspec update</code></td><td>Atualiza as instruções dos agentes depois de atualizar o OpenSpec</td></tr>
+</table>
+
+<h2 id="lab">8. O laboratório: dois ciclos reais</h2>
+<p>No projeto <code>laboratorio/todo-app</code> eu rodei duas mudanças completas. Abra os arquivos enquanto lê.</p>
+
+<h3>Ciclo 1: capability nova (ADDED)</h3>
+<p>Change <code>add-task-priority</code>: tarefas ganham prioridade alta, média ou baixa, e a lista pode ser ordenada por prioridade.</p>
+<pre><code>$ openspec validate add-task-priority --strict
+Change 'add-task-priority' is valid
+
+$ openspec archive add-task-priority -y
+Specs to update:
+  task-priority: create
+Totals: + 2, ~ 0, - 0, → 0
+Change 'add-task-priority' archived as '2026-12-02-add-task-priority'.</code></pre>
+<p><code>+ 2</code> quer dizer que dois requisitos foram adicionados. A spec principal foi criada em <code>openspec/specs/task-priority/spec.md</code>, já com o Purpose.</p>
+
+<h3>Ciclo 2: mudar o que existe (MODIFIED)</h3>
+<p>Change <code>move-done-tasks-last</code>: na ordenação, tarefas concluídas vão para o fim. O delta copiou o requisito “Ordenar lista por prioridade” inteiro, ajustou o texto e acrescentou um cenário:</p>
+<pre><code><span class="k">## MODIFIED Requirements</span>
+
+<span class="k">### Requirement:</span> Ordenar lista por prioridade
+O sistema SHALL permitir ordenar a lista de tarefas da maior para a menor
+prioridade, mostrando as tarefas pendentes antes das concluídas e mantendo
+a ordem de criação entre tarefas equivalentes.
+
+<span class="k">#### Scenario:</span> Ordenação com prioridades diferentes
+- <span class="k">GIVEN</span> as tarefas pendentes A (baixa), B (alta) e C (média)
+- <span class="k">WHEN</span> o usuário escolhe "ordenar por prioridade"
+- <span class="k">THEN</span> a lista exibe B, C, A
+
+<span class="k">#### Scenario:</span> Tarefa concluída vai para o fim
+- <span class="k">GIVEN</span> a tarefa D (alta, concluída) e a tarefa E (baixa, pendente)
+- <span class="k">WHEN</span> o usuário escolhe "ordenar por prioridade"
+- <span class="k">THEN</span> a lista exibe E, D</code></pre>
+<pre><code>$ openspec archive move-done-tasks-last -y
+Totals: + 0, ~ 1, - 0, → 0</code></pre>
+<p><code>~ 1</code> é um requisito modificado. Os dois ciclos ficaram em <code>changes/archive/</code>, e a spec principal agora tem as duas regras juntas.</p>
+
+<h2 id="armadilhas">9. Armadilhas (descobertas no teste)</h2>
+<div class="armadilha"><b>1. Escrever “DEVE” em vez de SHALL ou MUST</b>
+No ciclo 2, a primeira versão dizia “O sistema DEVE…”. Resultado real:
+<pre><code>⚠ [WARNING] MODIFIED "Ordenar lista por prioridade" should contain SHALL or MUST</code></pre>
+Sem <code>--strict</code> isso passa; com <code>--strict</code> reprova. Você pode escrever tudo em português, mas mantenha a palavra <code>SHALL</code> ou <code>MUST</code> no requisito. Iniciando com <code>openspec init --language "Portuguese"</code>, o próprio OpenSpec grava isto no <code>config.yaml</code> (testado):
+<pre><code>context: |
+  Language: Portuguese
+  All artifacts must be written in Portuguese.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.</code></pre></div>
+<div class="armadilha"><b>2. Cenário com 3 cerquilhas</b>
+O cenário precisa ser <code>#### Scenario:</code>, com exatamente 4 <code>#</code>. Com 3 ou com marcador de lista, segundo as instruções do próprio OpenSpec, o cenário <b>é ignorado sem nenhum aviso</b>.</div>
+<div class="armadilha"><b>3. Requisito sem cenário, ou cenário sem WHEN/THEN</b>
+Todo requisito precisa de pelo menos um cenário, e todo cenário precisa de um gatilho (WHEN ou GIVEN) e de um resultado (THEN).</div>
+<div class="armadilha"><b>4. Change sem delta</b>
+O <code>validate</code> recusa uma change sem nenhuma spec. Para refatoração, ferramentas ou documentação, em que o comportamento não muda, marque <code>skip_specs: true</code> no <code>.openspec.yaml</code> da change. Não invente requisito só para passar na validação.</div>
+<div class="armadilha"><b>5. Requisito longo demais</b>
+Descrições com mais de 500 caracteres geram aviso. Um requisito, um comportamento. Os detalhes vão nos cenários.</div>
+
+<h2 id="comparar">10. OpenSpec, Spec Kit e Kiro</h2>
+<p>Comparação feita <b>pelo próprio OpenSpec</b> no README do projeto, então leia como argumento de quem vende a ideia:</p>
+<table>
+  <tr><th></th><th>OpenSpec</th><th>Spec Kit (GitHub)</th><th>Kiro (AWS)</th></tr>
+  <tr><td>Peso</td><td>Leve, sem portões entre fases</td><td>Completo, mas pesado, com fases rígidas e muito markdown</td><td>Poderoso</td></tr>
+  <tr><td>Onde roda</td><td>No agente que você já usa (mais de 30)</td><td>Vários agentes, com setup em Python</td><td>IDE própria da AWS</td></tr>
+  <tr><td>Foco</td><td>Mudanças incrementais com specs vivas</td><td>Spec por funcionalidade, com uma branch por spec</td><td>Requisitos, design e tarefas por história</td></tr>
+</table>
+<p>Para escolher, lembre das críticas da Aula 1: qualquer uma das três vira burocracia se você usar para mudanças pequenas.</p>
+
+<h2 id="exercicio">11. Exercício: sua primeira change</h2>
+<div class="pratica"><b>Mão na massa (15 a 20 min)</b>
+No laboratório, crie a change <code>add-due-date</code>: tarefas podem ter uma data de vencimento opcional, e tarefas vencidas aparecem destacadas.
+<ol style="margin:.4rem 0 0">
+  <li><code>cd ~/Estudos/SDD-OpenSpec/laboratorio/todo-app</code></li>
+  <li><code>openspec new change add-due-date</code></li>
+  <li>Escreva <code>proposal.md</code>. A capability é nova ou modificada? Use <code>openspec list --specs</code> para decidir.</li>
+  <li>Escreva o delta em <code>specs/&lt;capability&gt;/spec.md</code> com 2 requisitos e pelo menos 3 cenários.</li>
+  <li>Escreva <code>tasks.md</code> com verificação em cada tarefa.</li>
+  <li>Rode <code>openspec validate add-due-date --strict</code> até passar.</li>
+  <li>Marque as tarefas com <code>[x]</code> e rode <code>openspec archive add-due-date -y</code>. Confira os Totals.</li>
+</ol></div>
+<details><summary>Dica 1: nova ou modificada?</summary>
+Data de vencimento não é prioridade. Pense se faz sentido ser uma capability própria (por exemplo <code>task-due-date</code>) em vez de enfiar tudo em <code>task-priority</code>.</details>
+<details><summary>Dica 2: cenários que valem a pena</summary>
+Tarefa sem data (não destaca), tarefa com data futura (não destaca), tarefa com data passada e pendente (destaca). E uma tarefa vencida mas já concluída, destaca ou não? Decida e escreva.</details>
+<details><summary>Dica 3: alternativa com o agente</summary>
+Abra o Claude Code dentro da pasta do laboratório e peça <code>/openspec-propose tarefas com data de vencimento opcional</code>. Depois compare o que ele gerou com o que você escreveu à mão.</details>
+
+<h2 id="quiz">12. Quiz de fixação</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="specs/ é o estado atual do sistema; changes/ guarda as propostas de mudança e o histórico em archive/.">
+  <div class="q">1. Qual a diferença entre openspec/specs/ e openspec/changes/?</div>
+  <button class="op">specs/ guarda os testes e changes/ guarda o código-fonte gerado</button>
+  <button class="op">specs/ é o que o sistema faz hoje e changes/ é o que se propõe mudar</button>
+  <button class="op">specs/ é para o agente de IA e changes/ é só para os desenvolvedores</button>
+  <button class="op">specs/ é rascunho temporário e changes/ é a versão final aprovada</button>
+</div>
+
+<div class="quiz" data-certa="2" data-porque="O propose só planeja. Ele para depois de gerar os artefatos e espera um pedido explícito de apply.">
+  <div class="q">2. O que o /openspec-propose faz?</div>
+  <button class="op">Implementa as tarefas e marca todos os checkboxes do tasks.md</button>
+  <button class="op">Aplica o delta na spec principal e move a change para o arquivo</button>
+  <button class="op">Cria a change com os artefatos de plano e para antes de implementar</button>
+  <button class="op">Instala as skills do OpenSpec no agente e cria o config.yaml</button>
+</div>
+
+<div class="quiz" data-certa="0" data-porque="MODIFIED substitui o requisito inteiro no arquivamento. Bloco parcial faz os cenários antigos sumirem.">
+  <div class="q">3. Ao usar MODIFIED, o que você precisa colocar no delta?</div>
+  <button class="op">O bloco inteiro do requisito, com todos os cenários, já editado</button>
+  <button class="op">Só o cenário novo, porque o OpenSpec junta com os cenários antigos</button>
+  <button class="op">Só o título do requisito, seguido da palavra Reason e da Migration</button>
+  <button class="op">As linhas FROM e TO com o nome antigo e o nome novo do requisito</button>
+</div>
+
+<div class="quiz" data-certa="3" data-porque="O validador procura SHALL ou MUST. Com DEVE ele avisa, e o modo --strict reprova.">
+  <div class="q">4. Seu requisito diz “O sistema DEVE…” e o validate --strict reprova. Por quê?</div>
+  <button class="op">Porque o OpenSpec não aceita nenhum texto escrito em português</button>
+  <button class="op">Porque falta a seção Purpose obrigatória no começo do arquivo</button>
+  <button class="op">Porque o cenário precisa usar três cerquilhas no lugar de quatro</button>
+  <button class="op">Porque o validador espera a palavra SHALL ou MUST no requisito</button>
+</div>
+
+<div class="quiz" data-certa="1" data-porque="Sem mudança de comportamento não há delta. skip_specs: true é o jeito previsto de dizer isso.">
+  <div class="q">5. Você vai só refatorar o código, sem mudar comportamento. O que fazer na change?</div>
+  <button class="op">Criar um requisito qualquer para o validate não reclamar do delta</button>
+  <button class="op">Marcar skip_specs: true no .openspec.yaml e não escrever spec</button>
+  <button class="op">Usar REMOVED em todos os requisitos e depois adicionar de volta</button>
+  <button class="op">Arquivar com --no-validate para pular a validação da change</button>
+</div>
+
+<div class="fonte"><b>Fonte principal recomendada</b>
+<a href="https://github.com/Fission-AI/OpenSpec">Repositório oficial do OpenSpec</a> (README e pasta <code>docs/</code>). Para tirar dúvida sobre o formato, o próprio CLI responde: <code>openspec instructions specs --change &lt;nome&gt;</code>.</div>
+
+<footer class="fim">
+  <a href="../painel.html">← Voltar ao painel de estudos</a><br>
+  Fez o exercício? Me mande o caminho da change ou cole o delta no chat que eu corrijo com você.<br>
+  Anterior: <a href="aula-01-sdd.html">Aula 1 · SDD</a> · Consulta rápida: <a href="referencia/cola-sdd-openspec.html">folha de cola</a>
+</footer>
+</main>
+<script src="assets/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"IBM Plex Sans, Arial, sans-serif","primaryColor":"#E3EEF0","primaryTextColor":"#14213D","primaryBorderColor":"#0B7A75","lineColor":"#14213D","secondaryColor":"#FFF4E0","tertiaryColor":"#ffffff"}}}%%
+flowchart TB
+  subgraph V["Vendas"]
+    direction LR
+    A["Ator<br/>Vendedor"] --> C1["Comando<br/>Registrar contrato"] --> E1["Evento<br/>Contrato assinado"]
+  end
+  subgraph I["Instalação e rede"]
+    direction LR
+    P1["Política<br/>sempre que assinar,<br/>agendar instalação"] --> E2["Evento<br/>Instalação agendada"] --> E3["Evento<br/>Conexão ativada"]
+  end
+  subgraph B["Cobrança"]
+    direction LR
+    E4["Evento<br/>Primeira fatura emitida"]
+  end
+  E1 --> P1
+  E3 --> E4
+  style E1 fill:#FFE0B2,stroke:#9A5B00
+  style E2 fill:#FFE0B2,stroke:#9A5B00
+  style E3 fill:#FFE0B2,stroke:#9A5B00
+  style E4 fill:#FFE0B2,stroke:#9A5B00
+  style C1 fill:#DCE9F7,stroke:#14213D
+  style P1 fill:#EEE3F7,stroke:#6B5BA8
+  style A fill:#FFF9C4,stroke:#9A5B00

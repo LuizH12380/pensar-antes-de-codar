@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BDD · Behavior-Driven Development</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<style>
+  .videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+  .video { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+  .video img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+  .video .info { padding: .6rem .8rem .8rem; font-size: .9rem; }
+  .video .info b { display: block; line-height: 1.3; margin-bottom: .25rem; }
+  .video .meta { color: var(--muted); font-size: .82rem; margin-bottom: .3rem; }
+  ul.leituras li { margin-bottom: .55rem; }
+  .lado { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+  .lado pre { margin: .3rem 0; }
+  @media (max-width: 700px) { .lado { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Trilha Pensar antes de codar · Base do SDD</p>
+  <h1>BDD: descrever o comportamento com exemplos antes de codar</h1>
+  <p class="lead">Ao final desta aula você vai saber de onde veio o BDD, escrever cenários Gherkin declarativos, conduzir um Example Mapping e transformar os cenários de uma spec OpenSpec em testes que rodam com o <code>behave</code>.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#origem">De onde veio o BDD</a></li>
+    <li><a href="#definicao">O que é BDD (e o que não é)</a></li>
+    <li><a href="#linguagem">Linguagem ubíqua</a></li>
+    <li><a href="#gherkin">Given/When/Then e Gherkin</a></li>
+    <li><a href="#descoberta">Três Amigos e Example Mapping</a></li>
+    <li><a href="#declarativo">Cenários declarativos x imperativos</a></li>
+    <li><a href="#lab">Laboratório: behave rodando de verdade</a></li>
+    <li><a href="#sdd">Ligação com SDD/OpenSpec</a></li>
+    <li><a href="#videos">Vídeos</a></li>
+    <li><a href="#leituras">Leituras</a></li>
+    <li><a href="#exercicio">Exercício prático</a></li>
+    <li><a href="#quiz">Quiz de fixação</a></li>
+  </ol>
+</nav>
+
+<h2 id="origem">1. De onde veio o BDD</h2>
+<p>Dan North (hoje Daniel Terhorst-North) ensinava TDD (Test-Driven Development, desenvolvimento guiado por testes) em projetos diferentes e via sempre as mesmas dúvidas: por onde começar, o que testar, o que não testar, como chamar o teste, por que ele falhou.</p>
+<p>Ele percebeu que a palavra <b>“teste”</b> atrapalhava. Quem ouve “teste” pensa em conferir código pronto. Quando a conversa mudava para <b>“comportamento”</b> (o que o sistema deve fazer), as dúvidas sumiam. Daí o nome: <b>Behavior-Driven Development</b>, desenvolvimento guiado por comportamento.</p>
+<p>O artigo dele, <a href="https://dannorth.net/introducing-bdd/" target="_blank" rel="noopener">“Introducing BDD”</a>, saiu primeiro na revista <i>Better Software</i>, em março de 2006. Os passos principais da história, segundo o próprio texto:</p>
+<ul>
+  <li><b>Nomes de teste viram frases.</b> Começar com “should” (deve) força a pensar num comportamento só. O modelo é “a classe deve fazer algo”; se o nome não cabe nele, o comportamento talvez pertença a outra classe.</li>
+  <li><b>JBehave.</b> No fim de 2003 ele começou a escrever um substituto do JUnit sem a palavra “test”, com vocabulário de comportamento.</li>
+  <li><b>Por onde começar.</b> Pergunte qual é a coisa mais importante que o sistema ainda não faz. Se ele deveria fazer X, o próximo método é <code>shouldDoX()</code>.</li>
+  <li><b>Requisitos também são comportamento.</b> Com o analista de negócio Chris Matts, ele chegou ao modelo <b>Given/When/Then</b> para critérios de aceite.</li>
+  <li><b>Critérios de aceite executáveis.</b> Se o cenário tem estrutura fixa, uma ferramenta consegue rodá-lo.</li>
+</ul>
+
+<div class="analogia"><b>Analogia</b>
+A regra do impedimento no futebol cabe em uma frase, mas ninguém entende de verdade até ver lances. O árbitro aprende com <b>exemplos de lances</b>: “jogador aqui, zagueiro ali, bola saiu nesse momento: impedido”. BDD faz o mesmo com software. A regra de negócio fica clara quando vira exemplos concretos que todos olham juntos.</div>
+
+<h2 id="definicao">2. O que é BDD (e o que não é)</h2>
+<div class="ideia"><b>Ideia central</b>
+BDD é uma prática de <b>colaboração</b>: negócio, desenvolvimento e teste conversam sobre <b>exemplos concretos</b> de comportamento, escrevem esses exemplos numa linguagem que todos leem, e depois os automatizam como testes. A ordem importa: <b>conversa, depois documento, depois automação</b>.</div>
+<table>
+  <tr><th>BDD é</th><th>BDD não é</th></tr>
+  <tr><td>Descobrir regras de negócio com exemplos<br>Vocabulário comum entre negócio e time técnico<br>Cenários que viram documentação viva<br>Uma forma de decidir o que construir a seguir</td>
+      <td>Instalar o Cucumber ou o behave<br>Testes de interface clicando em botões<br>Um QA escrevendo Gherkin sozinho depois do código<br>Trocar os testes unitários por cenários</td></tr>
+</table>
+
+<div class="armadilha"><b>Armadilha comum</b>
+Achar que BDD é a ferramenta. Um time que escreve arquivos <code>.feature</code> sem conversar com ninguém só ganhou um jeito mais verboso de escrever teste. O valor está na conversa que gera os exemplos. A automação é o bônus.</div>
+
+<h2 id="linguagem">3. Linguagem ubíqua</h2>
+<p>No artigo, North conta que, na mesma época, Eric Evans publicou <i>Domain-Driven Design</i>. Evans propõe uma <b>linguagem ubíqua</b> (<i>ubiquitous language</i>): um vocabulário do negócio, combinado entre todos, que aparece na conversa, no documento e no código.</p>
+<p>BDD empresta essa ideia. Se o negócio diz “tarefa concluída”, o cenário diz “concluída” e o código tem <code>concluida</code>. Não aparece <code>status == 3</code> num lugar, “finalizada” em outro e “done” num terceiro.</p>
+<pre><code><span class="c"># Mesma regra, vocabulários diferentes: fonte de bug</span>
+Negócio:  "tarefa concluída vai para o fim"
+Ticket:   "itens finalizados embaixo"
+Código:   if t.status == 3: ...
+
+<span class="c"># Com linguagem ubíqua</span>
+Negócio:  "tarefa concluída vai para o fim"
+Cenário:  Dado a tarefa "D" com prioridade alta, já concluída
+Código:   tarefa.concluida</code></pre>
+
+<h2 id="gherkin">4. Given/When/Then e Gherkin</h2>
+<p>Martin Fowler resume o modelo Given/When/Then, criado por North e Matts, como uma forma de dividir um cenário em três partes:</p>
+<table>
+  <tr><th>Parte</th><th>Papel</th><th>No todo-app</th></tr>
+  <tr><td><b>Given</b> (Dado)</td><td>Estado inicial, o contexto antes da ação</td><td>Dado as tarefas pendentes A (baixa), B (alta) e C (média)</td></tr>
+  <tr><td><b>When</b> (Quando)</td><td>A ação ou evento que está sendo especificado</td><td>Quando eu ordeno a lista por prioridade</td></tr>
+  <tr><td><b>Then</b> (Então)</td><td>O resultado esperado, observável de fora</td><td>Então vejo as tarefas na ordem B, C, A</td></tr>
+</table>
+<p><b>Gherkin</b> é a linguagem estruturada que o Cucumber criou para escrever esses cenários em arquivos <code>.feature</code>. A documentação do Cucumber diz que ela foi traduzida para mais de 70 idiomas, inclusive português. As palavras-chave principais:</p>
+<table>
+  <tr><th>Inglês</th><th>Português</th><th>Para quê</th></tr>
+  <tr><td><code>Feature</code></td><td><code>Funcionalidade</code></td><td>Agrupa cenários de uma capacidade do sistema</td></tr>
+  <tr><td><code>Rule</code></td><td><code>Regra</code></td><td>Uma regra de negócio (existe desde o Gherkin 6)</td></tr>
+  <tr><td><code>Scenario</code> / <code>Example</code></td><td><code>Cenário</code> / <code>Exemplo</code></td><td>Um exemplo concreto</td></tr>
+  <tr><td><code>Given</code>, <code>When</code>, <code>Then</code>, <code>And</code>, <code>But</code></td><td><code>Dado</code>, <code>Quando</code>, <code>Então</code>, <code>E</code>, <code>Mas</code></td><td>Os passos (steps)</td></tr>
+  <tr><td><code>Background</code></td><td><code>Contexto</code></td><td>Passos “Dado” comuns a todos os cenários</td></tr>
+  <tr><td><code>Scenario Outline</code> + <code>Examples</code></td><td><code>Esquema do Cenário</code> + <code>Exemplos</code></td><td>Mesmo cenário rodado com uma tabela de valores</td></tr>
+</table>
+<p>A documentação do Cucumber faz um alerta importante sobre o <b>Then</b>: o resultado deve ser uma <b>saída observável</b> (tela, relatório, mensagem), e não algo enterrado no sistema, como um registro no banco.</p>
+
+<div class="armadilha"><b>Armadilha comum</b>
+Vários <code>When</code> no mesmo cenário (“quando cria, e quando edita, e quando apaga…”). Isso é um roteiro de teste, não um exemplo de comportamento. Um cenário bom tem <b>uma</b> ação e testa <b>uma</b> regra. Se precisou de duas ações, provavelmente são dois cenários.</div>
+
+<h2 id="descoberta">5. Três Amigos e Example Mapping</h2>
+<h3>Três Amigos</h3>
+<p>Segundo o glossário da Agile Alliance, “Three Amigos” são as três perspectivas principais para examinar um pedaço de trabalho: <b>negócio</b> (que problema resolver?), <b>desenvolvimento</b> (como construir?) e <b>teste</b> (o que pode dar errado?). O termo, nesse sentido, foi usado primeiro por George Dinwiddie, em 2009. Não precisam ser três pessoas fixas. Precisam ser três pontos de vista na mesma conversa, antes do código.</p>
+
+<h3>Example Mapping</h3>
+<p>Matt Wynne, do time do Cucumber, publicou em dezembro de 2015 a técnica <b>Example Mapping</b> (mapa de exemplos): uma conversa curta, com cartões coloridos, para quebrar uma história em regras e exemplos.</p>
+<table>
+  <tr><th>Cartão</th><th>O que vai nele</th></tr>
+  <tr><td><b>Amarelo</b></td><td>A história em discussão, no topo da mesa</td></tr>
+  <tr><td><b>Azul</b></td><td>Regras (critérios de aceite) que o grupo já conhece</td></tr>
+  <tr><td><b>Verde</b></td><td>Exemplos que ilustram cada regra, embaixo dela</td></tr>
+  <tr><td><b>Vermelho</b></td><td>Perguntas que ninguém na sala sabe responder agora</td></tr>
+</table>
+<figure>
+  <img src="assets/example-mapping.svg" alt="Example Mapping da história Ordenar lista por prioridade: um cartão amarelo com a história, três cartões azuis de regras (pendentes da maior para a menor prioridade, concluídas vão para o fim, empate mantém a ordem de criação), cada um com um cartão verde de exemplo, e um cartão vermelho com a pergunta se concluídas também são ordenadas entre si.">
+  <figcaption>Example Mapping da história “ordenar por prioridade” do todo-app. Cada cartão verde vira um cenário; o vermelho é uma decisão de produto pendente.</figcaption>
+</figure>
+<p>Wynne sugere cerca de <b>25 minutos</b> por história bem entendida e dá sinais de leitura do mapa:</p>
+<ul>
+  <li><b>Muitos cartões vermelhos</b>: ainda falta aprender sobre a história. Não comece a codar.</li>
+  <li><b>Muitos cartões azuis</b>: a história é grande demais. Fatie.</li>
+  <li><b>Uma regra com muitos exemplos</b>: a regra talvez seja complexa demais e precise ser dividida.</li>
+</ul>
+<p>Repare que nada disso exige Gherkin. Na conversa, os exemplos podem ser rabiscos (“A baixa, B alta, C média → B, C, A”). O Gherkin vem depois, quando alguém passa os cartões verdes a limpo.</p>
+
+<h2 id="declarativo">6. Cenários declarativos x imperativos</h2>
+<div class="ideia"><b>Ideia central</b>
+Um cenário <b>declarativo</b> diz <b>o que</b> o usuário consegue e o que ele observa. Um cenário <b>imperativo</b> diz <b>como</b>, clique a clique. O guia “Writing better Gherkin” do Cucumber recomenda o declarativo: ele continua válido quando a interface muda e lê como documentação.</div>
+<div class="lado">
+<div><b>Imperativo (frágil)</b>
+<pre><code><span class="k">Cenário:</span> Ordenar por prioridade
+  <span class="k">Dado</span> que abro a página /tarefas
+  <span class="k">E</span> digito "A" no campo "título"
+  <span class="k">E</span> escolho "baixa" no select
+  <span class="k">E</span> clico no botão "Salvar"
+  <span class="k">E</span> digito "B" no campo "título"
+  <span class="k">E</span> escolho "alta" no select
+  <span class="k">E</span> clico no botão "Salvar"
+  <span class="k">Quando</span> clico no ícone ⇅
+  <span class="k">Então</span> a 1ª linha da tabela
+       contém "B"</code></pre></div>
+<div><b>Declarativo (robusto)</b>
+<pre><code><span class="k">Cenário:</span> Prioridades diferentes
+  <span class="k">Dado</span> as tarefas pendentes:
+    | tarefa | prioridade |
+    | A      | baixa      |
+    | B      | alta       |
+  <span class="k">Quando</span> eu ordeno a lista
+       por prioridade
+  <span class="k">Então</span> vejo as tarefas
+       na ordem "B, A"</code></pre></div>
+</div>
+<p>Se amanhã o botão “Salvar” virar atalho de teclado, o cenário da esquerda quebra e o da direita não muda. O “como” fica nas <b>step definitions</b> (o código que liga cada frase ao sistema), que é o lugar certo para detalhes técnicos.</p>
+
+<div class="armadilha"><b>Armadilha comum</b>
+Detalhe técnico vazando para o cenário: URL, id de campo, nome de tabela, JSON. Pergunte: “alguém de negócio entenderia e concordaria com esta frase?”. Se não, ela pertence à step definition, não ao cenário.</div>
+
+<h2 id="lab">7. Laboratório: behave rodando de verdade</h2>
+<p>O <a href="https://behave.readthedocs.io/en/stable/" target="_blank" rel="noopener">behave</a> é a ferramenta de BDD mais usada em Python. Ele lê arquivos <code>.feature</code> e chama funções Python para cada passo. O laboratório desta aula fica em <code>topicos/bdd/lab/</code>:</p>
+<pre><code>lab/
+├── behave.ini                         <span class="c"># ignora cenários @wip por padrão</span>
+├── tarefas.py                         <span class="c"># domínio mínimo do todo-app</span>
+└── features/
+    ├── ordenar_por_prioridade.feature <span class="c"># os cenários (em português)</span>
+    └── steps/
+        └── passos_tarefas.py          <span class="c"># step definitions: frase → código</span></code></pre>
+<p>Os cenários vieram da spec <code>task-priority</code> do <code>todo-app</code>, acrescidos do que saiu do Example Mapping (empate e prioridade inválida). Um trecho do <code>.feature</code>:</p>
+<pre><code><span class="c"># language: pt</span>
+<span class="k">Funcionalidade:</span> Prioridade das tarefas
+  Para fazer primeiro o que é mais urgente
+  Como usuário do todo-app
+  Quero dar prioridade às tarefas e ver a lista ordenada por ela
+
+  <span class="k">Regra:</span> A lista ordenada mostra pendentes primeiro, da maior para a menor prioridade
+
+    <span class="k">Cenário:</span> Tarefa concluída vai para o fim
+      <span class="k">Dado</span> a tarefa "D" com prioridade alta, já concluída
+      <span class="k">E</span> a tarefa "E" com prioridade baixa, pendente
+      <span class="k">Quando</span> eu ordeno a lista por prioridade
+      <span class="k">Então</span> vejo as tarefas na ordem "E, D"</code></pre>
+<p>E a step definition que casa com o último passo. O texto entre chaves vira parâmetro:</p>
+<pre><code><span class="k">@then</span>('vejo as tarefas na ordem "{ordem}"')
+def passo_conferir_ordem(context, ordem):
+    esperado = [t.strip() for t in ordem.split(",")]
+    obtido = [t.titulo for t in context.resultado]
+    assert obtido == esperado, f"esperado {esperado}, obtido {obtido}"</code></pre>
+
+<h3>Como rodar na aula</h3>
+<pre><code>cd ~/Estudos/topicos/bdd/lab
+~/.local/share/estudos-venv/bin/behave            <span class="c"># roda os cenários</span>
+~/.local/share/estudos-venv/bin/behave --tags=wip <span class="c"># roda o rascunho sem step definition</span></code></pre>
+<p>Saída real da primeira execução (final do relatório):</p>
+<pre><code>1 feature passed, 0 failed, 0 skipped
+2 rules passed, 0 failed, 1 skipped
+7 scenarios passed, 0 failed, 1 skipped
+19 steps passed, 0 failed, 3 skipped</code></pre>
+<p>O cenário pulado é um rascunho marcado com <code>@wip</code> (work in progress): “Subir a prioridade de uma tarefa”. A frase do <code>Quando</code> ainda não tem código. Rodando com <code>--tags=wip</code>, o behave mostra o esqueleto que falta:</p>
+<pre><code>You can implement step definitions for undefined steps with these snippets:
+
+from behave.api.pending_step import StepNotImplementedError
+@when(u'eu mudo a prioridade de "Pagar boleto" para alta')
+def step_impl(context):
+    raise StepNotImplementedError(u'When eu mudo a prioridade de "Pagar boleto" para alta')</code></pre>
+<p>Esse é o ritmo do BDD: o cenário existe antes do código, falha (ou fica indefinido), e você escreve o código até ele passar.</p>
+<div class="ideia"><b>Experimente quebrar</b>
+Em <code>tarefas.py</code>, troque a chave de ordenação por <code>key=lambda t: PRIORIDADES.index(t.prioridade)</code> (sem o <code>t.concluida</code>) e rode de novo. Só o cenário “Tarefa concluída vai para o fim” falha, com a mensagem <code>esperado ['E', 'D'], obtido ['D', 'E']</code>. O nome do cenário já diz qual regra de negócio quebrou. Depois desfaça.</div>
+
+<h2 id="sdd">8. Ligação com SDD/OpenSpec</h2>
+<p>Você já escreveu cenários BDD sem chamar assim. Todo <code>#### Scenario:</code> de uma spec OpenSpec usa <b>WHEN/THEN</b> (e às vezes <b>GIVEN</b>): é o modelo de North e Matts, com sintaxe de markdown no lugar de Gherkin.</p>
+<figure>
+  <img style="max-width:32rem;margin:0 auto" src="assets/bdd-fluxo.svg" alt="Fluxo de cima para baixo: uma história passa pelo Example Mapping com os Três Amigos, que produz regras, exemplos e perguntas. Perguntas voltam para o Example Mapping quando alguém descobre a resposta. Regras e exemplos viram cenários em Gherkin, que alimentam tanto a spec OpenSpec quanto os testes executáveis, e os testes guiam o código.">
+  <figcaption>O BDD fica <b>antes</b> do OpenSpec: a conversa produz os exemplos, e os exemplos viram cenários na spec e testes no código.</figcaption>
+</figure>
+<table>
+  <tr><th>BDD / Example Mapping</th><th>OpenSpec</th></tr>
+  <tr><td>Cartão amarelo (história)</td><td><code>proposal.md</code>: o porquê da change</td></tr>
+  <tr><td>Cartão azul (regra)</td><td><code>### Requirement:</code> com SHALL</td></tr>
+  <tr><td>Cartão verde (exemplo)</td><td><code>#### Scenario:</code> com GIVEN/WHEN/THEN</td></tr>
+  <tr><td>Cartão vermelho (pergunta)</td><td>Ponto em aberto: resolva no <code>/openspec-explore</code> antes do <code>/openspec-propose</code></td></tr>
+  <tr><td>Step definitions + código</td><td><code>design.md</code> e <code>tasks.md</code>: o como</td></tr>
+</table>
+<p>Na prática, três hábitos de BDD melhoram muito suas specs:</p>
+<ol>
+  <li><b>Faça um Example Mapping antes do propose.</b> Se sobraram cartões vermelhos, a IA vai preencher essas lacunas por você, do jeito dela.</li>
+  <li><b>Escreva cenários declarativos.</b> “O usuário ordena por prioridade”, nunca “clica no ícone ⇅”. Spec com detalhe de tela é design vazando.</li>
+  <li><b>Peça à IA que transforme cada Scenario em teste.</b> No <code>tasks.md</code>, inclua uma tarefa “criar testes a partir dos cenários da spec”. Foi o que este laboratório fez à mão.</li>
+</ol>
+<div class="armadilha"><b>Cuidado</b>
+OpenSpec não roda Gherkin. Os cenários da spec são texto; quem garante que o código obedece são os testes que você (ou a IA) escrever a partir deles. Spec sem teste é só intenção.</div>
+
+<h2 id="videos">9. Vídeos</h2>
+<div class="videos">
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=QOR9A1o0C9o" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/QOR9A1o0C9o/hqdefault.jpg" alt="Miniatura do vídeo BDD - a conversation with Dan North"></a>
+    <div class="info"><b>BDD - a conversation with Dan North</b>
+      <div class="meta">Agile TV · inglês · 20 min</div>
+      O criador do BDD explica, em conversa, qual é o núcleo da prática e por que ela não é sobre ferramenta.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=OhDUlzpbeoc" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/OhDUlzpbeoc/hqdefault.jpg" alt="Miniatura do vídeo Example Mapping, CukenFest London"></a>
+    <div class="info"><b>Example Mapping | CukenFest London</b>
+      <div class="meta">Aslak Hellesøy · inglês · 15 min</div>
+      O criador do Cucumber mostra a técnica de Matt Wynne com cartões, do jeito que se faz numa reunião real.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=SXaK4mhaerE" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/SXaK4mhaerE/hqdefault.jpg" alt="Miniatura do vídeo Introdução ao BDD e a sintaxe Gherkin"></a>
+    <div class="info"><b>Introdução ao BDD e a sintaxe Gherkin</b>
+      <div class="meta">Konia Tecnologia · português · 1h12</div>
+      Introdução em português, feita por um time de QA, com a sintaxe Gherkin passo a passo.</div>
+  </div>
+  <div class="video">
+    <a href="https://www.youtube.com/watch?v=LuCqnxGxIPE" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/LuCqnxGxIPE/hqdefault.jpg" alt="Miniatura do vídeo 3 Reasons Why BDD Is Failing You"></a>
+    <div class="info"><b>3 Reasons Why BDD Is Failing You</b>
+      <div class="meta">Modern Software Engineering (Dave Farley) · inglês · 18 min</div>
+      Os erros mais comuns ao adotar BDD e escrever Gherkin, para você não repetir.</div>
+  </div>
+</div>
+
+<h2 id="leituras">10. Leituras</h2>
+<ul class="leituras">
+  <li><a href="https://dannorth.net/introducing-bdd/" target="_blank" rel="noopener"><b>Introducing BDD</b></a> · Dan North (2006). A fonte original: como o BDD nasceu dos problemas de ensinar TDD.</li>
+  <li><a href="https://cucumber.io/blog/bdd/example-mapping-introduction/" target="_blank" rel="noopener"><b>Introducing Example Mapping</b></a> · Matt Wynne (Cucumber, 2015). O texto que apresentou os quatro cartões e o limite de 25 minutos.</li>
+  <li><a href="https://martinfowler.com/bliki/GivenWhenThen.html" target="_blank" rel="noopener"><b>GivenWhenThen</b></a> · Martin Fowler (2013). Uma página que define bem cada parte do modelo.</li>
+  <li><a href="https://cucumber.io/docs/bdd/better-gherkin/" target="_blank" rel="noopener"><b>Writing better Gherkin</b></a> · documentação do Cucumber. Guia curto sobre cenários declarativos x imperativos.</li>
+  <li><a href="https://behave.readthedocs.io/en/stable/" target="_blank" rel="noopener"><b>behave documentation</b></a> · documentação oficial. Referência do laboratório: steps, parâmetros, tabelas e tags.</li>
+</ul>
+
+<h2 id="exercicio">11. Exercício prático</h2>
+<div class="pratica"><b>Sua vez</b>
+Faça um Example Mapping (pode ser num papel) para esta história do todo-app e escreva os cenários em Gherkin:<br>
+<i>“Como usuário, quero buscar tarefas pelo título para achar rápido o que preciso.”</i><br>
+Meta: pelo menos 2 regras, 1 exemplo por regra e 1 pergunta vermelha. Depois escreva os cenários de forma declarativa.</div>
+<details><summary>Dica 1: que regras procurar</summary>
+Pense nas bordas: a busca diferencia maiúsculas de minúsculas? Acha pedaço da palavra (“bol” acha “Pagar boleto”)? O que aparece quando nada é encontrado? Tarefas concluídas entram no resultado?</details>
+<details><summary>Dica 2: estrutura do Gherkin</summary>
+Uma <code>Regra:</code> por cartão azul. Em cada uma, um <code>Cenário:</code> com <code>Dado</code> (tarefas existentes, em tabela), um único <code>Quando</code> (a busca) e um <code>Então</code> observável (quais tarefas aparecem). Nada de “digito no campo” ou “clico na lupa”.</details>
+<details><summary>Exemplo de resposta</summary>
+<p><b>Mapa:</b> amarelo “Buscar por título”. Azuis: “ignora maiúsculas/minúsculas”, “acha trecho do título”, “sem resultado mostra aviso”. Vermelho: “concluídas aparecem na busca?” (decisão de produto).</p>
+<pre><code><span class="c"># language: pt</span>
+<span class="k">Funcionalidade:</span> Buscar tarefas pelo título
+
+  <span class="k">Contexto:</span>
+    <span class="k">Dado</span> as tarefas pendentes:
+      | tarefa         | prioridade |
+      | Pagar boleto   | alta       |
+      | Regar plantas  | baixa      |
+
+  <span class="k">Regra:</span> A busca ignora maiúsculas e minúsculas
+
+    <span class="k">Cenário:</span> Termo em maiúsculas
+      <span class="k">Quando</span> eu busco por "BOLETO"
+      <span class="k">Então</span> vejo apenas a tarefa "Pagar boleto"
+
+  <span class="k">Regra:</span> A busca acha trechos do título
+
+    <span class="k">Cenário:</span> Pedaço de palavra
+      <span class="k">Quando</span> eu busco por "plan"
+      <span class="k">Então</span> vejo apenas a tarefa "Regar plantas"
+
+  <span class="k">Regra:</span> Busca sem resultado avisa o usuário
+
+    <span class="k">Cenário:</span> Nada encontrado
+      <span class="k">Quando</span> eu busco por "mercado"
+      <span class="k">Então</span> vejo o aviso "Nenhuma tarefa encontrada"</code></pre>
+<p>A pergunta vermelha não vira cenário ainda. Primeiro alguém decide; só então ela vira regra.</p>
+</details>
+
+<h2 id="quiz">12. Quiz de fixação</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="North percebeu que a palavra “teste” gerava confusão; falar de “comportamento” tornava claro por onde começar e o que verificar.">
+  <div class="q">1. Qual problema levou Dan North a propor o BDD?</div>
+  <button class="op">Ferramentas de teste da época eram lentas demais para rodar</button>
+  <button class="op">Analistas de negócio não queriam mais escrever requisitos</button>
+  <button class="op">Quem aprendia TDD se confundia com a própria palavra “teste”</button>
+  <button class="op">Testes de interface quebravam a cada mudança de layout</button>
+</div>
+
+<div class="quiz" data-certa="0" data-porque="No Example Mapping, cartões vermelhos são perguntas sem resposta. Muitos deles indicam que a história ainda não está pronta para ser desenvolvida.">
+  <div class="q">2. No Example Mapping, o que indica uma mesa com muitos cartões vermelhos?</div>
+  <button class="op">Ainda falta aprender muito sobre a história antes de codar</button>
+  <button class="op">A história é grande demais e precisa ser fatiada agora</button>
+  <button class="op">Há regras demais com exemplos repetidos entre si</button>
+  <button class="op">O time está pronto e já pode escrever os testes</button>
+</div>
+
+<div class="quiz" data-certa="3" data-porque="O cenário declarativo descreve o que o usuário consegue e observa; detalhes de interface ficam nas step definitions.">
+  <div class="q">3. Qual passo é o mais declarativo?</div>
+  <button class="op">Quando clico no ícone de setas no topo da tabela</button>
+  <button class="op">Quando envio um POST para /tarefas/ordenar com JSON</button>
+  <button class="op">Quando seleciono "prioridade" no campo id="ordem"</button>
+  <button class="op">Quando eu ordeno a lista de tarefas por prioridade</button>
+</div>
+
+<div class="quiz" data-certa="1" data-porque="Os Scenarios das specs OpenSpec já usam GIVEN/WHEN/THEN. Os cartões verdes do Example Mapping viram esses cenários.">
+  <div class="q">4. Onde os exemplos do BDD aparecem numa change do OpenSpec?</div>
+  <button class="op">No tasks.md, como lista de passos de implementação</button>
+  <button class="op">Nos Scenarios da spec, no formato GIVEN/WHEN/THEN</button>
+  <button class="op">No design.md, como justificativa das decisões técnicas</button>
+  <button class="op">No config.yaml, como regras gerais do projeto inteiro</button>
+</div>
+
+<div class="quiz" data-certa="2" data-porque="Ferramentas como behave e Cucumber automatizam os exemplos, mas o valor do BDD vem da conversa que os produz.">
+  <div class="q">5. Qual afirmação sobre BDD está correta?</div>
+  <button class="op">Fazer BDD exige usar Cucumber, behave ou ferramenta parecida</button>
+  <button class="op">Cenários BDD substituem os testes unitários do sistema</button>
+  <button class="op">A conversa com exemplos vem antes da automação dos testes</button>
+  <button class="op">Quem escreve os cenários é o QA, depois do código pronto</button>
+</div>
+
+<footer class="fim">
+  Dúvidas? Pergunte ao Professor no chat.<br>
+  <a href="../../painel.html">Voltar ao painel</a>
+</footer>
+</main>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>
