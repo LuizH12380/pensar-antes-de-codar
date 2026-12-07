@@ -31,7 +31,7 @@ for t in topicos:
     else:
         aulas_av.append({"id": t["id"], "titulo": t["titulo"], "arquivo": t["aula"], "minutos": t.get("tempo_min", 45)})
 cursos.append({
-    "id": "pensar-antes-de-codar", "titulo": "Pensar antes de codar", "nivel": "Avançado", "ordem": 100, "cor": "#14213D",
+    "id": "pensar-antes-de-codar", "titulo": "Pensar antes de codar", "nivel": "Avançado", "ordem": 100, "cor": "#F472B6",
     "descricao": "SDD com OpenSpec, BDD, TDD, requisitos, ADR, DDD e organização para programar bem com IA.",
     "extra": "vídeos e leituras", "painel": "painel.html", "aulas": aulas_av,
 })

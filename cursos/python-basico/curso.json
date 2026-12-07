@@ -3,7 +3,7 @@
   "titulo": "Lógica e programação com Python",
   "nivel": "Para quem está começando",
   "ordem": 1,
-  "cor": "#0B7A75",
+  "cor": "#2DD4BF",
   "descricao": "Do zero ao primeiro programa útil: variáveis, decisões, repetições, listas e funções, com exercícios que rodam no navegador.",
   "extra": "exercícios com correção automática",
   "aulas": [

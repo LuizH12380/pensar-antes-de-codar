@@ -3,7 +3,7 @@
   "titulo": "Segurança básica",
   "nivel": "Para quem está começando",
   "ordem": 4,
-  "cor": "#B5552B",
+  "cor": "#FB923C",
   "descricao": "Proteja suas contas e seu código: senhas, golpes, criptografia, segredos e as falhas mais comuns em aplicações web.",
   "extra": "exemplos práticos de ataque e defesa",
   "aulas": [

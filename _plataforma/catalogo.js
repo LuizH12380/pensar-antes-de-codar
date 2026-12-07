@@ -8,7 +8,7 @@ window.CATALOGO = {
    "titulo": "Terminal, Git e GitHub",
    "nivel": "Para quem está começando",
    "ordem": 2,
-   "cor": "#6B5BA8",
+   "cor": "#A78BFA",
    "descricao": "Use o terminal sem medo, versione seu código com Git e publique e colabore no GitHub.",
    "extra": "atividades no seu computador",
    "aulas": [
@@ -74,7 +74,7 @@ window.CATALOGO = {
    "titulo": "Lógica e programação com Python",
    "nivel": "Para quem está começando",
    "ordem": 1,
-   "cor": "#0B7A75",
+   "cor": "#2DD4BF",
    "descricao": "Do zero ao primeiro programa útil: variáveis, decisões, repetições, listas e funções, com exercícios que rodam no navegador.",
    "extra": "exercícios com correção automática",
    "aulas": [
@@ -140,7 +140,7 @@ window.CATALOGO = {
    "titulo": "Segurança básica",
    "nivel": "Para quem está começando",
    "ordem": 4,
-   "cor": "#B5552B",
+   "cor": "#FB923C",
    "descricao": "Proteja suas contas e seu código: senhas, golpes, criptografia, segredos e as falhas mais comuns em aplicações web.",
    "extra": "exemplos práticos de ataque e defesa",
    "aulas": [
@@ -200,7 +200,7 @@ window.CATALOGO = {
    "titulo": "Web e redes",
    "nivel": "Para quem está começando",
    "ordem": 3,
-   "cor": "#2F6DB5",
+   "cor": "#60A5FA",
    "descricao": "Entenda o caminho de um clique até a resposta: IP, DNS, HTTP, APIs, e crie sua primeira página com HTML e CSS.",
    "extra": "editor de HTML ao vivo",
    "aulas": [
@@ -260,7 +260,7 @@ window.CATALOGO = {
    "titulo": "Pensar antes de codar",
    "nivel": "Avançado",
    "ordem": 100,
-   "cor": "#14213D",
+   "cor": "#F472B6",
    "descricao": "SDD com OpenSpec, BDD, TDD, requisitos, ADR, DDD e organização para programar bem com IA.",
    "extra": "vídeos e leituras",
    "painel": "painel.html",

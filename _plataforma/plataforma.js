@@ -16,6 +16,14 @@
   E.aulas = E.aulas || {}; E.atividades = E.atividades || {}; E.exercicios = E.exercicios || {};
   const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(E)); } catch (e) { /* sem armazenamento */ } };
 
+  const ICONES = {
+    'python-basico': '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+    'git-github': '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
+    'web-redes': '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15 15 0 0 1 4 10 15 15 0 0 1-4 10 15 15 0 0 1-4-10 15 15 0 0 1 4-10z"/>',
+    'seguranca-basica': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>',
+    'pensar-antes-de-codar': '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',
+  };
+  const icone = (id, cls) => `<span class="${cls || 'ico'}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONES[id] || ICONES['python-basico']}</svg></span>`;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const cursos = C.cursos.slice().sort((a, b) => a.ordem - b.ordem);
   const todas = [];
@@ -44,7 +52,7 @@
         const p = pctCurso(c);
         const aberto = atual && atual.curso.id === c.id;
         return `<details ${aberto ? 'open' : ''} style="--cor:${esc(c.cor)}">
-          <summary><span class="nome">${esc(c.titulo)}</span><span class="pct">${p.f}/${p.n}</span><span class="mini"><span style="width:${p.p}%"></span></span></summary>
+          <summary>${icone(c.id)}<span class="nome">${esc(c.titulo)}</span><span class="pct">${p.f}/${p.n}</span><span class="mini"><span style="width:${p.p}%"></span></span></summary>
           <ol>${c.aulas.map(a => {
             const k = c.id + '/' + a.id; const feita = !!E.aulas[k]; const eAtual = atual && atual.chave === k;
             return `<li><a href="${RAIZ}${esc(a.arquivo)}" class="${feita ? 'feita' : ''} ${eAtual ? 'atual' : ''}" ${eAtual ? 'aria-current="page"' : ''}>
@@ -129,10 +137,12 @@
     const niveis = [...new Set(cursos.map(c => c.nivel))];
     alvo.innerHTML = `
       <section class="hero">
-        <div><p>${esc(C.subtitulo || '')}</p><h1>${esc(C.titulo)}</h1><p>${esc(C.descricao || '')}</p></div>
-        <div class="anel-num" aria-live="polite">${g.p}%<small>${g.f} de ${g.n} aulas concluídas</small></div>
+        <div class="hero-txt"><span class="selo">Gratuito · em português · no seu ritmo</span><h1>${esc(C.titulo)}</h1><p>${esc(C.descricao || '')}</p>
+          <div class="numeros"><span><b>${cursos.length}</b> cursos</span><span><b>${todas.length}</b> aulas</span><span><b>${todas.reduce((s, a) => s + (a.minutos || 0), 0) / 60 | 0} h</b> de conteúdo</span></div></div>
+        <div class="anel" aria-live="polite"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" class="trilho"/><circle cx="18" cy="18" r="15.9" class="valor" stroke-dasharray="${g.p} 100"/></svg>
+          <div><b>${g.p}%</b><small>${g.f} de ${g.n} aulas</small></div></div>
       </section>
-      ${px ? `<div class="continuar-box"><div><small>${comecou ? 'Continuar de onde parei' : 'Comece por aqui'}</small><b>${esc(px.curso.titulo)}: ${esc(px.titulo)}</b></div>
+      ${px ? `<div class="continuar-box" style="--cor:${px ? esc(px.curso.cor) : ''}">${px ? icone(px.curso.id, 'ico grande') : ''}<div class="cont-txt"><small>${comecou ? 'Continuar de onde parei' : 'Comece por aqui'}</small><b>${esc(px.titulo)}</b><small>${esc(px.curso.titulo)}</small></div>
         <a class="botao" href="${RAIZ}${esc(px.arquivo)}">${comecou ? 'Continuar' : 'Começar'}</a></div>`
         : '<div class="continuar-box"><div><b>Você concluiu todas as aulas.</b><small>Revise os cursos de tempos em tempos.</small></div></div>'}
       ${!comecou ? `<h2>Como funciona</h2><ol class="passos">
@@ -144,6 +154,7 @@
         const p = pctCurso(c); const prox = c.aulas.find(a => !E.aulas[c.id + '/' + a.id]) || c.aulas[0];
         const min = c.aulas.reduce((s, a) => s + (a.minutos || 0), 0);
         return `<article class="curso-card" style="--cor:${esc(c.cor)}">
+          <div class="cc-topo">${icone(c.id, 'ico grande')}<span class="cc-pct">${p.p}%</span></div>
           <h3>${esc(c.titulo)}</h3><p>${esc(c.descricao)}</p>
           <div class="meta"><span>${c.aulas.length} aulas</span>${min ? `<span>~${Math.round(min / 60)} h</span>` : ''}${c.extra ? `<span>${esc(c.extra)}</span>` : ''}</div>
           <div class="barra-c" role="progressbar" aria-valuenow="${p.p}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso em ${esc(c.titulo)}"><span style="width:${p.p}%"></span></div>

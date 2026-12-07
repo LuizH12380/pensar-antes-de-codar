@@ -3,7 +3,7 @@
   "titulo": "Web e redes",
   "nivel": "Para quem está começando",
   "ordem": 3,
-  "cor": "#2F6DB5",
+  "cor": "#60A5FA",
   "descricao": "Entenda o caminho de um clique até a resposta: IP, DNS, HTTP, APIs, e crie sua primeira página com HTML e CSS.",
   "extra": "editor de HTML ao vivo",
   "aulas": [
