@@ -13,7 +13,7 @@
 <header class="capa">
   <p class="serie">Trilha SDD + OpenSpec · Aula 2 de 2</p>
   <h1>OpenSpec na prática: do pedido à spec arquivada</h1>
-  <p class="lead">Você vai instalar o OpenSpec, entender cada arquivo que ele cria e percorrer o ciclo completo (propor, implementar e arquivar) num projeto de laboratório que já está pronto no seu computador.</p>
+  <p class="lead">Você vai instalar o OpenSpec, entender cada arquivo que ele cria e percorrer o ciclo completo (propor, implementar e arquivar) num projeto de laboratório pronto, que você baixa do GitHub na seção 8.</p>
 </header>
 
 <div class="fonte"><b>Versão usada nesta aula</b>
@@ -50,7 +50,7 @@ OpenSpec <b>2.2.0</b>, testado em 02/12/2026. Todos os comandos e saídas abaixo
 O OpenSpec separa <b>o que o sistema faz hoje</b> (pasta <code>openspec/specs/</code>) de <b>o que você propõe mudar</b> (pasta <code>openspec/changes/</code>). Uma mudança descreve só a diferença, o <b>delta</b>. Quando ela termina, o delta é aplicado às specs e a pasta da mudança vai para o histórico. É o nível <i>spec-anchored</i> da Aula 1.</div>
 
 <h2 id="instalar">2. Instalar e iniciar num projeto</h2>
-<p>Requer Node.js 22.20 ou mais novo. Nesta máquina ele já está instalado (comando <code>openspec</code>).</p>
+<p>Requer Node.js 22.20 ou mais novo. Depois de instalar, confira com <code>openspec --version</code>.</p>
 <pre><code><span class="c"># instalação global via npm</span>
 npm install -g @fission-ai/openspec@latest
 
@@ -308,8 +308,8 @@ Abra o Claude Code dentro da pasta do laboratório e peça <code>/openspec-propo
 <a href="https://github.com/Fission-AI/OpenSpec">Repositório oficial do OpenSpec</a> (README e pasta <code>docs/</code>). Para tirar dúvida sobre o formato, o próprio CLI responde: <code>openspec instructions specs --change &lt;nome&gt;</code>.</div>
 
 <footer class="fim">
-  <a href="../painel.html">← Voltar ao painel de estudos</a><br>
-  Fez o exercício? Me mande o caminho da change ou cole o delta no chat que eu corrijo com você.<br>
+  <a href="../index.html">← Voltar ao início</a><br>
+  Fez o exercício? Compare com as dicas acima e rode <code>openspec validate --strict</code>. Travou? <a class="duvida" href="https://github.com/LuizH12380/pensar-antes-de-codar/issues/new">Tirar dúvida ou avisar erro no GitHub</a>.<br>
   Anterior: <a href="aula-01-sdd.html">Aula 1 · SDD</a> · Consulta rápida: <a href="referencia/cola-sdd-openspec.html">folha de cola</a>
 </footer>
 </main>

@@ -259,5 +259,11 @@
     montarRodapeAula();
     montarAtividades();
     montarProjetos();
+    // Link de dúvida já abre a issue com o nome da aula e o endereço da página
+    const nomeAula = atual ? atual.titulo : document.title;
+    document.querySelectorAll('a.duvida').forEach(a => {
+      a.target = '_blank'; a.rel = 'noopener';
+      a.href = `${REPO}/issues/new?title=${encodeURIComponent('Dúvida: ' + nomeAula)}&body=${encodeURIComponent('Aula: ' + location.href.split('#')[0] + '\n\nMinha dúvida:\n')}`;
+    });
   });
 })();

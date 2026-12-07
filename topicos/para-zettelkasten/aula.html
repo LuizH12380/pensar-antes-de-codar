@@ -21,7 +21,7 @@ ul.leituras li { margin-bottom: .5rem; }
 <header class="capa">
   <p class="serie">Trilha Pensar antes de codar · Modelagem e organização</p>
   <h1>PARA e Zettelkasten: um lugar para cada coisa e uma rede para cada ideia</h1>
-  <p class="lead">Ao final desta aula você vai saber organizar arquivos e notas com o método PARA, escrever notas atômicas no estilo Zettelkasten, distinguir notas efêmeras, de literatura e permanentes, e montar isso no seu cofre do Obsidian em <code>~/Estudos</code> com três modelos prontos.</p>
+  <p class="lead">Ao final desta aula você vai saber organizar arquivos e notas com o método PARA, escrever notas atômicas no estilo Zettelkasten, distinguir notas efêmeras, de literatura e permanentes, e montar isso num cofre do Obsidian com três modelos prontos.</p>
 </header>
 
 <nav class="sumario" aria-label="Sumário">
@@ -120,9 +120,9 @@ O “cemitério de destaques”: centenas de trechos grifados e notas de literat
 <p>Regra prática: projetos consomem e produzem notas; as notas permanentes ficam numa pasta própria, fora das quatro categorias, e são ligadas a partir dos projetos. Quando o projeto vai para o arquivo, as ideias continuam vivas na rede.</p>
 
 <h2 id="obsidian">6. Aplicando no Obsidian</h2>
-<p>Seu cofre do Obsidian já é a pasta <code>~/Estudos</code>, e os plugins nativos <b>Templates</b>, <b>Daily notes</b>, <b>Backlinks</b> e <b>Graph view</b> já estão ativados nele.</p>
+<p>Um <b>cofre</b> (<i>vault</i>) do Obsidian é só uma pasta comum com arquivos Markdown. Instale o <a href="https://obsidian.md/download" target="_blank" rel="noopener">Obsidian</a> (gratuito), clique em <b>Create new vault</b> e escolha um nome, por exemplo <code>MeuCofre</code>. Em <b>Configurações → Plugins principais</b>, confira se <b>Templates</b>, <b>Daily notes</b>, <b>Backlinks</b> e <b>Graph view</b> estão ativados.</p>
 <h3>Estrutura de pastas sugerida</h3>
-<pre><code>~/Estudos/
+<pre><code>MeuCofre/
 ├── 0-Entrada/              <span class="c"># notas efêmeras e tudo que ainda não foi processado</span>
 ├── 1-Projetos/
 │   └── Trilha Pensar antes de codar/   <span class="c"># progresso, exercícios, entregas</span>
@@ -133,13 +133,9 @@ O “cemitério de destaques”: centenas de trechos grifados e notas de literat
 │   └── Literatura/         <span class="c"># notas de literatura, uma por fonte</span>
 ├── 4-Arquivo/
 ├── Zettelkasten/           <span class="c"># notas permanentes + MOCs (rede plana, sem subpastas)</span>
-│
-│   <span class="c"># o que já existe continua onde está:</span>
-├── SDD-OpenSpec/           <span class="c"># material das aulas 1 e 2</span>
-├── topicos/                <span class="c"># aulas desta trilha (inclui os modelos desta aula)</span>
-└── _compartilhado/         <span class="c"># CSS e scripts das aulas</span></code></pre>
-<div class="armadilha"><b>Não mova as pastas das aulas</b>
-<code>SDD-OpenSpec</code>, <code>topicos</code> e <code>_compartilhado</code> são material gerado, com links relativos entre si e com o painel. Trate-as como <b>recursos</b> no sentido do PARA, mas deixe onde estão. Crie as pastas novas ao lado delas. Se não quiser criar nada agora, tudo bem: comece só com <code>0-Entrada</code> e <code>Zettelkasten</code>.</div>
+└── Modelos/                <span class="c"># os três modelos desta aula</span></code></pre>
+<div class="ideia"><b>Comece pequeno</b>
+Não precisa criar tudo agora. Comece só com <code>0-Entrada</code> e <code>Zettelkasten</code> e crie as outras pastas quando precisar delas.</div>
 
 <h3>Os três modelos</h3>
 <p>Esta aula traz três modelos prontos em <code>topicos/para-zettelkasten/modelos/</code>:</p>
@@ -148,7 +144,7 @@ O “cemitério de destaques”: centenas de trechos grifados e notas de literat
   <li><b>Modelo - Nota permanente</b>: título como afirmação, a ideia em frases completas, exemplo, conexões com o porquê.</li>
   <li><b>Modelo - Nota de decisão</b>: contexto, opções, decisão e consequências. É um parente pessoal do ADR (<i>Architecture Decision Record</i>).</li>
 </ul>
-<p>Para usar sem copiar nada: <b>Configurações → Plugins principais → Templates → Template folder location</b> e informe <code>topicos/para-zettelkasten/modelos</code>. Depois, numa nota nova, rode no Command palette (<code>Ctrl+P</code>) o comando <b>“Templates: Insert template”</b>. Os modelos usam as variáveis <code>{{title}}</code> e <code>{{date}}</code>, que o Obsidian preenche com o título da nota e a data de hoje.</p>
+<p>Para usar sem copiar nada: <b>Configurações → Plugins principais → Templates → Template folder location</b> e informe <code>Modelos</code>, depois de copiar para essa pasta do cofre os três arquivos da pasta <code>modelos</code> (veja o cartão abaixo para baixar). Depois, numa nota nova, rode no Command palette (<code>Ctrl+P</code>) o comando <b>“Templates: Insert template”</b>. Os modelos usam as variáveis <code>{{title}}</code> e <code>{{date}}</code>, que o Obsidian preenche com o título da nota e a data de hoje.</p>
 <div class="projeto-repo" data-pasta="topicos/para-zettelkasten/modelos" data-titulo="Modelos de nota"></div>
 <h3>Hábitos que fazem o sistema funcionar</h3>
 <ul>
@@ -263,8 +259,8 @@ No vibe coding, a IA preenche as lacunas (quanto tempo vale o link?) sem avisar.
 </div>
 
 <footer class="fim">
-  Dúvidas? Pergunte ao Professor no chat.<br>
-  <a href="../../painel.html">Voltar ao painel</a>
+  Dúvidas? <a class="duvida" href="https://github.com/LuizH12380/pensar-antes-de-codar/issues/new">Tirar dúvida ou avisar erro no GitHub</a>.<br>
+  <a href="../../index.html">Voltar ao início</a>
 </footer>
 </main>
 <script src="../../_compartilhado/quiz.js"></script>
