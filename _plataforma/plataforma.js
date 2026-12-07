@@ -21,6 +21,7 @@
     'git-github': '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
     'web-redes': '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15 15 0 0 1 4 10 15 15 0 0 1-4 10 15 15 0 0 1-4-10 15 15 0 0 1 4-10z"/>',
     'seguranca-basica': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>',
+    'php-web': '<rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><line x1="6" y1="6.5" x2="6.01" y2="6.5"/><line x1="6" y1="17.5" x2="6.01" y2="17.5"/>',
     'pensar-antes-de-codar': '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',
   };
   const icone = (id, cls) => `<span class="${cls || 'ico'}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONES[id] || ICONES['python-basico']}</svg></span>`;
@@ -96,9 +97,17 @@
     box.setAttribute('aria-label', 'Concluir e navegar');
     const desenha = () => {
       const feita = !!E.aulas[atual.chave];
-      box.innerHTML = `<button class="concluir ${feita ? 'feita' : ''}" aria-pressed="${feita}">${feita ? '✓ Aula concluída (clique para desmarcar)' : 'Marcar aula como concluída'}</button>
-        <div class="navega">${ant ? `<a href="${RAIZ}${esc(ant.arquivo)}"><small>← Anterior</small>${esc(ant.titulo)}</a>` : '<span></span>'}
-        ${prox ? `<a class="prox" href="${RAIZ}${esc(prox.arquivo)}"><small>Próxima →</small>${esc(prox.titulo)}</a>` : `<a class="prox" href="${RAIZ}index.html"><small>Fim do curso →</small>Voltar ao início</a>`}</div>`;
+      const seta = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d === 'e' ? '<polyline points="15 18 9 12 15 6"/>' : '<polyline points="9 18 15 12 9 6"/>'}</svg>`;
+      box.style.setProperty('--cor', atual.curso.cor);
+      box.innerHTML = `<div class="ra-card">
+          <small class="ra-pos">${esc(atual.curso.titulo)} · aula ${atual.idx + 1} de ${lista.length}</small>
+          <p class="ra-titulo">${feita ? 'Aula concluída. Bom trabalho!' : 'Terminou a aula?'}</p>
+          <button class="concluir ${feita ? 'feita' : ''}" aria-pressed="${feita}">${feita ? '✓ Concluída · clique para desmarcar' : 'Marcar como concluída'}</button>
+        </div>
+        <nav class="navega" aria-label="Navegação entre aulas">
+          ${ant ? `<a class="ant" href="${RAIZ}${esc(ant.arquivo)}">${seta('e')}<span><small>Aula anterior</small>${esc(ant.titulo)}</span></a>` : '<span></span>'}
+          ${prox ? `<a class="prox" href="${RAIZ}${esc(prox.arquivo)}"><span><small>Próxima aula</small>${esc(prox.titulo)}</span>${seta('d')}</a>` : `<a class="prox" href="${RAIZ}index.html"><span><small>Fim do curso</small>Voltar ao início</span>${seta('d')}</a>`}
+        </nav>`;
       box.querySelector('.concluir').onclick = () => {
         if (E.aulas[atual.chave]) delete E.aulas[atual.chave]; else E.aulas[atual.chave] = Date.now();
         salvar(); desenha(); atualizarMenu();
