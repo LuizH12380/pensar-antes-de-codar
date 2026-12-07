@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minhas tarefas</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; color: #1b1b1b; }
+  form { display: flex; gap: .5rem; margin-bottom: 1rem; }
+  input[type=text] { flex: 1; padding: .5rem; font-size: 1rem; }
+  button { padding: .5rem .8rem; font-size: 1rem; cursor: pointer; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid #ddd; }
+  li span { flex: 1; }
+  li.feita span { text-decoration: line-through; color: #777; }
+  #status { min-height: 1.4rem; color: #8a1c1c; }
+</style>
+</head>
+<body>
+<h1>Minhas tarefas</h1>
+<form id="nova">
+  <input id="titulo" type="text" maxlength="100" placeholder="O que você precisa fazer?" required>
+  <button type="submit">Adicionar</button>
+</form>
+<p id="status" role="status"></p>
+<ul id="lista"></ul>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

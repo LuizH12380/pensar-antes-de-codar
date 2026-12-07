@@ -1,0 +1,8 @@
+# Gerados pelo SAM e pelo Python
+.aws-sam/
+__pycache__/
+.pytest_cache/
+.venv/
+# Nunca versione credenciais
+.env
+*.pem

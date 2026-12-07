@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AWS CLI: a AWS pelo terminal · AWS e computação em nuvem</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">AWS e computação em nuvem · Aula 4 de 11</p>
+  <h1>AWS CLI: a AWS pelo terminal</h1>
+  <p class="lead">Tudo o que você faz clicando no console também pode ser feito com comandos. Nesta aula você vai entender como a AWS CLI é organizada, onde ela guarda credenciais, como usar perfis e login pelo IAM Identity Center, como escolher a região e como filtrar a saída com <code>--query</code>. E vai aprender as regras para nunca vazar uma chave.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#porque">Por que usar a linha de comando</a></li>
+    <li><a href="#instalar">Instalar e conferir a versão</a></li>
+    <li><a href="#forma">A forma de um comando</a></li>
+    <li><a href="#perfis">Credenciais, perfis e arquivos em ~/.aws</a></li>
+    <li><a href="#sso">Login sem chave fixa: aws configure sso</a></li>
+    <li><a href="#regiao">Região</a></li>
+    <li><a href="#saida">Formatos de saída e --query</a></li>
+    <li><a href="#segredos">Regras de ouro para não vazar chaves</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="porque">1. Por que usar a linha de comando</h2>
+<p>O console (o site da AWS) é ótimo para explorar. Mas clicar não se repete sozinho. Com a <b>AWS CLI</b> (<i>Command Line Interface</i>, interface de linha de comando):</p>
+<ul>
+  <li>você repete uma tarefa exatamente igual, quantas vezes quiser;</li>
+  <li>pode guardar os comandos num arquivo e virar um <b>script</b>;</li>
+  <li>consegue fazer em segundos o que levaria dezenas de cliques (por exemplo, listar máquinas em todas as regiões).</li>
+</ul>
+<p>Por baixo, console, CLI e os SDKs (bibliotecas como o <code>boto3</code> do Python) fazem a mesma coisa: chamam a <b>API</b> da AWS, pedidos pela internet assinados com as suas credenciais.</p>
+<div class="analogia"><b>Analogia</b>
+O console é como pedir comida pelo aplicativo, tocando nos botões. A CLI é como ligar e ditar o pedido: no começo parece mais difícil, mas depois que você sabe as palavras, pede igual todo dia em poucos segundos, e pode até deixar o pedido escrito para outra pessoa repetir.</div>
+
+<h2 id="instalar">2. Instalar e conferir a versão</h2>
+<p>Existem duas versões principais:</p>
+<ul>
+  <li><b>AWS CLI versão 2</b>: a recomendada pela AWS para uso real. Instale pelo instalador oficial do seu sistema, seguindo o guia <a href="https://docs.aws.amazon.com/pt_br/cli/latest/userguide/getting-started-install.html" target="_blank" rel="noopener">Instalar ou atualizar a AWS CLI</a>.</li>
+  <li><b>AWS CLI versão 1</b>: a que o <code>pip install awscli</code> instala no laboratório. Ela funciona bem com o Moto, mas não tem alguns recursos da v2, como o <code>aws configure sso</code> e a saída em YAML.</li>
+</ul>
+<p>Confira qual você está usando (esta é a saída real no laboratório):</p>
+<pre><code>aws --version
+<span class="c">aws-cli/1.46.3 Python/3.13.14 Linux/7.0.0-44-generic botocore/1.43.62</span></code></pre>
+<p>Com a v2, a linha começa com <code>aws-cli/2.</code>. Se você instalou a v2 e também ativou o ambiente do laboratório, o <code>aws</code> do ambiente (v1) é o que roda enquanto ele estiver ativo.</p>
+
+<h2 id="forma">3. A forma de um comando</h2>
+<pre><code>aws &lt;serviço&gt; &lt;operação&gt; [opções]
+
+aws s3 ls
+aws ec2 describe-instances --region sa-east-1
+aws iam create-user --user-name ana-lab</code></pre>
+<ul>
+  <li>O <b>serviço</b> é o nome curto: <code>s3</code>, <code>ec2</code>, <code>iam</code>, <code>sts</code>, <code>budgets</code>…</li>
+  <li>A <b>operação</b> segue o nome da API em letras minúsculas com hífens: <code>DescribeInstances</code> vira <code>describe-instances</code>.</li>
+  <li>As <b>opções</b> começam com <code>--</code>.</li>
+</ul>
+<p>O S3 tem dois jeitos: <code>aws s3</code> traz comandos fáceis, parecidos com os do terminal (<code>ls</code>, <code>cp</code>, <code>mb</code>, <code>rm</code>, <code>sync</code>), e <code>aws s3api</code> traz uma operação para cada chamada da API (<code>list-objects-v2</code>, <code>put-bucket-versioning</code>…). Você vai usar os dois na aula 5.</p>
+<p>Perdeu-se? <code>aws help</code>, <code>aws s3 help</code> e <code>aws s3 cp help</code> mostram o manual (aperte <code>q</code> para sair).</p>
+
+<h2 id="perfis">4. Credenciais, perfis e arquivos em ~/.aws</h2>
+<p>Para assinar os pedidos, a CLI precisa de credenciais. O jeito clássico é o <code>aws configure</code>, que faz quatro perguntas:</p>
+<pre><code>aws configure --profile lab
+AWS Access Key ID [None]: teste
+AWS Secret Access Key [None]: teste
+Default region name [None]: us-east-1
+Default output format [None]: json</code></pre>
+<p>As respostas vão para dois arquivos de texto na sua pasta pessoal (<code>~</code> no Linux e macOS; <code>C:\Users\voce</code> no Windows):</p>
+<pre><code><span class="c"># ~/.aws/credentials  (as chaves; texto puro!)</span>
+[lab]
+aws_access_key_id = teste
+aws_secret_access_key = teste
+
+<span class="c"># ~/.aws/config  (o resto das configurações)</span>
+[profile lab]
+region = us-east-1
+output = json</code></pre>
+<p>Cada bloco entre colchetes é um <b>perfil</b>: um conjunto nomeado de credenciais e configurações. Sem <code>--profile</code>, o <code>aws configure</code> grava no perfil <code>default</code>. Repare na diferença: no <code>config</code>, perfis que não são o <code>default</code> levam a palavra <code>profile</code> antes do nome.</p>
+<p>Para escolher o perfil num comando, use <code>--profile lab</code>. Para escolher para todos os comandos daquela janela do terminal, use a variável de ambiente <code>AWS_PROFILE</code>:</p>
+<pre><code>export AWS_PROFILE=lab
+aws sts get-caller-identity       <span class="c"># já usa o perfil lab</span></code></pre>
+<p>E se a CLI não achar credencial nenhuma, a mensagem é esta (saída real):</p>
+<pre><code>Unable to locate credentials. You can configure credentials by running "aws configure".</code></pre>
+<figure>
+  <img src="assets/04-credenciais.svg" alt="Fluxograma de onde a CLI busca configurações: primeiro as opções na linha de comando, como --profile e --region; se não informou, as variáveis de ambiente, como AWS_PROFILE e AWS_ACCESS_KEY_ID; se não definiu, os arquivos em ~/.aws, no perfil default. Se não achar nada, erro Unable to locate credentials.">
+  <figcaption>Ordem simplificada de busca: linha de comando, depois variáveis de ambiente, depois arquivos.</figcaption>
+</figure>
+<p><code>aws configure list</code> mostra o que a CLI vai usar e de onde veio cada valor (saída real, com a chave mascarada; no seu computador o caminho do arquivo aparece completo):</p>
+<pre><code>aws configure list --profile admin-lab
+      Name                    Value             Type    Location
+      ----                    -----             ----    --------
+   profile                admin-lab           manual    --profile
+access_key     ****************FW6D shared-credentials-file
+secret_key     ****************glJT shared-credentials-file
+    region                us-east-1      config-file    ~/.aws/config</code></pre>
+<div class="ideia"><b>Ideia central</b>
+Perfis separam contextos. Um perfil para o laboratório, outro para a conta de estudos real, outro para o trabalho. Assim você nunca roda um comando na conta errada sem perceber.</div>
+
+<h2 id="sso">5. Login sem chave fixa: aws configure sso</h2>
+<p>Na aula 2 você viu que o caminho recomendado para pessoas é o <b>IAM Identity Center</b>. Com a CLI <b>versão 2</b>, ele funciona sem nenhuma chave guardada em arquivo:</p>
+<ol>
+  <li>Rode <code>aws configure sso</code>. Ele pergunta um nome para a sessão, o <b>URL de início</b> do seu portal (aparece no IAM Identity Center), a região do portal e o escopo. Exemplo da documentação da AWS:
+<pre><code>aws configure sso
+SSO session name (Recommended): my-sso
+SSO start URL [None]: https://my-sso-portal.awsapps.com/start
+SSO region [None]: us-east-1
+SSO registration scopes [None]: sso:account:access</code></pre></li>
+  <li>O navegador abre para você entrar (com MFA). Depois a CLI pergunta a conta, o papel, a região padrão, o formato de saída e o nome do perfil.</li>
+  <li>Nos dias seguintes, para entrar de novo: <code>aws sso login --profile nome-do-perfil</code>. As credenciais são <b>temporárias</b> e expiram sozinhas; para sair antes, <code>aws sso logout</code>.</li>
+</ol>
+<p>Como você não tem uma conta configurada neste momento, este passo fica como atividade opcional. Os textos exatos das perguntas podem mudar entre versões da CLI.</p>
+
+<h2 id="regiao">6. Região</h2>
+<p>Quase todo comando age em <b>uma</b> região. A CLI escolhe assim: a opção <code>--region</code> no comando; senão a variável <code>AWS_DEFAULT_REGION</code>; senão o <code>region</code> do perfil no <code>~/.aws/config</code>.</p>
+<pre><code>aws configure get region                          <span class="c"># qual é a padrão do perfil</span>
+aws ec2 describe-availability-zones --region eu-west-1 --query "AvailabilityZones[].ZoneName" --output text
+<span class="c">eu-west-1a	eu-west-1b	eu-west-1c</span></code></pre>
+<div class="armadilha"><b>“Não aparece nada!”</b>
+Se você criou uma máquina em <code>sa-east-1</code> e lista com a região padrão <code>us-east-1</code>, a lista vem vazia, e a máquina continua lá, cobrando. Na dúvida, rode de novo com <code>--region</code>. (O IAM é global: usuários e políticas não pertencem a uma região.)</div>
+
+<h2 id="saida">7. Formatos de saída e --query</h2>
+<p>A opção <code>--output</code> muda o formato: <code>json</code> (padrão, completo), <code>text</code> (bom para usar em scripts), <code>table</code> (bom para ler) e, só na v2, <code>yaml</code>.</p>
+<p>A opção <code>--query</code> filtra a resposta <b>antes</b> de mostrar, usando a linguagem <b>JMESPath</b>. Veja com um bucket do laboratório que tem 3 arquivos (saídas reais):</p>
+<pre><code>aws s3api list-objects-v2 --bucket bucket-da-aula-4 --query "Contents[].Key"
+<span class="c">[
+    "ola.txt",
+    "site/erro.html",
+    "site/index.html"
+]</span>
+
+aws s3api list-objects-v2 --bucket bucket-da-aula-4 --query "Contents[].[Key,Size]" --output table
+<span class="c">----------------------------
+|       ListObjectsV2      |
++------------------+-------+
+|  ola.txt         |  63   |
+|  site/erro.html  |  229  |
+|  site/index.html |  200  |
++------------------+-------+</span>
+
+aws s3api list-objects-v2 --bucket bucket-da-aula-4 --query 'Contents[?Size &gt; `100`].Key' --output text
+<span class="c">site/erro.html	site/index.html</span>
+
+aws s3api list-objects-v2 --bucket bucket-da-aula-4 --query "length(Contents)"
+<span class="c">3</span></code></pre>
+<p>Lendo o JMESPath: <code>Contents</code> pega a lista; <code>[]</code> passa por cada item; <code>.Key</code> pega o campo de cada um; <code>[Key,Size]</code> monta uma linha com dois campos; <code>[?Size &gt; `100`]</code> filtra (o número vai entre crases).</p>
+<div class="armadilha"><b>Aspas no terminal</b>
+Quando a consulta tem crases (<code>`</code>), use <b>aspas simples</b> em volta dela, como no terceiro exemplo. Com aspas duplas, o Bash tenta executar o que está entre crases como comando.</div>
+<p>Combinando <code>--query</code> com <code>--output text</code>, você guarda um valor numa variável do terminal e usa no próximo comando. Esse truque aparece muito na aula 6:</p>
+<pre><code>CONTA=$(aws sts get-caller-identity --query Account --output text)
+echo $CONTA
+<span class="c">123456789012</span></code></pre>
+
+<h2 id="segredos">8. Regras de ouro para não vazar chaves</h2>
+<p>Abra o <code>~/.aws/credentials</code> num editor: as chaves estão em <b>texto puro</b>. Quem tiver esse arquivo age em seu nome. Por isso:</p>
+<ul>
+  <li><b>Nunca</b> cole uma chave de acesso dentro do código (<code>chave = "AKIA..."</code>). O código vai para o Git, o Git vai para o GitHub, e robôs procuram chaves em repositórios públicos o tempo todo. A CLI e os SDKs já leem as credenciais dos perfis e das variáveis de ambiente sozinhos.</li>
+  <li><b>Nunca</b> copie a pasta <code>~/.aws</code> para dentro de um projeto nem faça commit do <code>credentials</code>. Se precisar documentar a configuração, use valores de mentira.</li>
+  <li><b>Não</b> cole saídas com chaves em prints, fóruns, issues ou chats de IA.</li>
+  <li><b>Prefira credenciais temporárias</b>: IAM Identity Center para você, papéis para programas que rodam na AWS (aula 3).</li>
+  <li>Os IDs de chave de acesso de longo prazo começam com <code>AKIA</code>; os temporários, com <code>ASIA</code>. Se você vir um desses num arquivo do projeto, pare e investigue.</li>
+  <li><b>Vazou?</b> Primeiro <b>desative e apague a chave</b> no IAM; só depois limpe o Git. O passo a passo está na aula “Segredos no código” do curso de Segurança.</li>
+</ul>
+
+<h2 id="praticar">9. Pratique</h2>
+
+<div class="atividade" data-id="aws-cloud/04-aws-cli-at1"><b>Atividade 1 · Um perfil só para o laboratório</b>
+Digitar <code>--endpoint-url</code> toda hora cansa. Versões recentes da CLI aceitam a configuração <code>endpoint_url</code> no perfil. Você vai criar um perfil <code>lab</code> que sempre fala com o Moto. Ligue o Moto no modo normal (<code>moto_server -p 5000</code>, sem a variável da aula 3).
+<ol>
+  <li>Abra um terminal <b>novo</b> (para não herdar as variáveis <code>AWS_ACCESS_KEY_ID</code> da aula 1), ative o ambiente e crie o perfil, respondendo <code>teste</code>, <code>teste</code>, <code>us-east-1</code> e <code>json</code>:
+<pre><code>aws configure --profile lab
+aws configure set endpoint_url http://localhost:5000 --profile lab</code></pre></li>
+  <li>Veja como o <code>config</code> ficou (no Windows/Git Bash o caminho é o mesmo, <code>~/.aws/config</code>):
+<pre><code>cat ~/.aws/config</code></pre>
+  O bloco do laboratório deve aparecer assim:
+<pre><code>[profile lab]
+region = us-east-1
+output = json
+endpoint_url = http://localhost:5000</code></pre></li>
+  <li>Use o perfil para a janela toda e teste <b>sem</b> <code>--endpoint-url</code>:
+<pre><code>export AWS_PROFILE=lab
+aws sts get-caller-identity
+aws s3 mb s3://bucket-da-aula-4
+aws s3 cp arquivos/ola.txt s3://bucket-da-aula-4/
+aws s3 cp site/ s3://bucket-da-aula-4/site/ --recursive
+aws s3 ls s3://bucket-da-aula-4 --recursive</code></pre></li>
+</ol>
+<b>Resultado esperado:</b> o <code>get-caller-identity</code> mostra a conta <code>123456789012</code> e o último comando lista <code>ola.txt</code>, <code>site/erro.html</code> e <code>site/index.html</code>. Daqui em diante, as aulas usam o perfil <code>lab</code>. <b>Atenção:</b> com <code>AWS_PROFILE=lab</code>, tudo vai para o Moto. Para falar com a AWS real, abra outro terminal ou use outro perfil. Se a sua CLI for antiga e ignorar o <code>endpoint_url</code>, o comando vai reclamar de credenciais inválidas: atualize o <code>awscli</code> no ambiente.</div>
+
+<div class="atividade" data-id="aws-cloud/04-aws-cli-at2"><b>Atividade 2 · Treinando o --query</b>
+Ainda com <code>AWS_PROFILE=lab</code> e o bucket da atividade 1:
+<ol>
+  <li>Rode os quatro exemplos da seção 7 e compare com as saídas mostradas.</li>
+  <li>Escreva uma consulta que mostre só os nomes dos arquivos <b>menores</b> que 100 bytes.</li>
+  <li>Mostre só a classe de armazenamento de cada arquivo, em formato <code>text</code> (dica: o campo se chama <code>StorageClass</code>).</li>
+  <li>Guarde o número de objetos numa variável e mostre: <code>N=$(aws s3api list-objects-v2 --bucket bucket-da-aula-4 --query "length(Contents)" --output text); echo "O bucket tem $N objetos"</code>.</li>
+</ol>
+<b>Resultado esperado:</b> passo 2 mostra só <code>ola.txt</code> (use <code>'Contents[?Size &lt; `100`].Key'</code>); passo 3 mostra <code>STANDARD</code> três vezes; passo 4 imprime <code>O bucket tem 3 objetos</code>.</div>
+
+<div class="atividade" data-id="aws-cloud/04-aws-cli-at3"><b>Atividade 3 · Faxina nos perfis de mentira</b>
+Na aula 3 você criou os perfis <code>admin-lab</code> e <code>ana-lab</code> com chaves de mentira.
+<ol>
+  <li>Abra <code>~/.aws/credentials</code> e <code>~/.aws/config</code> num editor de texto e localize os blocos <code>[admin-lab]</code>, <code>[ana-lab]</code>, <code>[profile admin-lab]</code> e <code>[profile ana-lab]</code>.</li>
+  <li>Apague esses blocos (o bloco vai do nome entre colchetes até a linha antes do próximo colchete) e salve. Mantenha o <code>lab</code>, que você vai usar nas próximas aulas.</li>
+  <li>Confira: <code>aws configure list --profile ana-lab</code> deve dar erro dizendo que o perfil não existe.</li>
+  <li>Num projeto seu com Git, rode <code>git grep -n -E "AKIA|ASIA|aws_secret_access_key"</code> para ter certeza de que nenhuma chave foi parar no código.</li>
+</ol>
+<b>Resultado esperado:</b> o passo 3 mostra <code>The config profile (ana-lab) could not be found</code> e o passo 4 não encontra nada (ou só textos de exemplo, que você deve revisar).</div>
+
+<div class="atividade" data-id="aws-cloud/04-aws-cli-at4"><b>Atividade 4 (opcional, na AWS real) · Login com aws configure sso</b>
+Só se você fez a atividade opcional da aula 2 e criou um usuário no IAM Identity Center. Não gera custo: os comandos abaixo só leem informações.
+<ol>
+  <li>Instale a AWS CLI <b>versão 2</b> pelo guia oficial e confira com <code>aws --version</code> (num terminal <b>sem</b> o ambiente do laboratório ativo).</li>
+  <li>Rode <code>aws configure sso</code> com o URL de início do seu portal e dê ao perfil o nome <code>estudos</code>.</li>
+  <li>Rode <code>aws sts get-caller-identity --profile estudos</code>: deve aparecer o número da <b>sua</b> conta e o papel que você escolheu.</li>
+  <li>Abra <code>~/.aws/config</code>: há uma seção <code>[sso-session ...]</code> e nenhuma chave secreta. No <code>~/.aws/credentials</code> nada novo foi gravado.</li>
+  <li>Termine com <code>aws sso logout</code>.</li>
+</ol>
+<b>Resultado esperado:</b> você usa a AWS real pela CLI sem nunca ter criado uma chave de acesso.</div>
+
+<div class="py" data-id="aws-cloud/04-aws-cli-ex1" data-titulo="Exercício 1 · Lendo o arquivo credentials">
+  <p class="py-enunciado">O <code>~/.aws/credentials</code> é um arquivo no formato INI, que o módulo <code>configparser</code> do Python sabe ler. Escreva <code>perfis(texto)</code> que devolve a lista de perfis em ordem alfabética, e <code>chave_do_perfil(texto, perfil)</code> que devolve o <code>aws_access_key_id</code> do perfil, ou <code>None</code> se o perfil não existir. As chaves são de mentira.</p>
+  <textarea class="py-codigo">import configparser
+
+credenciais = """
+[default]
+aws_access_key_id = AKIAEXEMPLODEFAULT01
+aws_secret_access_key = segredo-de-mentira-1
+
+[lab]
+aws_access_key_id = teste
+aws_secret_access_key = teste
+"""
+
+def perfis(texto):
+    cp = configparser.ConfigParser()
+    cp.read_string(texto)
+    # cp.sections() devolve os nomes dos blocos entre colchetes
+    pass
+
+def chave_do_perfil(texto, perfil):
+    pass
+
+print(perfis(credenciais))
+print(chave_do_perfil(credenciais, "lab"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert perfis(credenciais) == ["default", "lab"], f"Esperado ['default', 'lab'], veio {perfis(credenciais)}. Use cp.sections() e devolva com sorted()."
+assert chave_do_perfil(credenciais, "lab") == "teste", "A chave do perfil lab é 'teste'."
+assert chave_do_perfil(credenciais, "default") == "AKIAEXEMPLODEFAULT01", "A chave do default é AKIAEXEMPLODEFAULT01."
+assert chave_do_perfil(credenciais, "prod") is None, "Perfil que não existe deve dar None."
+assert perfis("[b]\nx = 1\n[a]\nx = 2\n") == ["a", "b"], "Devolva em ordem alfabética."
+  </script>
+  <details><summary>Dica</summary><p>O <code>configparser</code> trata a seção <code>DEFAULT</code> (maiúscula) de um jeito especial, mas <code>[default]</code> minúsculo vira seção normal, e aparece em <code>cp.sections()</code>. Devolva <code>sorted(cp.sections())</code>. Para a chave: <code>if cp.has_section(perfil): return cp.get(perfil, "aws_access_key_id")</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import configparser
+
+credenciais = """
+[default]
+aws_access_key_id = AKIAEXEMPLODEFAULT01
+aws_secret_access_key = segredo-de-mentira-1
+
+[lab]
+aws_access_key_id = teste
+aws_secret_access_key = teste
+"""
+
+def ler(texto):
+    cp = configparser.ConfigParser()
+    cp.read_string(texto)
+    return cp
+
+def perfis(texto):
+    return sorted(ler(texto).sections())
+
+def chave_do_perfil(texto, perfil):
+    cp = ler(texto)
+    if cp.has_section(perfil):
+        return cp.get(perfil, "aws_access_key_id", fallback=None)
+    return None
+
+print(perfis(credenciais))
+print(chave_do_perfil(credenciais, "lab"))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/04-aws-cli-ex2" data-titulo="Exercício 2 · O arquivo config e a palavra profile">
+  <p class="py-enunciado">No <code>~/.aws/config</code>, os blocos se chamam <code>[default]</code> ou <code>[profile nome]</code>, e pode haver blocos de outros tipos, como <code>[sso-session nome]</code>. Escreva <code>perfis_do_config(texto)</code> que devolve os nomes <b>dos perfis</b> (sem a palavra <code>profile</code>) em ordem alfabética, e <code>regiao_do_perfil(texto, perfil)</code> que devolve o <code>region</code> do perfil ou <code>None</code>.</p>
+  <textarea class="py-codigo">import configparser
+
+config = """
+[default]
+region = sa-east-1
+
+[profile lab]
+region = us-east-1
+output = json
+endpoint_url = http://localhost:5000
+
+[profile estudos]
+sso_session = minha-sessao
+output = table
+
+[sso-session minha-sessao]
+sso_region = us-east-1
+"""
+
+def perfis_do_config(texto):
+    pass
+
+def regiao_do_perfil(texto, perfil):
+    pass
+
+print(perfis_do_config(config))
+print(regiao_do_perfil(config, "lab"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert perfis_do_config(config) == ["default", "estudos", "lab"], f"Esperado ['default', 'estudos', 'lab'], veio {perfis_do_config(config)}. O sso-session não é perfil."
+assert regiao_do_perfil(config, "lab") == "us-east-1", "A região do lab é us-east-1 (o bloco se chama 'profile lab')."
+assert regiao_do_perfil(config, "default") == "sa-east-1", "O default não leva a palavra profile."
+assert regiao_do_perfil(config, "estudos") is None, "O perfil estudos não define região: None."
+assert regiao_do_perfil(config, "nao-existe") is None, "Perfil inexistente: None."
+  </script>
+  <details><summary>Dica</summary><p>Percorra <code>cp.sections()</code>: se o nome for <code>"default"</code>, é perfil; se começar com <code>"profile "</code>, o perfil é <code>nome[len("profile "):]</code>. Para achar a seção de um perfil: <code>secao = "default" if perfil == "default" else "profile " + perfil</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import configparser
+
+config = """
+[default]
+region = sa-east-1
+
+[profile lab]
+region = us-east-1
+output = json
+endpoint_url = http://localhost:5000
+
+[profile estudos]
+sso_session = minha-sessao
+output = table
+
+[sso-session minha-sessao]
+sso_region = us-east-1
+"""
+
+def ler(texto):
+    cp = configparser.ConfigParser()
+    cp.read_string(texto)
+    return cp
+
+def perfis_do_config(texto):
+    nomes = []
+    for secao in ler(texto).sections():
+        if secao == "default":
+            nomes.append("default")
+        elif secao.startswith("profile "):
+            nomes.append(secao[len("profile "):])
+    return sorted(nomes)
+
+def regiao_do_perfil(texto, perfil):
+    cp = ler(texto)
+    secao = "default" if perfil == "default" else "profile " + perfil
+    if not cp.has_section(secao):
+        return None
+    return cp.get(secao, "region", fallback=None)
+
+print(perfis_do_config(config))
+print(regiao_do_perfil(config, "lab"))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/04-aws-cli-ex3" data-titulo="Exercício 3 · Qual região a CLI vai usar?">
+  <p class="py-enunciado">Simule a escolha de região da seção 6. Escreva <code>regiao_efetiva(opcao_region, opcao_profile, ambiente, regioes_por_perfil)</code> que devolve uma dupla <code>(regiao, origem)</code>:<br>
+  1. se <code>opcao_region</code> não for <code>None</code> → <code>(opcao_region, "linha de comando")</code>;<br>
+  2. senão, se <code>ambiente</code> tiver <code>AWS_DEFAULT_REGION</code> → <code>(valor, "variável de ambiente")</code>;<br>
+  3. senão, descubra o perfil: <code>opcao_profile</code>, senão <code>ambiente["AWS_PROFILE"]</code>, senão <code>"default"</code>; se ele tiver região em <code>regioes_por_perfil</code> → <code>(valor, "perfil NOME")</code>;<br>
+  4. senão → <code>(None, "nenhuma")</code>.</p>
+  <textarea class="py-codigo">def regiao_efetiva(opcao_region, opcao_profile, ambiente, regioes_por_perfil):
+    pass
+
+regioes = {"default": "sa-east-1", "lab": "us-east-1"}
+print(regiao_efetiva(None, None, {}, regioes))
+print(regiao_efetiva(None, None, {"AWS_PROFILE": "lab"}, regioes))
+print(regiao_efetiva("eu-west-1", "lab", {"AWS_DEFAULT_REGION": "ap-south-1"}, regioes))</textarea>
+  <script type="text/x-python" class="py-testes">
+r = {"default": "sa-east-1", "lab": "us-east-1"}
+assert regiao_efetiva(None, None, {}, r) == ("sa-east-1", "perfil default"), f"Sem nada, vale o perfil default. Veio {regiao_efetiva(None, None, {}, r)}."
+assert regiao_efetiva(None, None, {"AWS_PROFILE": "lab"}, r) == ("us-east-1", "perfil lab"), "AWS_PROFILE escolhe o perfil lab."
+assert regiao_efetiva(None, "lab", {"AWS_PROFILE": "default"}, r) == ("us-east-1", "perfil lab"), "--profile vence AWS_PROFILE."
+assert regiao_efetiva(None, "lab", {"AWS_DEFAULT_REGION": "ap-south-1"}, r) == ("ap-south-1", "variável de ambiente"), "AWS_DEFAULT_REGION vence a região do perfil."
+assert regiao_efetiva("eu-west-1", "lab", {"AWS_DEFAULT_REGION": "ap-south-1"}, r) == ("eu-west-1", "linha de comando"), "--region vence tudo."
+assert regiao_efetiva(None, "sem-regiao", {}, r) == (None, "nenhuma"), "Perfil sem região e nada mais: (None, 'nenhuma')."
+  </script>
+  <details><summary>Dica</summary><p>Siga a ordem com <code>if</code>s que dão <code>return</code> cedo. Para o perfil: <code>perfil = opcao_profile or ambiente.get("AWS_PROFILE") or "default"</code>. Depois <code>if perfil in regioes_por_perfil: return (regioes_por_perfil[perfil], "perfil " + perfil)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def regiao_efetiva(opcao_region, opcao_profile, ambiente, regioes_por_perfil):
+    if opcao_region is not None:
+        return (opcao_region, "linha de comando")
+    if "AWS_DEFAULT_REGION" in ambiente:
+        return (ambiente["AWS_DEFAULT_REGION"], "variável de ambiente")
+    perfil = opcao_profile or ambiente.get("AWS_PROFILE") or "default"
+    if perfil in regioes_por_perfil:
+        return (regioes_por_perfil[perfil], "perfil " + perfil)
+    return (None, "nenhuma")
+
+regioes = {"default": "sa-east-1", "lab": "us-east-1"}
+print(regiao_efetiva(None, None, {}, regioes))
+print(regiao_efetiva(None, None, {"AWS_PROFILE": "lab"}, regioes))
+print(regiao_efetiva("eu-west-1", "lab", {"AWS_DEFAULT_REGION": "ap-south-1"}, regioes))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/04-aws-cli-ex4" data-titulo="Exercício 4 · Um mini --query">
+  <p class="py-enunciado">Vamos entender o JMESPath por dentro. Escreva <code>consultar(dados, caminho)</code> que entende um pedaço da linguagem: partes separadas por ponto; uma parte <code>Nome</code> pega a chave do dicionário; uma parte <code>Nome[]</code> pega a lista e aplica <b>o resto do caminho a cada item</b>, juntando os resultados numa lista só (se o resto também devolver listas, elas são “achatadas”). Se uma chave não existir, devolva <code>None</code>. As respostas imitam a saída da AWS.</p>
+  <textarea class="py-codigo">resposta_s3 = {"Contents": [
+    {"Key": "ola.txt", "Size": 63, "Owner": {"ID": "abc"}},
+    {"Key": "site/index.html", "Size": 200, "Owner": {"ID": "abc"}},
+]}
+resposta_ec2 = {"Reservations": [
+    {"Instances": [{"InstanceId": "i-111", "State": {"Name": "running"}}]},
+    {"Instances": [{"InstanceId": "i-222", "State": {"Name": "stopped"}},
+                   {"InstanceId": "i-333", "State": {"Name": "running"}}]},
+]}
+
+def consultar(dados, caminho):
+    partes = caminho.split(".")
+    # dica: resolva com uma função recursiva que recebe (dados, partes)
+    pass
+
+print(consultar(resposta_s3, "Contents[].Key"))
+print(consultar(resposta_ec2, "Reservations[].Instances[].InstanceId"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert consultar(resposta_s3, "Contents[].Key") == ["ola.txt", "site/index.html"], f"Contents[].Key veio {consultar(resposta_s3, 'Contents[].Key')}."
+assert consultar(resposta_s3, "Contents[].Owner.ID") == ["abc", "abc"], "Depois de [], o resto do caminho (Owner.ID) vale para cada item."
+assert consultar(resposta_ec2, "Reservations[].Instances[].InstanceId") == ["i-111", "i-222", "i-333"], "Duas projeções seguidas devem dar uma lista só (achatada)."
+assert consultar(resposta_ec2, "Reservations[].Instances[].State.Name") == ["running", "stopped", "running"], "State.Name de cada instância."
+assert consultar({"Account": "123456789012"}, "Account") == "123456789012", "Sem [], devolve o valor direto."
+assert consultar({"A": {"B": 1}}, "A.C") is None, "Chave que não existe: None."
+  </script>
+  <details><summary>Dica</summary><p>Uma função interna <code>resolver(d, partes)</code>: se <code>partes</code> estiver vazia, devolva <code>d</code>. Pegue <code>p = partes[0]</code>. Se <code>p</code> termina com <code>"[]"</code>: <code>lista = d.get(p[:-2], [])</code>; para cada item, <code>r = resolver(item, partes[1:])</code>; se <code>r</code> for lista, use <code>extend</code>, senão <code>append</code>. Se não termina com <code>"[]"</code>: <code>if not isinstance(d, dict) or p not in d: return None</code>, e <code>return resolver(d[p], partes[1:])</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>resposta_s3 = {"Contents": [
+    {"Key": "ola.txt", "Size": 63, "Owner": {"ID": "abc"}},
+    {"Key": "site/index.html", "Size": 200, "Owner": {"ID": "abc"}},
+]}
+resposta_ec2 = {"Reservations": [
+    {"Instances": [{"InstanceId": "i-111", "State": {"Name": "running"}}]},
+    {"Instances": [{"InstanceId": "i-222", "State": {"Name": "stopped"}},
+                   {"InstanceId": "i-333", "State": {"Name": "running"}}]},
+]}
+
+def consultar(dados, caminho):
+    def resolver(d, partes):
+        if not partes:
+            return d
+        p = partes[0]
+        if p.endswith("[]"):
+            resultado = []
+            for item in d.get(p[:-2], []):
+                r = resolver(item, partes[1:])
+                if isinstance(r, list):
+                    resultado.extend(r)
+                elif r is not None:
+                    resultado.append(r)
+            return resultado
+        if not isinstance(d, dict) or p not in d:
+            return None
+        return resolver(d[p], partes[1:])
+    return resolver(dados, caminho.split("."))
+
+print(consultar(resposta_s3, "Contents[].Key"))
+print(consultar(resposta_ec2, "Reservations[].Instances[].InstanceId"))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/04-aws-cli-ex5" data-titulo="Exercício 5 · Caçando chaves esquecidas">
+  <p class="py-enunciado">Escreva <code>achar_chaves(texto)</code> que procura IDs de chave de acesso da AWS: <code>AKIA</code> ou <code>ASIA</code> seguidos de exatamente 16 letras maiúsculas ou dígitos. Devolva uma lista de duplas <code>(numero_da_linha, chave_mascarada)</code>, com linhas contadas a partir de 1 e a chave mascarada mostrando só os 4 primeiros caracteres seguidos de 16 asteriscos. Use o módulo <code>re</code>. As chaves do exemplo são as de mentira usadas na documentação da AWS.</p>
+  <textarea class="py-codigo">import re
+
+codigo = '''import boto3
+# configuração antiga, NÃO FAÇA ISSO:
+s3 = boto3.client("s3", aws_access_key_id="AKIAIOSFODNN7EXAMPLE",
+                  aws_secret_access_key="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
+token_temporario = "ASIAIOSFODNN7EXAMPLE"
+nome = "AKIA-isto-nao-e-chave"
+'''
+
+PADRAO = re.compile(r"")   # escreva a expressão regular
+
+def achar_chaves(texto):
+    achados = []
+    # percorra as linhas com enumerate(..., start=1) e use PADRAO.findall(linha)
+    return achados
+
+print(achar_chaves(codigo))</textarea>
+  <script type="text/x-python" class="py-testes">
+r = achar_chaves(codigo)
+assert r == [(3, "AKIA" + "*" * 16), (5, "ASIA" + "*" * 16)], f"Esperado chaves nas linhas 3 e 5, mascaradas. Veio {r}."
+assert achar_chaves("nada aqui") == [], "Texto sem chave: lista vazia."
+assert achar_chaves("x = 'AKIA1234567890ABCDEF'") == [(1, "AKIA" + "*" * 16)], "AKIA + 16 caracteres maiúsculos/dígitos é chave."
+assert achar_chaves("x = 'akia1234567890abcdef'") == [], "Minúsculas não são o formato de chave."
+assert achar_chaves("AKIA123") == [], "Curta demais não é chave."
+  </script>
+  <details><summary>Dica</summary><p>A expressão é <code>r"(?:AKIA|ASIA)[A-Z0-9]{16}"</code>: o <code>(?:...)</code> agrupa sem “capturar”, e <code>{16}</code> exige exatamente 16 caracteres. Para mascarar: <code>chave[:4] + "*" * 16</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import re
+
+codigo = '''import boto3
+# configuração antiga, NÃO FAÇA ISSO:
+s3 = boto3.client("s3", aws_access_key_id="AKIAIOSFODNN7EXAMPLE",
+                  aws_secret_access_key="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
+token_temporario = "ASIAIOSFODNN7EXAMPLE"
+nome = "AKIA-isto-nao-e-chave"
+'''
+
+PADRAO = re.compile(r"(?:AKIA|ASIA)[A-Z0-9]{16}")
+
+def achar_chaves(texto):
+    achados = []
+    for n, linha in enumerate(texto.splitlines(), start=1):
+        for chave in PADRAO.findall(linha):
+            achados.append((n, chave[:4] + "*" * 16))
+    return achados
+
+print(achar_chaves(codigo))</code></pre></details>
+</div>
+
+<h2 id="videos">10. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=nZ276-IYnsc" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/nZ276-IYnsc/hqdefault.jpg" alt="" loading="lazy"><span>Instalando e configurando "AWS CLI"<small>Iago Ferreira TI · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=eClVCFURvFo" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/eClVCFURvFo/hqdefault.jpg" alt="" loading="lazy"><span>Instalação e configuração AWS CLI no Windows<small>Raphael Amorim · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.aws.amazon.com/pt_br/cli/latest/userguide/cli-configure-files.html" target="_blank" rel="noopener">Arquivos de configuração e credenciais da AWS CLI</a> (em português).</li>
+  <li><a href="https://docs.aws.amazon.com/pt_br/cli/latest/userguide/cli-configure-sso.html" target="_blank" rel="noopener">Autenticação do IAM Identity Center com a AWS CLI</a> (<code>aws configure sso</code>).</li>
+  <li><a href="https://docs.aws.amazon.com/pt_br/cli/latest/userguide/cli-usage-filter.html" target="_blank" rel="noopener">Filtrar a saída na AWS CLI</a>: mais exemplos de <code>--query</code>.</li>
+</ul>
+
+<h2 id="quiz">11. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="O ~/.aws/credentials guarda as chaves de acesso em texto puro, por isso nunca vai para o Git.">
+  <div class="q">1. O que fica guardado no arquivo <code>~/.aws/credentials</code>?</div>
+  <button class="op">O histórico dos comandos que você já executou</button>
+  <button class="op">As chaves de acesso de cada perfil, em texto puro</button>
+  <button class="op">A lista de todas as regiões disponíveis na AWS</button>
+  <button class="op">Os arquivos que você enviou para o bucket do S3</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="--region no comando tem prioridade sobre a variável de ambiente e sobre o perfil.">
+  <div class="q">2. O perfil diz <code>region = us-east-1</code>, mas você roda o comando com <code>--region sa-east-1</code>. Qual região é usada?</div>
+  <button class="op"><code>us-east-1</code>, porque o perfil sempre vence</button>
+  <button class="op">As duas ao mesmo tempo, uma depois da outra</button>
+  <button class="op">Nenhuma: a CLI mostra um erro de conflito</button>
+  <button class="op"><code>sa-east-1</code>, porque a opção do comando vence</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="--query filtra a resposta com JMESPath antes de mostrar; --output escolhe o formato.">
+  <div class="q">3. Para que serve <code>--query "Contents[].Key"</code>?</div>
+  <button class="op">Para mostrar só o campo Key de cada item da lista</button>
+  <button class="op">Para procurar um arquivo pelo nome dentro do computador</button>
+  <button class="op">Para criar uma chave de acesso nova no IAM</button>
+  <button class="op">Para trocar o formato da saída de JSON para tabela</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Com o IAM Identity Center, a CLI v2 faz login pelo navegador e usa credenciais temporárias, sem chave guardada em arquivo.">
+  <div class="q">4. Qual a vantagem do <code>aws configure sso</code> sobre colocar chaves no <code>aws configure</code>?</div>
+  <button class="op">Ele deixa os comandos mais rápidos na AWS real</button>
+  <button class="op">Ele funciona sem internet, só no seu computador</button>
+  <button class="op">Ele usa credenciais temporárias, sem chave fixa salva</button>
+  <button class="op">Ele dá permissão de administrador automaticamente</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="A CLI e os SDKs leem credenciais dos perfis e variáveis de ambiente. Chave no código acaba no Git e pode vazar.">
+  <div class="q">5. Seu script Python precisa acessar a AWS. Onde a chave deve ficar?</div>
+  <button class="op">Numa variável no topo do script, para ficar fácil</button>
+  <button class="op">Fora do código: perfil da CLI, ambiente ou um papel</button>
+  <button class="op">Num arquivo chaves.txt dentro do repositório</button>
+  <button class="op">Num comentário do código, para lembrar depois</button>
+</div>
+
+<footer class="fim">Dúvidas? <a class="duvida" href="https://github.com/LuizH12380/pensar-antes-de-codar/issues/new">Tirar dúvida ou avisar erro no GitHub</a>.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

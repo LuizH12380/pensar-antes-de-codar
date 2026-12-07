@@ -1,0 +1,117 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Lista de tarefas serverless (Lambda + API Gateway + DynamoDB) com site estatico no S3
+
+Globals:
+  Function:
+    Runtime: python3.13
+    Timeout: 10
+    MemorySize: 128
+    Architectures: [arm64]
+
+Resources:
+  # Banco: uma tabela com chave de particao "id" e cobranca por uso.
+  TabelaTarefas:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  # API HTTP com limite de pedidos (protege a sua fatura) e CORS so para o site.
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+      CorsConfiguration:
+        AllowOrigins:
+          - !GetAtt BucketSite.WebsiteURL
+        AllowMethods: [GET, POST, PATCH, DELETE]
+        AllowHeaders: [content-type]
+
+  # A funcao Lambda. O SAM cria o papel de execucao com permissao so nesta tabela.
+  FuncaoTarefas:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: app.handler
+      Environment:
+        Variables:
+          TABELA_TAREFAS: !Ref TabelaTarefas
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TabelaTarefas
+      Events:
+        Listar:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /tarefas
+            Method: GET
+        Criar:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /tarefas
+            Method: POST
+        Alterar:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /tarefas/{id}
+            Method: PATCH
+        Apagar:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /tarefas/{id}
+            Method: DELETE
+
+  # Logs da funcao guardados por 14 dias (sem isso, ficam para sempre).
+  LogsFuncao:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${FuncaoTarefas}"
+      RetentionInDays: 14
+
+  # Site estatico. Este e o UNICO bucket publico do projeto, e so para leitura.
+  BucketSite:
+    Type: AWS::S3::Bucket
+    Properties:
+      WebsiteConfiguration:
+        IndexDocument: index.html
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
+
+  PoliticaBucketSite:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref BucketSite
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LeituraPublicaDoSite
+            Effect: Allow
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub "${BucketSite.Arn}/*"
+
+Outputs:
+  UrlApi:
+    Description: Endereco da API
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com"
+  UrlSite:
+    Description: Endereco do site
+    Value: !GetAtt BucketSite.WebsiteURL
+  BucketSite:
+    Description: Nome do bucket do site (o deploy copia a pasta site/ para ele)
+    Value: !Ref BucketSite

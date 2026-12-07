@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conta segura e controle de custos · AWS e computação em nuvem</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">AWS e computação em nuvem · Aula 2 de 11</p>
+  <h1>Conta segura e controle de custos</h1>
+  <p class="lead">Antes de criar qualquer coisa na AWS, você precisa de duas proteções: uma conta difícil de invadir e um alarme que avisa quando o gasto sobe. Nesta aula você vai entender o usuário root, a MFA, por que não usar o root no dia a dia, como funciona o nível gratuito atual, como criar um alerta de orçamento e o hábito mais importante da nuvem: apagar o que não usa mais.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#root">O usuário root: a chave mestra</a></li>
+    <li><a href="#mfa">MFA: a segunda fechadura</a></li>
+    <li><a href="#diaadia">Um usuário para o dia a dia</a></li>
+    <li><a href="#gratuito">O nível gratuito (regras atuais)</a></li>
+    <li><a href="#orcamento">Alerta de custo com o AWS Budgets</a></li>
+    <li><a href="#apagar">O hábito de apagar</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="root">1. O usuário root: a chave mestra</h2>
+<p>Quando você cria uma conta na AWS, o e-mail e a senha do cadastro viram o <b>usuário root</b> (a documentação em português chama de <b>usuário-raiz</b>). Ele pode fazer <b>tudo</b>: criar e apagar qualquer recurso, ver e mudar dados de pagamento, até fechar a conta. Nenhuma regra de permissão consegue limitar o root dentro da própria conta.</p>
+<p>Por isso a recomendação oficial da AWS é clara: <b>não use o root nas tarefas do dia a dia</b>. Use-o só para as poucas tarefas que exigem o root e guarde as credenciais com muito cuidado.</p>
+<div class="analogia"><b>Analogia</b>
+O root é a chave mestra do prédio, que abre todos os apartamentos, a casa de máquinas e o cofre do síndico. Você não anda com ela no chaveiro para ir à padaria. Ela fica guardada, e no dia a dia você usa a chave do seu apartamento.</div>
+<div class="armadilha"><b>Nunca crie chaves de acesso para o root</b>
+Chaves de acesso são o “usuário e senha” que programas usam para falar com a AWS (você vai usá-las na aula 4). A AWS recomenda enfaticamente <b>não criar</b> chaves de acesso para o root: se uma delas vazar, quem a tiver controla a conta inteira, inclusive o faturamento.</div>
+
+<h2 id="mfa">2. MFA: a segunda fechadura</h2>
+<p><b>MFA</b> (autenticação multifator) pede uma segunda prova além da senha: um código de 6 dígitos que muda a cada 30 segundos num aplicativo autenticador do celular, ou uma chave de segurança física (padrão FIDO). Mesmo que alguém descubra sua senha, sem o segundo fator não entra.</p>
+<p>Segundo a documentação do IAM, a AWS <b>exige</b> que o root tenha MFA: se ainda não estiver ativa, o registro é pedido em até 14 dias após a primeira tentativa de login no console. Não espere ser obrigado. Ative no primeiro acesso. A AWS também recomenda registrar <b>mais de um</b> dispositivo de MFA, para não ficar trancado do lado de fora se perder o celular.</p>
+<div class="ideia"><b>Ideia central</b>
+Senha forte e única + MFA no root + root guardado na gaveta. Essas três coisas evitam a maioria dos sustos.</div>
+
+<h2 id="diaadia">3. Um usuário para o dia a dia</h2>
+<p>Com o root protegido, você cria uma identidade de administrador para trabalhar. Existem dois caminhos:</p>
+<ul>
+  <li><b>IAM Identity Center</b> (o caminho recomendado pela AWS para pessoas): você cria um usuário, entra por um portal de acesso próprio e recebe <b>credenciais temporárias</b> que expiram sozinhas. Na aula 4 você vai ver como a linha de comando usa esse login com <code>aws configure sso</code>.</li>
+  <li><b>Usuário do IAM com permissão de administrador</b>: mais simples de entender, mas usa credenciais de <b>longo prazo</b> (senha e, se você criar, chaves de acesso que não expiram). Se escolher este caminho, ative MFA também nele.</li>
+</ul>
+<p>Os dois serviços, IAM e IAM Identity Center, são oferecidos <b>sem custo adicional</b>, segundo a documentação do IAM. Você paga só pelos serviços que usar com essas identidades. Na aula 3 você vai entender usuários, grupos, papéis e permissões em detalhe.</p>
+<p>Os nomes de telas e botões do console mudam de tempos em tempos. Siga o guia oficial <a href="https://docs.aws.amazon.com/pt_br/IAM/latest/UserGuide/root-user-best-practices.html" target="_blank" rel="noopener">Práticas recomendadas do usuário-raiz</a>, que aponta o passo a passo atualizado.</p>
+
+<h2 id="gratuito">4. O nível gratuito (regras atuais)</h2>
+<p>O nível gratuito da AWS <b>mudou em 2025</b>. Muitos vídeos e tutoriais antigos falam em “12 meses grátis”; isso vale só para contas antigas. As regras abaixo foram conferidas em <b>7 de dezembro de 2026</b> na <a href="https://aws.amazon.com/pt/free/" target="_blank" rel="noopener">página do nível gratuito</a> e na documentação de faturamento (<a href="https://docs.aws.amazon.com/pt_br/awsaccountbilling/latest/aboutv2/free-tier.html" target="_blank" rel="noopener">Nível gratuito</a> e <a href="https://docs.aws.amazon.com/pt_br/awsaccountbilling/latest/aboutv2/free-tier-plans.html" target="_blank" rel="noopener">Escolha de um plano</a>). <b>Confira de novo antes de criar sua conta</b>, porque essas regras podem mudar.</p>
+<ul>
+  <li><b>Créditos</b>: quem é novo na AWS recebe <b>USD 100</b> em créditos ao criar a conta e pode ganhar <b>até mais USD 100</b> completando atividades indicadas no console.</li>
+  <li><b>Dois planos</b> para escolher no cadastro:
+    <ul>
+      <li><b>Plano gratuito</b>: não gera cobrança. Termina depois de <b>6 meses</b> ou quando os créditos acabam, o que vier primeiro. Dá acesso só a uma seleção de serviços. Quando termina, a conta é fechada; a AWS guarda o conteúdo por 90 dias, e você pode mudar para o plano pago nesse prazo para não perder nada.</li>
+      <li><b>Plano pago</b>: acesso a todos os serviços. Os créditos são usados primeiro; o que passar deles é <b>cobrado</b> no cartão pelo preço normal.</li>
+    </ul>
+  </li>
+  <li><b>Sempre gratuitos</b>: mais de 30 serviços têm uma cota mensal gratuita (por exemplo, um certo número de execuções do Lambda por mês). Passou da cota, o excedente consome créditos ou é cobrado.</li>
+  <li><b>Contas criadas antes de 15 de julho de 2025</b> continuam no nível gratuito antigo (“legado”), com outras regras. A documentação de faturamento tem uma página só para ele.</li>
+  <li><b>Os créditos têm validade.</b> O prazo depende do tipo de crédito; a própria página de perguntas frequentes da AWS cita prazos diferentes. Confira a data na página <b>Créditos</b> do console de faturamento.</li>
+</ul>
+<div class="armadilha"><b>“Grátis” não quer dizer “ilimitado”</b>
+<ul style="margin:.3rem 0 0">
+  <li>No plano pago, passar dos créditos gera cobrança de verdade.</li>
+  <li>Uma máquina grande ligada a noite inteira pode consumir boa parte dos créditos de uma vez.</li>
+  <li>Não invente valores: o preço de cada serviço está na página de preços dele e muda por região. Na dúvida, use a calculadora oficial de preços da AWS antes de criar.</li>
+</ul></div>
+
+<h2 id="orcamento">5. Alerta de custo com o AWS Budgets</h2>
+<p>O <b>AWS Budgets</b> (Orçamentos) compara o seu gasto com um limite que você define e manda e-mail quando ele passa de uma porcentagem. Segundo a página de preços do serviço (conferida em 7/12/2026), monitorar orçamentos e receber notificações é gratuito; só orçamentos com <b>ações automáticas</b> e relatórios têm regras de cobrança próprias.</p>
+<p>O console oferece modelos prontos. Dois servem para quem está começando:</p>
+<ul>
+  <li><b>Orçamento de gasto zero</b>: avisa quando o gasto passa dos limites do nível gratuito.</li>
+  <li><b>Orçamento de custo mensal</b>: você escolhe um valor por mês e recebe aviso quando o gasto real passar dele ou quando a <b>previsão</b> indicar que vai passar.</li>
+</ul>
+<figure>
+  <img src="assets/02-alerta.svg" alt="Fluxo: você usa serviços, a AWS registra o gasto do mês, o AWS Budgets compara com o seu limite; ao passar de 80% manda um e-mail de aviso, ao passar de 100% manda um e-mail de alerta, e você confere e apaga o que sobrou. Uma seta tracejada lembra que o alerta avisa mas não desliga nada: os recursos continuam ligados e cobrando.">
+  <figcaption>O orçamento é um alarme, não um disjuntor: ele avisa, mas quem desliga é você.</figcaption>
+</figure>
+<p>Pela linha de comando, um orçamento é descrito em JSON. Este é o arquivo <code>custos/orcamento.json</code> do laboratório:</p>
+<pre><code>{
+  "BudgetName": "limite-mensal-5-dolares",
+  "BudgetLimit": {"Amount": "5", "Unit": "USD"},
+  "TimeUnit": "MONTHLY",
+  "BudgetType": "COST"
+}</code></pre>
+<p>E este é o <code>custos/alertas.json</code>, que pede um e-mail quando o gasto real (<code>ACTUAL</code>) passar de 80% do limite:</p>
+<pre><code>[
+  {
+    "Notification": {
+      "NotificationType": "ACTUAL",
+      "ComparisonOperator": "GREATER_THAN",
+      "Threshold": 80,
+      "ThresholdType": "PERCENTAGE"
+    },
+    "Subscribers": [{"SubscriptionType": "EMAIL", "Address": "voce@exemplo.com"}]
+  }
+]</code></pre>
+
+<h2 id="apagar">6. O hábito de apagar</h2>
+<p>Na nuvem, “terminei o estudo” só vale depois de <b>apagar o que criou</b>. Faça disto um ritual ao fim de cada prática na AWS real:</p>
+<ol>
+  <li><b>Anote</b> o que você cria enquanto cria (nome, serviço e região). Uma lista simples num arquivo basta.</li>
+  <li><b>Apague na ordem inversa</b>: primeiro o que depende de outras coisas (uma máquina), depois a base (a rede onde ela estava).</li>
+  <li><b>Confira todas as regiões</b> que você usou. Recurso em outra região continua cobrando.</li>
+  <li><b>Lembre dos “anexos”</b>: discos de máquinas paradas, endereços IP públicos, arquivos dentro de buckets e cópias antigas (versões) também podem gerar cobrança.</li>
+  <li><b>Olhe a página de faturamento</b> no dia seguinte. Se aparecer algo inesperado, procure o serviço que está cobrando e apague.</li>
+</ol>
+<div class="ideia"><b>Ideia central</b>
+Criar é rápido; esquecer é caro. Cada prática na AWS real termina com uma lista de limpeza riscada.</div>
+
+<h2 id="praticar">7. Pratique</h2>
+<p>Os preços dos exercícios são <b>inventados</b> para treinar contas. Os preços reais estão nas páginas de preços da AWS.</p>
+
+<div class="py" data-id="aws-cloud/02-conta-segura-e-custos-ex1" data-titulo="Exercício 1 · Auditoria da conta">
+  <p class="py-enunciado">Escreva <code>problemas(conta)</code> que recebe um dicionário com a situação de uma conta e devolve a lista de avisos, <b>nesta ordem</b>, só para o que estiver errado:<br>
+  <code>"root_mfa"</code> é <code>False</code> → <code>"Ative a MFA do root"</code><br>
+  <code>"chaves_do_root"</code> maior que 0 → <code>"Apague as chaves de acesso do root"</code><br>
+  <code>"usa_root_no_dia_a_dia"</code> é <code>True</code> → <code>"Crie um usuário administrador para o dia a dia"</code><br>
+  <code>"orcamento"</code> é <code>None</code> → <code>"Crie um alerta de orçamento"</code></p>
+  <textarea class="py-codigo">def problemas(conta):
+    avisos = []
+    # um if para cada regra, na ordem do enunciado
+    return avisos
+
+conta = {"root_mfa": False, "chaves_do_root": 1, "usa_root_no_dia_a_dia": True, "orcamento": None}
+for aviso in problemas(conta):
+    print("-", aviso)</textarea>
+  <script type="text/x-python" class="py-testes">
+ruim = {"root_mfa": False, "chaves_do_root": 2, "usa_root_no_dia_a_dia": True, "orcamento": None}
+assert problemas(ruim) == ["Ative a MFA do root", "Apague as chaves de acesso do root", "Crie um usuário administrador para o dia a dia", "Crie um alerta de orçamento"], f"Para a conta toda errada, os 4 avisos devem vir na ordem. Veio: {problemas(ruim)}"
+boa = {"root_mfa": True, "chaves_do_root": 0, "usa_root_no_dia_a_dia": False, "orcamento": 5}
+assert problemas(boa) == [], "Uma conta sem problemas deve dar lista vazia."
+meio = {"root_mfa": True, "chaves_do_root": 0, "usa_root_no_dia_a_dia": False, "orcamento": None}
+assert problemas(meio) == ["Crie um alerta de orçamento"], "Só falta o orçamento nesta conta."
+  </script>
+  <details><summary>Dica</summary><p>Comece com <code>if not conta["root_mfa"]: avisos.append("Ative a MFA do root")</code>. Para o orçamento, use <code>if conta["orcamento"] is None:</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def problemas(conta):
+    avisos = []
+    if not conta["root_mfa"]:
+        avisos.append("Ative a MFA do root")
+    if conta["chaves_do_root"] &gt; 0:
+        avisos.append("Apague as chaves de acesso do root")
+    if conta["usa_root_no_dia_a_dia"]:
+        avisos.append("Crie um usuário administrador para o dia a dia")
+    if conta["orcamento"] is None:
+        avisos.append("Crie um alerta de orçamento")
+    return avisos
+
+conta = {"root_mfa": False, "chaves_do_root": 1, "usa_root_no_dia_a_dia": True, "orcamento": None}
+for aviso in problemas(conta):
+    print("-", aviso)</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/02-conta-segura-e-custos-ex2" data-titulo="Exercício 2 · Quais alertas tocaram?">
+  <p class="py-enunciado">Escreva <code>alertas(gasto, limite, faixas)</code> que devolve a lista das faixas (porcentagens) que o gasto <b>já atingiu</b> (maior ou igual). Exemplo: limite 10, gasto 8.5 é 85% do limite; com faixas <code>[50, 80, 100]</code>, tocaram <code>[50, 80]</code>.</p>
+  <textarea class="py-codigo">def alertas(gasto, limite, faixas):
+    pass
+
+print(alertas(8.5, 10, [50, 80, 100]))
+print(alertas(12, 10, [50, 80, 100]))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert alertas(8.5, 10, [50, 80, 100]) == [50, 80], f"Gasto 8.5 de 10 é 85%: deveria dar [50, 80], deu {alertas(8.5, 10, [50, 80, 100])}."
+assert alertas(12, 10, [50, 80, 100]) == [50, 80, 100], "Gasto 12 de 10 é 120%: tocam as três faixas."
+assert alertas(0, 10, [50, 80, 100]) == [], "Gasto zero não toca nenhuma faixa."
+assert alertas(5, 10, [50]) == [50], "Exatamente 50% já conta (maior ou igual)."
+  </script>
+  <details><summary>Dica</summary><p>A porcentagem é <code>gasto / limite * 100</code>. Depois: <code>[f for f in faixas if porcentagem &gt;= f]</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def alertas(gasto, limite, faixas):
+    porcentagem = gasto / limite * 100
+    return [f for f in faixas if porcentagem &gt;= f]
+
+print(alertas(8.5, 10, [50, 80, 100]))
+print(alertas(12, 10, [50, 80, 100]))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/02-conta-segura-e-custos-ex3" data-titulo="Exercício 3 · Previsão do mês">
+  <p class="py-enunciado">O Budgets também avisa pela <b>previsão</b>: se o ritmo de gasto continuar, quanto vai dar no fim do mês? Escreva <code>previsao(gasto_ate_hoje, dia_atual, dias_no_mes)</code> que supõe gasto igual todo dia e devolve o total previsto arredondado em 2 casas. Depois escreva <code>vai_estourar(gasto_ate_hoje, dia_atual, dias_no_mes, limite)</code> que devolve <code>True</code> se a previsão passar do limite.</p>
+  <textarea class="py-codigo">def previsao(gasto_ate_hoje, dia_atual, dias_no_mes):
+    pass
+
+def vai_estourar(gasto_ate_hoje, dia_atual, dias_no_mes, limite):
+    pass
+
+# Gastou 2 dólares nos primeiros 10 dias de um mês de 30 dias
+print(previsao(2, 10, 30))
+print(vai_estourar(2, 10, 30, 5))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert previsao(2, 10, 30) == 6.0, f"2 dólares em 10 dias = 0.2 por dia; em 30 dias = 6.0. Veio {previsao(2, 10, 30)}."
+assert previsao(1, 3, 31) == 10.33, "Arredonde com round(valor, 2)."
+assert vai_estourar(2, 10, 30, 5) is True, "Previsão 6.0 passa do limite 5."
+assert vai_estourar(1, 10, 30, 5) is False, "Previsão 3.0 não passa do limite 5."
+assert vai_estourar(5, 30, 30, 5) is False, "Previsão igual ao limite não estoura (precisa passar)."
+  </script>
+  <details><summary>Dica</summary><p>Gasto por dia: <code>gasto_ate_hoje / dia_atual</code>. Multiplique por <code>dias_no_mes</code>. Em <code>vai_estourar</code>, reaproveite: <code>return previsao(...) &gt; limite</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def previsao(gasto_ate_hoje, dia_atual, dias_no_mes):
+    por_dia = gasto_ate_hoje / dia_atual
+    return round(por_dia * dias_no_mes, 2)
+
+def vai_estourar(gasto_ate_hoje, dia_atual, dias_no_mes, limite):
+    return previsao(gasto_ate_hoje, dia_atual, dias_no_mes) &gt; limite
+
+print(previsao(2, 10, 30))
+print(vai_estourar(2, 10, 30, 5))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/02-conta-segura-e-custos-ex4" data-titulo="Exercício 4 · O que ainda está cobrando?">
+  <p class="py-enunciado">Você terminou um estudo e listou o que sobrou na conta. Escreva <code>ainda_cobram(recursos)</code> que devolve os <b>nomes</b> dos recursos que continuam gerando cobrança, seguindo estas regras (baseadas na documentação do EC2 e do S3):<br>
+  • <code>"instancia"</code>: cobra se o estado for <code>"running"</code>. Parada (<code>"stopped"</code>) ou encerrada (<code>"terminated"</code>) não cobra pelo uso.<br>
+  • <code>"volume"</code> (disco): cobra enquanto existir, mesmo com a máquina parada.<br>
+  • <code>"ip_publico"</code>: cobra enquanto existir.<br>
+  • <code>"bucket"</code>: cobra se tiver objetos (<code>"objetos"</code> maior que 0).</p>
+  <textarea class="py-codigo">sobras = [
+    {"tipo": "instancia", "nome": "servidor-teste", "estado": "stopped"},
+    {"tipo": "volume", "nome": "disco-do-servidor-teste"},
+    {"tipo": "instancia", "nome": "servidor-esquecido", "estado": "running"},
+    {"tipo": "ip_publico", "nome": "ip-do-site"},
+    {"tipo": "bucket", "nome": "bucket-vazio", "objetos": 0},
+    {"tipo": "bucket", "nome": "bucket-com-fotos", "objetos": 120},
+    {"tipo": "instancia", "nome": "servidor-antigo", "estado": "terminated"},
+]
+
+def ainda_cobram(recursos):
+    nomes = []
+    for r in recursos:
+        pass  # decida pelo r["tipo"]
+    return nomes
+
+print(ainda_cobram(sobras))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert ainda_cobram(sobras) == ["disco-do-servidor-teste", "servidor-esquecido", "ip-do-site", "bucket-com-fotos"], f"Veio {ainda_cobram(sobras)}."
+assert ainda_cobram([]) == [], "Sem recursos, nada cobra."
+assert ainda_cobram([{"tipo": "instancia", "nome": "x", "estado": "stopped"}]) == [], "Instância parada não cobra pelo uso."
+assert ainda_cobram([{"tipo": "volume", "nome": "v"}]) == ["v"], "Volume cobra enquanto existir."
+  </script>
+  <details><summary>Dica</summary><p>Monte um <code>if</code>/<code>elif</code> pelo tipo: <code>if r["tipo"] == "instancia" and r["estado"] == "running":</code> … <code>elif r["tipo"] in ("volume", "ip_publico"):</code> … <code>elif r["tipo"] == "bucket" and r["objetos"] &gt; 0:</code>. Em cada caso, <code>nomes.append(r["nome"])</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>sobras = [
+    {"tipo": "instancia", "nome": "servidor-teste", "estado": "stopped"},
+    {"tipo": "volume", "nome": "disco-do-servidor-teste"},
+    {"tipo": "instancia", "nome": "servidor-esquecido", "estado": "running"},
+    {"tipo": "ip_publico", "nome": "ip-do-site"},
+    {"tipo": "bucket", "nome": "bucket-vazio", "objetos": 0},
+    {"tipo": "bucket", "nome": "bucket-com-fotos", "objetos": 120},
+    {"tipo": "instancia", "nome": "servidor-antigo", "estado": "terminated"},
+]
+
+def ainda_cobram(recursos):
+    nomes = []
+    for r in recursos:
+        if r["tipo"] == "instancia" and r["estado"] == "running":
+            nomes.append(r["nome"])
+        elif r["tipo"] in ("volume", "ip_publico"):
+            nomes.append(r["nome"])
+        elif r["tipo"] == "bucket" and r["objetos"] &gt; 0:
+            nomes.append(r["nome"])
+    return nomes
+
+print(ainda_cobram(sobras))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/02-conta-segura-e-custos-ex5" data-titulo="Exercício 5 · Quanto o esquecimento custou?">
+  <p class="py-enunciado">Agora junte tudo. Cada recurso esquecido tem um <code>"preco_hora"</code> (inventado) e as <code>"horas"</code> que ficou ligado. Escreva <code>relatorio(esquecidos, limite)</code> que devolve um dicionário com: <code>"total"</code> (soma de preço × horas, arredondada em 2 casas), <code>"mais_caro"</code> (nome do recurso que mais gastou) e <code>"estourou"</code> (<code>True</code> se o total passou do limite).</p>
+  <textarea class="py-codigo">esquecidos = [
+    {"nome": "servidor-esquecido", "preco_hora": 0.04, "horas": 300},
+    {"nome": "ip-do-site", "preco_hora": 0.005, "horas": 720},
+    {"nome": "banco-de-teste", "preco_hora": 0.02, "horas": 100},
+]
+
+def relatorio(esquecidos, limite):
+    pass
+
+print(relatorio(esquecidos, 10))</textarea>
+  <script type="text/x-python" class="py-testes">
+r = relatorio(esquecidos, 10)
+assert isinstance(r, dict), "relatorio deve devolver um dicionário."
+assert r.get("total") == 17.6, f"Total esperado 17.6 (12 + 3.6 + 2), veio {r.get('total')}."
+assert r.get("mais_caro") == "servidor-esquecido", "O mais caro é o servidor-esquecido (12 dólares)."
+assert r.get("estourou") is True, "17.6 passa do limite 10."
+r2 = relatorio([{"nome": "a", "preco_hora": 0.01, "horas": 10}], 5)
+assert r2 == {"total": 0.1, "mais_caro": "a", "estourou": False}, f"Com um recurso só, veio {r2}."
+  </script>
+  <details><summary>Dica</summary><p>Calcule o custo de cada um: <code>r["preco_hora"] * r["horas"]</code>. Guarde o maior custo e o nome dele enquanto percorre a lista. O total vai com <code>round(total, 2)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>esquecidos = [
+    {"nome": "servidor-esquecido", "preco_hora": 0.04, "horas": 300},
+    {"nome": "ip-do-site", "preco_hora": 0.005, "horas": 720},
+    {"nome": "banco-de-teste", "preco_hora": 0.02, "horas": 100},
+]
+
+def relatorio(esquecidos, limite):
+    total = 0
+    maior = -1
+    mais_caro = None
+    for r in esquecidos:
+        custo = r["preco_hora"] * r["horas"]
+        total += custo
+        if custo &gt; maior:
+            maior = custo
+            mais_caro = r["nome"]
+    total = round(total, 2)
+    return {"total": total, "mais_caro": mais_caro, "estourou": total &gt; limite}
+
+print(relatorio(esquecidos, 10))</code></pre></details>
+</div>
+
+<div class="atividade" data-id="aws-cloud/02-conta-segura-e-custos-at1"><b>Atividade 1 · Um orçamento no laboratório</b>
+Use o laboratório da aula 1 (Moto rodando num terminal; no outro, ambiente ativado, chaves de mentira exportadas e você dentro da pasta <code>aws-local</code>). A conta do Moto é sempre <code>123456789012</code>.
+<ol>
+  <li>Crie o orçamento com os dois arquivos JSON da pasta <code>custos</code> (o comando não mostra nada quando dá certo):
+<pre><code>aws --endpoint-url http://localhost:5000 budgets create-budget --account-id 123456789012 --budget file://custos/orcamento.json --notifications-with-subscribers file://custos/alertas.json</code></pre></li>
+  <li>Liste os orçamentos em forma de tabela:
+<pre><code>aws --endpoint-url http://localhost:5000 budgets describe-budgets --account-id 123456789012 --query "Budgets[].[BudgetName,BudgetLimit.Amount,TimeUnit]" --output table</code></pre>
+  Saída:
+<pre><code>---------------------------------------------
+|              DescribeBudgets              |
++--------------------------+----+-----------+
+|  limite-mensal-5-dolares |  5 |  MONTHLY  |
++--------------------------+----+-----------+</code></pre></li>
+  <li>Veja o alerta configurado:
+<pre><code>aws --endpoint-url http://localhost:5000 budgets describe-notifications-for-budget --account-id 123456789012 --budget-name limite-mensal-5-dolares</code></pre></li>
+  <li>Abra o <code>custos/alertas.json</code> num editor e acrescente um segundo alerta, de 100%. Para criar de novo, apague antes o orçamento (passo 5) e repita o passo 1.</li>
+  <li>Apague o orçamento e confirme que a lista ficou vazia:
+<pre><code>aws --endpoint-url http://localhost:5000 budgets delete-budget --account-id 123456789012 --budget-name limite-mensal-5-dolares
+aws --endpoint-url http://localhost:5000 budgets describe-budgets --account-id 123456789012</code></pre></li>
+</ol>
+<b>Resultado esperado:</b> no passo 3 aparece o alerta com <code>"Threshold": 80</code> (e, depois do passo 4, também o de 100). No passo 5 a resposta é <code>{"Budgets": []}</code>. O Moto não manda e-mail de verdade: ele só guarda a configuração. Na AWS real, quem recebe o e-mail é o endereço que você colocar em <code>Address</code>.</div>
+
+<div class="atividade" data-id="aws-cloud/02-conta-segura-e-custos-at2"><b>Atividade 2 (opcional, na AWS real) · Abra sua conta com segurança</b>
+Faça só se quiser ter uma conta de verdade. <b>Pede cartão de crédito.</b> Leia antes a seção 4 desta aula e a página oficial do nível gratuito, e prefira o <b>plano gratuito</b> enquanto estiver aprendendo. Os nomes dos botões podem variar; na dúvida, siga a documentação oficial citada nas leituras.
+<ol>
+  <li>Crie a conta em <a href="https://aws.amazon.com/pt/free/" target="_blank" rel="noopener">aws.amazon.com/free</a> com um e-mail que você controla e uma senha forte e única (use um gerenciador de senhas).</li>
+  <li>No primeiro login como root, ative a MFA (aplicativo autenticador ou chave de segurança). Se puder, registre um segundo dispositivo.</li>
+  <li>Confirme que o root <b>não tem</b> chaves de acesso.</li>
+  <li>Crie um usuário administrador para o dia a dia (IAM Identity Center ou usuário do IAM com MFA). Saia do root e entre com ele.</li>
+  <li>Em Orçamentos (Budgets), crie um <b>orçamento de gasto zero</b> e um <b>orçamento de custo mensal</b> com um valor baixo, com alerta para o seu e-mail.</li>
+  <li>Abra a página de faturamento e localize a página de <b>Créditos</b>: anote o saldo e a data de validade.</li>
+</ol>
+<b>Resultado esperado:</b> você entra no console com o usuário administrador (não com o root), vê os dois orçamentos criados e sabe onde olhar créditos e gastos. Nada foi criado que gere cobrança.</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<p>Os vídeos mostram telas do console que podem ter mudado, e o primeiro é anterior à mudança do nível gratuito de 2025: use-os para entender a ideia e siga as regras atuais da seção 4.</p>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=xfdXtYN0XNU" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/xfdXtYN0XNU/hqdefault.jpg" alt="" loading="lazy"><span>5 - [SETUP] Criação da conta e AWS Budget (alertas de faturamento)<small>AprendaAWS · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=KrXjR6QLmbA" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/KrXjR6QLmbA/hqdefault.jpg" alt="" loading="lazy"><span>6 Minutos! Como aumentar Segurança na AWS - PRÁTICA - Habilitar MFA - PASSO A PASSO<small>Cloud e TI Brasil · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.aws.amazon.com/pt_br/IAM/latest/UserGuide/root-user-best-practices.html" target="_blank" rel="noopener">Práticas recomendadas do usuário-raiz</a> (documentação do IAM, em português).</li>
+  <li><a href="https://docs.aws.amazon.com/pt_br/awsaccountbilling/latest/aboutv2/free-tier-plans.html" target="_blank" rel="noopener">Escolha de um plano (gratuito ou pago)</a> e <a href="https://aws.amazon.com/pt/free/" target="_blank" rel="noopener">página do nível gratuito</a>.</li>
+  <li><a href="https://docs.aws.amazon.com/pt_br/cost-management/latest/userguide/budget-templates.html" target="_blank" rel="noopener">Usando um modelo de orçamento</a> (AWS Budgets, em português).</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="O root tem acesso total à conta, inclusive ao faturamento. Por isso fica guardado e protegido com MFA, e o dia a dia usa outra identidade.">
+  <div class="q">1. Por que não usar o usuário root no dia a dia?</div>
+  <button class="op">Porque ele não consegue criar máquinas virtuais</button>
+  <button class="op">Porque ele pode tudo, e um vazamento seria total</button>
+  <button class="op">Porque ele expira depois de trinta dias de uso</button>
+  <button class="op">Porque ele só funciona na região de São Paulo</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="A AWS recomenda enfaticamente não criar chaves de acesso para o root.">
+  <div class="q">2. O que a AWS recomenda sobre chaves de acesso do root?</div>
+  <button class="op">Criar uma e guardar dentro do código do projeto</button>
+  <button class="op">Criar duas, uma para cada computador que você usa</button>
+  <button class="op">Criar uma e trocar por outra a cada seis meses</button>
+  <button class="op">Não criar nenhuma chave de acesso para o root</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O alerta do Budgets avisa por e-mail, mas não desliga nada. Quem apaga os recursos é você.">
+  <div class="q">3. O que acontece quando um orçamento do AWS Budgets passa do limite?</div>
+  <button class="op">Você recebe um aviso, e os recursos continuam ligados</button>
+  <button class="op">A AWS apaga todos os recursos da conta na hora</button>
+  <button class="op">A conta é bloqueada até o fim do mês seguinte</button>
+  <button class="op">O cartão de crédito é removido da conta sozinho</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Segundo a documentação de faturamento conferida em 7/12/2026, o plano gratuito termina após 6 meses ou quando os créditos acabam, o que vier primeiro.">
+  <div class="q">4. Pelas regras atuais do nível gratuito para contas novas, quando termina o plano gratuito?</div>
+  <button class="op">Nunca, enquanto a conta for usada só para estudo</button>
+  <button class="op">Depois de 12 meses, para qualquer conta da AWS</button>
+  <button class="op">Após 6 meses ou ao acabar os créditos, o que vier antes</button>
+  <button class="op">No fim do primeiro mês, se você criar uma máquina</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O disco (volume) de uma instância parada continua existindo e sendo cobrado pelo armazenamento.">
+  <div class="q">5. Você parou uma instância EC2, mas não apagou o disco dela. O que acontece?</div>
+  <button class="op">Nada é cobrado, porque a instância está parada</button>
+  <button class="op">O armazenamento do disco continua sendo cobrado</button>
+  <button class="op">A AWS apaga o disco depois de uma hora parado</button>
+  <button class="op">A instância liga sozinha no dia seguinte</button>
+</div>
+
+<footer class="fim">Dúvidas? <a class="duvida" href="https://github.com/LuizH12380/pensar-antes-de-codar/issues/new">Tirar dúvida ou avisar erro no GitHub</a>.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

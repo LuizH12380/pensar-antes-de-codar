@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bancos de dados: RDS e DynamoDB · AWS e computação em nuvem</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+  .particao td.p1 { background: #EAF2FB; }
+  .particao td.p2 { background: #FFF4E0; }
+  html:not([data-tema=claro]) .particao td.p1 { background: #1B2A3A; }
+  html:not([data-tema=claro]) .particao td.p2 { background: #3A2E1B; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">AWS e computação em nuvem · Aula 7 de 11</p>
+  <h1>Bancos de dados: RDS e DynamoDB</h1>
+  <p class="lead">Quase todo sistema precisa guardar dados. Nesta aula você vai conhecer os dois bancos mais usados na AWS: o <b>Amazon RDS</b>, que roda bancos relacionais (SQL) sem você cuidar do servidor, e o <b>Amazon DynamoDB</b>, um banco NoSQL que busca dados pela chave em milissegundos. Vai aprender a escolher entre eles e a praticar os dois no laboratório local, sem gastar nada.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#gerenciado">Por que um banco gerenciado</a></li>
+    <li><a href="#rds">Amazon RDS: o banco SQL que a AWS administra</a></li>
+    <li><a href="#seguranca-rds">RDS seguro: nada de banco público</a></li>
+    <li><a href="#dynamo">Amazon DynamoDB: tabela, item e chave</a></li>
+    <li><a href="#consultas">Consultar pela chave: GetItem, Query e Scan</a></li>
+    <li><a href="#escolher">RDS ou DynamoDB?</a></li>
+    <li><a href="#praticar">Pratique no navegador</a></li>
+    <li><a href="#lab">Laboratório no seu computador</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="gerenciado">1. Por que um banco gerenciado</h2>
+<p>Na aula 6 você viu que dá para alugar um servidor virtual (EC2) e instalar o que quiser nele. Você poderia instalar o MySQL ou o PostgreSQL ali. Funciona, mas aí <b>tudo</b> é com você: atualizar o sistema, fazer backup todo dia, testar se o backup volta, trocar de máquina se o disco encher, montar uma cópia para quando o servidor cair…</p>
+<p>Um <b>banco gerenciado</b> é um serviço em que a AWS cuida dessa parte chata e você cuida só dos <b>dados</b> e de <b>quem pode acessá-los</b>.</p>
+
+<div class="analogia"><b>Analogia</b>
+Banco no EC2 é como ter uma casa: você conserta o telhado, troca o encanamento e paga o seguro. Banco gerenciado é como morar num prédio com síndico e zelador: alguém cuida da caixa d’água e do gerador. Você ainda decide quem tem a chave do seu apartamento (e isso continua sendo responsabilidade sua).</div>
+
+<p>Isso é o <b>modelo de responsabilidade compartilhada</b> da aula 1 na prática: a AWS cuida da infraestrutura do banco; você cuida da configuração, das permissões e dos dados.</p>
+
+<h2 id="rds">2. Amazon RDS: o banco SQL que a AWS administra</h2>
+<p>O <b>Amazon RDS</b> (<i>Relational Database Service</i>, “serviço de banco de dados relacional”) roda bancos <b>relacionais</b>: aqueles com tabelas, linhas, colunas e a linguagem <b>SQL</b>, que você talvez já tenha visto com SQLite ou MySQL. Você escolhe o <b>motor</b> (PostgreSQL, MySQL, MariaDB, Oracle, SQL Server ou o Amazon Aurora, que é compatível com MySQL e PostgreSQL) e o RDS entrega um banco pronto, com um <b>endpoint</b>: o endereço que o seu programa usa para se conectar.</p>
+<p>Ao criar um banco no RDS você decide:</p>
+<ul>
+  <li><b>Classe da instância</b>: o “tamanho” da máquina (CPU e memória), como no EC2. Exemplo: <code>db.t4g.micro</code> é uma das menores.</li>
+  <li><b>Armazenamento</b>: quantos GB de disco.</li>
+  <li><b>Usuário administrador e senha</b>: guarde a senha fora do código (veja a aula “Segredos no código” do curso de Segurança básica). A AWS oferece o <b>Secrets Manager</b> para isso.</li>
+  <li><b>Backups automáticos</b>: o RDS tira uma cópia por dia, numa janela de horário, e guarda pelo número de dias que você escolher (de 0 a 35; 0 desliga). Com eles dá para <b>voltar o banco para qualquer momento</b> dentro desse período. Pela documentação, quem cria pela CLI sem informar o período fica com 1 dia; pelo console, 7 dias.</li>
+  <li><b>Snapshots manuais</b>: uma “foto” do banco que você tira quando quiser (antes de uma mudança arriscada, por exemplo) e que fica até você apagar.</li>
+  <li><b>Multi-AZ</b>: explicado logo abaixo.</li>
+</ul>
+
+<h3>Multi-AZ: um banco reserva em outro prédio</h3>
+<p>Lembra das <b>zonas de disponibilidade</b> (AZs) da aula 1? São data centers separados dentro de uma mesma região. Com a opção <b>Multi-AZ</b>, o RDS mantém uma cópia do seu banco, chamada <b>standby</b> (em espera), em <b>outra AZ</b>. Toda gravação vai para as duas ao mesmo tempo (replicação <b>síncrona</b>). Se o banco principal falhar, ou a AZ inteira tiver problema, o standby assume e o seu programa continua usando o <b>mesmo endpoint</b>.</p>
+
+<figure>
+  <img src="assets/07-rds-multi-az.svg" alt="Diagrama: a aplicação, numa sub-rede privada, conecta ao RDS primário pela porta do banco, liberada só para o security group da aplicação. O primário fica na zona de disponibilidade A e copia cada gravação de forma síncrona para o standby na zona B. Se o primário falhar, o standby vira o novo primário e a aplicação continua usando o mesmo endpoint. O primário também gera backups automáticos e snapshots. O acesso vindo da internet está bloqueado porque o banco não é público." style="max-width:760px;margin:0 auto">
+  <figcaption>Multi-AZ é sobre <b>continuar funcionando</b> quando algo quebra. O standby não atende consultas: ele só espera.</figcaption>
+</figure>
+
+<div class="armadilha"><b>Confusões comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Multi-AZ não é backup.</b> Se alguém apagar uma tabela por engano, o apagamento é copiado para o standby na hora. Quem salva você nesse caso são os <b>backups</b> e os <b>snapshots</b>.</li>
+  <li><b>Multi-AZ não deixa o banco mais rápido.</b> A documentação da AWS avisa que o standby não serve tráfego de leitura. Para espalhar leituras existem as <b>réplicas de leitura</b>, outro recurso.</li>
+  <li><b>RDS cobra por hora enquanto estiver ligado</b>, mesmo sem ninguém usando. Multi-AZ, como são duas máquinas, custa mais. Em estudos, apague o banco quando terminar.</li>
+</ul></div>
+
+<h2 id="seguranca-rds">3. RDS seguro: nada de banco público</h2>
+<p>Um banco de dados quase nunca precisa ser acessado direto da internet. Quem fala com o banco é o <b>seu programa</b> (num EC2 ou numa Lambda), e as pessoas falam com o programa. Por isso:</p>
+<ul>
+  <li><b>Acesso público desligado</b>: no RDS existe a opção <code>PubliclyAccessible</code>. Deixe em <b>não</b> (<code>--no-publicly-accessible</code> na CLI).</li>
+  <li><b>Sub-redes privadas</b>: coloque o banco nas sub-redes privadas da sua VPC (aula 6).</li>
+  <li><b>Security group fechado</b>: libere a porta do banco (5432 no PostgreSQL, 3306 no MySQL) <b>só</b> para o security group da sua aplicação, nunca para <code>0.0.0.0/0</code>.</li>
+  <li><b>Criptografia ligada</b> no armazenamento e conexão com TLS.</li>
+  <li><b>Senha forte guardada no Secrets Manager</b>, e não no código nem no GitHub.</li>
+</ul>
+<div class="ideia"><b>Ideia central</b>
+O RDS cuida de servidor, atualização, backup e failover. <b>Quem pode chegar no banco</b> continua sendo decisão sua: banco privado, porta liberada só para a aplicação e senha fora do código.</div>
+
+<h2 id="dynamo">4. Amazon DynamoDB: tabela, item e chave</h2>
+<p>O <b>Amazon DynamoDB</b> é um banco <b>NoSQL</b> (“não só SQL”) do tipo <b>chave-valor</b> e documento. Ele é <b>serverless</b>: você não escolhe máquina nem tamanho de disco. Cria a tabela e começa a gravar; no modo <b>sob demanda</b> (<i>on-demand</i>), paga pelas leituras, gravações e pelo espaço ocupado.</p>
+<p>As peças, com os nomes da documentação:</p>
+<ul>
+  <li><b>Tabela</b>: o conjunto de dados, como <code>Pedidos</code>.</li>
+  <li><b>Item</b>: um registro, parecido com uma linha. Cada item é um conjunto de <b>atributos</b> (nome e valor), parecido com um dicionário do Python.</li>
+  <li><b>Chave primária</b>: o que identifica cada item. É a <b>única coisa obrigatória</b>: fora a chave, cada item pode ter atributos diferentes.</li>
+</ul>
+<p>A chave primária pode ser de dois tipos:</p>
+<ol>
+  <li><b>Simples</b>: só a <b>chave de partição</b> (<i>partition key</i>). Exemplo: <code>id</code> de um usuário. Não pode haver dois itens com o mesmo valor.</li>
+  <li><b>Composta</b>: <b>chave de partição</b> + <b>chave de ordenação</b> (<i>sort key</i>; a documentação em português chama de “chave de classificação”). Vários itens podem ter a mesma partição, desde que a ordenação seja diferente. Os itens da mesma partição ficam <b>juntos e em ordem</b>.</li>
+</ol>
+<p>Veja a tabela <code>Pedidos</code> que você vai criar no laboratório. A chave de partição é <code>cliente_id</code> e a de ordenação é <code>data_pedido</code>:</p>
+<table class="particao">
+  <thead><tr><th>cliente_id (partição)</th><th>data_pedido (ordenação)</th><th>total</th><th>situacao</th><th>cupom</th></tr></thead>
+  <tbody>
+    <tr><td class="p1">cli-1</td><td class="p1">2026-03-01</td><td class="p1">59.90</td><td class="p1">entregue</td><td class="p1">—</td></tr>
+    <tr><td class="p1">cli-1</td><td class="p1">2026-03-15</td><td class="p1">120</td><td class="p1">enviado</td><td class="p1">—</td></tr>
+    <tr><td class="p2">cli-2</td><td class="p2">2026-03-10</td><td class="p2">35.50</td><td class="p2">pago</td><td class="p2">PRIMEIRA</td></tr>
+  </tbody>
+</table>
+<p>As cores mostram as <b>partições</b>: todos os pedidos de <code>cli-1</code> moram juntos, ordenados por data. Repare também que só o pedido de <code>cli-2</code> tem o atributo <code>cupom</code>. No DynamoDB isso é normal.</p>
+
+<div class="analogia"><b>Analogia</b>
+Pense num arquivo de aço com pastas suspensas. A <b>chave de partição</b> é a etiqueta da pasta (“Cliente cli-1”). A <b>chave de ordenação</b> é a ordem das folhas dentro da pasta (por data). Achar “a pasta do cli-1” ou “as folhas de março da pasta do cli-1” é instantâneo. Agora, achar “todas as folhas com situação <i>pago</i>” obriga você a abrir <b>todas</b> as pastas.</div>
+
+<h2 id="consultas">5. Consultar pela chave: GetItem, Query e Scan</h2>
+<p>No SQL você pode filtrar por qualquer coluna. No DynamoDB, as consultas rápidas e baratas são sempre <b>pela chave</b>:</p>
+<table>
+  <thead><tr><th>Operação</th><th>O que faz</th><th>Exemplo</th></tr></thead>
+  <tbody>
+    <tr><td><b>GetItem</b></td><td>Busca <b>um</b> item pela chave primária completa.</td><td>o pedido do <code>cli-1</code> do dia <code>2026-03-15</code></td></tr>
+    <tr><td><b>Query</b></td><td>Busca os itens de <b>uma partição</b>, podendo filtrar e ordenar pela chave de ordenação.</td><td>todos os pedidos do <code>cli-1</code>; ou os de março em diante</td></tr>
+    <tr><td><b>Scan</b></td><td>Lê a tabela <b>inteira</b>, item por item.</td><td>todos os pedidos com situação <code>pago</code></td></tr>
+  </tbody>
+</table>
+<p>Um <b>Scan</b> com filtro parece uma consulta, mas não é: ele lê tudo e <b>depois</b> joga fora o que não serve. Você paga pelo que foi lido. No laboratório você vai ver isso em números: <code>Count</code> 1 (itens devolvidos), <code>ScannedCount</code> 3 (itens lidos).</p>
+<p>Por isso, no DynamoDB a modelagem começa pelas <b>perguntas</b> que o sistema vai fazer (os <b>padrões de acesso</b>), e só depois você escolhe as chaves. Se aparecer uma pergunta nova, dá para criar um <b>índice secundário global</b> (GSI): uma “segunda tabela” mantida pelo próprio DynamoDB, com outra chave.</p>
+
+<div class="ideia"><b>Ideia central</b>
+No SQL você modela os <b>dados</b> e depois faz qualquer pergunta. No DynamoDB você lista as <b>perguntas</b> e modela as chaves para que cada uma seja um GetItem ou uma Query.</div>
+
+<h2 id="escolher">6. RDS ou DynamoDB?</h2>
+<table>
+  <thead><tr><th></th><th>Amazon RDS (relacional)</th><th>Amazon DynamoDB (NoSQL)</th></tr></thead>
+  <tbody>
+    <tr><td><b>Formato</b></td><td>Tabelas com colunas fixas e relações (chaves estrangeiras)</td><td>Itens flexíveis; só a chave é obrigatória</td></tr>
+    <tr><td><b>Consultas</b></td><td>SQL livre: <code>JOIN</code>, <code>GROUP BY</code>, filtros por qualquer coluna</td><td>Rápidas pela chave; o resto exige índice ou Scan</td></tr>
+    <tr><td><b>Servidor</b></td><td>Você escolhe a classe da instância e o disco</td><td>Serverless, sem máquina para escolher</td></tr>
+    <tr><td><b>Custo parado</b></td><td>Cobra por hora mesmo sem uso</td><td>Sob demanda: sem uso, paga basicamente o armazenamento</td></tr>
+    <tr><td><b>Bom para</b></td><td>Sistemas com muitas relações e relatórios: financeiro, estoque, ERP</td><td>Acessos simples e muito rápidos: carrinho, sessões, perfis, lista de tarefas</td></tr>
+  </tbody>
+</table>
+<p>Não existe “o melhor”. Uma regra simples para começar: se você precisa de relatórios e cruzamentos variados, vá de <b>RDS</b>. Se você sabe exatamente como vai buscar os dados e quer algo que escale sozinho e combine com Lambda, vá de <b>DynamoDB</b>. No projeto final do curso (aula 11) você vai usar o DynamoDB.</p>
+
+<h2 id="praticar">7. Pratique no navegador</h2>
+<p>Os exercícios usam só Python puro (o <code>boto3</code>, biblioteca da AWS para Python, não roda no navegador). Você vai imitar com dicionários o que o DynamoDB faz e comparar com SQL de verdade usando o <code>sqlite3</code>.</p>
+
+<div class="py" data-id="aws-cloud/07-bancos-rds-e-dynamodb-ex1" data-titulo="Exercício 1 · Item no formato do DynamoDB">
+  <p class="py-enunciado">Na CLI, o DynamoDB recebe cada valor junto com o <b>tipo</b>: <code>{"S": "texto"}</code> para texto, <code>{"N": "59.9"}</code> para número (o número vai <b>como texto</b>) e <code>{"BOOL": true}</code> para verdadeiro/falso. Escreva <code>para_dynamodb(item)</code> que converte um dicionário comum para esse formato.</p>
+  <textarea class="py-codigo">def para_dynamodb(item):
+    convertido = {}
+    for nome, valor in item.items():
+        # descubra o tipo do valor e monte {"S": ...}, {"N": ...} ou {"BOOL": ...}
+        pass
+    return convertido
+
+print(para_dynamodb({"cliente_id": "cli-1", "total": 59.9, "pago": True}))</textarea>
+  <script type="text/x-python" class="py-testes">
+r = para_dynamodb({"cliente_id": "cli-1", "data_pedido": "2026-03-01"})
+assert r == {"cliente_id": {"S": "cli-1"}, "data_pedido": {"S": "2026-03-01"}}, f"Textos viram {{'S': valor}}. Veio: {r}"
+r = para_dynamodb({"total": 59.9, "itens": 3})
+assert r == {"total": {"N": "59.9"}, "itens": {"N": "3"}}, f"Números viram {{'N': 'texto do número'}}. Veio: {r}"
+r = para_dynamodb({"pago": True, "cancelado": False})
+assert r == {"pago": {"BOOL": True}, "cancelado": {"BOOL": False}}, f"True/False viram {{'BOOL': valor}}. Cuidado: no Python, True também é um int! Veio: {r}"
+assert para_dynamodb({}) == {}, "Item vazio deve virar dicionário vazio."
+  </script>
+  <details><summary>Dica</summary><p>Teste o tipo com <code>isinstance</code>. Teste <code>bool</code> <b>antes</b> de <code>int</code>, porque <code>isinstance(True, int)</code> é <code>True</code> no Python. Para o número, use <code>str(valor)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def para_dynamodb(item):
+    convertido = {}
+    for nome, valor in item.items():
+        if isinstance(valor, bool):
+            convertido[nome] = {"BOOL": valor}
+        elif isinstance(valor, (int, float)):
+            convertido[nome] = {"N": str(valor)}
+        else:
+            convertido[nome] = {"S": str(valor)}
+    return convertido
+
+print(para_dynamodb({"cliente_id": "cli-1", "total": 59.9, "pago": True}))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/07-bancos-rds-e-dynamodb-ex2" data-titulo="Exercício 2 · PutItem e GetItem com um dicionário">
+  <p class="py-enunciado">Vamos imitar a tabela <code>Pedidos</code> com um dicionário cuja chave é a tupla <code>(cliente_id, data_pedido)</code>. Escreva:<br>
+  • <code>put_item(tabela, item)</code>: grava o item. Se faltar <code>cliente_id</code> ou <code>data_pedido</code>, levante <code>ValueError</code>. Gravar de novo com a mesma chave <b>substitui</b> o item (é assim no DynamoDB).<br>
+  • <code>get_item(tabela, cliente_id, data_pedido)</code>: devolve o item ou <code>None</code> se não existir.</p>
+  <textarea class="py-codigo">def put_item(tabela, item):
+    pass
+
+def get_item(tabela, cliente_id, data_pedido):
+    pass
+
+pedidos = {}
+put_item(pedidos, {"cliente_id": "cli-1", "data_pedido": "2026-03-01", "total": 59.9})
+print(get_item(pedidos, "cli-1", "2026-03-01"))
+print(get_item(pedidos, "cli-9", "2026-03-01"))</textarea>
+  <script type="text/x-python" class="py-testes">
+t = {}
+put_item(t, {"cliente_id": "cli-1", "data_pedido": "2026-03-01", "total": 59.9})
+put_item(t, {"cliente_id": "cli-1", "data_pedido": "2026-03-15", "total": 120})
+assert len(t) == 2, "Datas diferentes do mesmo cliente são itens diferentes."
+assert get_item(t, "cli-1", "2026-03-15")["total"] == 120, "get_item deve achar o item pela chave completa."
+assert get_item(t, "cli-1", "2026-12-31") is None, "Item que não existe: devolva None."
+put_item(t, {"cliente_id": "cli-1", "data_pedido": "2026-03-01", "total": 70, "situacao": "pago"})
+assert len(t) == 2 and get_item(t, "cli-1", "2026-03-01")["total"] == 70, "Gravar com a mesma chave deve substituir o item antigo."
+try:
+    put_item(t, {"cliente_id": "cli-2", "total": 10})
+    assert False, "Sem data_pedido, put_item deve levantar ValueError."
+except ValueError:
+    pass
+  </script>
+  <details><summary>Dica</summary><p>Comece com <code>if "cliente_id" not in item or "data_pedido" not in item: raise ValueError("faltou a chave")</code>. Depois <code>tabela[(item["cliente_id"], item["data_pedido"])] = item</code>. No <code>get_item</code>, use <code>tabela.get(...)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def put_item(tabela, item):
+    if "cliente_id" not in item or "data_pedido" not in item:
+        raise ValueError("O item precisa ter a chave completa: cliente_id e data_pedido.")
+    tabela[(item["cliente_id"], item["data_pedido"])] = item
+
+def get_item(tabela, cliente_id, data_pedido):
+    return tabela.get((cliente_id, data_pedido))
+
+pedidos = {}
+put_item(pedidos, {"cliente_id": "cli-1", "data_pedido": "2026-03-01", "total": 59.9})
+print(get_item(pedidos, "cli-1", "2026-03-01"))
+print(get_item(pedidos, "cli-9", "2026-03-01"))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/07-bancos-rds-e-dynamodb-ex3" data-titulo="Exercício 3 · Query: os pedidos de um cliente">
+  <p class="py-enunciado">Agora imite a <b>Query</b>. Escreva <code>query(tabela, cliente_id, a_partir_de=None)</code> que devolve a <b>lista</b> de itens daquela partição, <b>ordenada</b> por <code>data_pedido</code>. Se <code>a_partir_de</code> for informado, devolva só as datas maiores ou iguais a ele (como o <code>data_pedido &gt;= :d</code> da CLI).</p>
+  <textarea class="py-codigo">pedidos = {
+    ("cli-1", "2026-03-15"): {"cliente_id": "cli-1", "data_pedido": "2026-03-15", "total": 120},
+    ("cli-2", "2026-03-10"): {"cliente_id": "cli-2", "data_pedido": "2026-03-10", "total": 35.5},
+    ("cli-1", "2026-03-01"): {"cliente_id": "cli-1", "data_pedido": "2026-03-01", "total": 59.9},
+    ("cli-1", "2026-04-02"): {"cliente_id": "cli-1", "data_pedido": "2026-04-02", "total": 15},
+}
+
+def query(tabela, cliente_id, a_partir_de=None):
+    pass
+
+for p in query(pedidos, "cli-1"):
+    print(p["data_pedido"], p["total"])</textarea>
+  <script type="text/x-python" class="py-testes">
+r = query(pedidos, "cli-1")
+assert isinstance(r, list), "query deve devolver uma lista."
+assert [p["data_pedido"] for p in r] == ["2026-03-01", "2026-03-15", "2026-04-02"], f"Esperava os 3 pedidos do cli-1 em ordem de data. Veio: {[p['data_pedido'] for p in r]}"
+assert [p["data_pedido"] for p in query(pedidos, "cli-1", "2026-03-10")] == ["2026-03-15", "2026-04-02"], "Com a_partir_de='2026-03-10', só as datas >= a ela."
+assert query(pedidos, "cli-1", "2026-03-15")[0]["data_pedido"] == "2026-03-15", "A data igual a a_partir_de também entra (>=)."
+assert query(pedidos, "cli-7") == [], "Cliente sem pedidos: lista vazia."
+  </script>
+  <details><summary>Dica</summary><p>Percorra <code>tabela.values()</code> e guarde os itens com <code>item["cliente_id"] == cliente_id</code> (e, se houver <code>a_partir_de</code>, com a data <code>&gt;=</code> a ele). No fim, <code>sorted(lista, key=lambda p: p["data_pedido"])</code>. Datas no formato AAAA-MM-DD podem ser comparadas como texto.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>pedidos = {
+    ("cli-1", "2026-03-15"): {"cliente_id": "cli-1", "data_pedido": "2026-03-15", "total": 120},
+    ("cli-2", "2026-03-10"): {"cliente_id": "cli-2", "data_pedido": "2026-03-10", "total": 35.5},
+    ("cli-1", "2026-03-01"): {"cliente_id": "cli-1", "data_pedido": "2026-03-01", "total": 59.9},
+    ("cli-1", "2026-04-02"): {"cliente_id": "cli-1", "data_pedido": "2026-04-02", "total": 15},
+}
+
+def query(tabela, cliente_id, a_partir_de=None):
+    achados = []
+    for item in tabela.values():
+        if item["cliente_id"] != cliente_id:
+            continue
+        if a_partir_de is not None and item["data_pedido"] &lt; a_partir_de:
+            continue
+        achados.append(item)
+    return sorted(achados, key=lambda p: p["data_pedido"])
+
+for p in query(pedidos, "cli-1"):
+    print(p["data_pedido"], p["total"])</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/07-bancos-rds-e-dynamodb-ex4" data-titulo="Exercício 4 · A mesma pergunta em SQL (sqlite3)">
+  <p class="py-enunciado">No mundo relacional (o do RDS), a mesma tabela vira SQL. O código já cria um banco SQLite na memória com os pedidos (o bloco de preparação no topo baixa o módulo <code>sqlite3</code> na primeira execução; pode levar alguns segundos). Escreva duas funções:<br>
+  • <code>pedidos_do_cliente(con, cliente_id)</code>: lista de tuplas <code>(data_pedido, total)</code> do cliente, em ordem de data. Use <code>?</code> no SQL (nunca junte texto do usuário na consulta).<br>
+  • <code>total_por_cliente(con)</code>: lista de tuplas <code>(cliente_id, soma_dos_totais)</code>, em ordem de cliente. Essa pergunta é fácil no SQL e não tem um equivalente direto no DynamoDB.</p>
+  <textarea class="py-codigo"># ---- preparação (não precisa mexer): no navegador, o sqlite3 é baixado na primeira execução ----
+try:
+    import sqlite3
+except ModuleNotFoundError:
+    import io, json, site, zipfile, js, pyodide_js
+    def _baixar(url, binario):
+        r = js.XMLHttpRequest.new()
+        r.open("GET", url, False)
+        if binario:
+            r.responseType = "arraybuffer"
+        r.send()
+        return js.Uint8Array.new(r.response).to_py().tobytes() if binario else r.responseText
+    _base = f"https://cdn.jsdelivr.net/pyodide/v{pyodide_js.version}/full/"
+    _arq = json.loads(_baixar(_base + "pyodide-lock.json", False))["packages"]["sqlite3"]["file_name"]
+    zipfile.ZipFile(io.BytesIO(_baixar(_base + _arq, True))).extractall(site.getsitepackages()[0])
+    import sqlite3
+# ---- fim da preparação ----
+
+con = sqlite3.connect(":memory:")
+con.execute("CREATE TABLE pedidos (cliente_id TEXT, data_pedido TEXT, total REAL, situacao TEXT, PRIMARY KEY (cliente_id, data_pedido))")
+con.executemany("INSERT INTO pedidos VALUES (?, ?, ?, ?)", [
+    ("cli-1", "2026-03-15", 120.0, "enviado"),
+    ("cli-2", "2026-03-10", 35.5, "pago"),
+    ("cli-1", "2026-03-01", 59.9, "entregue"),
+])
+
+def pedidos_do_cliente(con, cliente_id):
+    sql = "SELECT ..."   # complete
+    return con.execute(sql, (cliente_id,)).fetchall()
+
+def total_por_cliente(con):
+    pass
+
+print(pedidos_do_cliente(con, "cli-1"))
+print(total_por_cliente(con))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert pedidos_do_cliente(con, "cli-1") == [("2026-03-01", 59.9), ("2026-03-15", 120.0)], f"Esperava [('2026-03-01', 59.9), ('2026-03-15', 120.0)]. Veio: {pedidos_do_cliente(con, 'cli-1')}"
+assert pedidos_do_cliente(con, "cli-9") == [], "Cliente sem pedidos: lista vazia."
+assert pedidos_do_cliente(con, "x' OR '1'='1") == [], "Use ? no SQL: um texto malicioso não pode trazer pedidos de todo mundo."
+r = total_por_cliente(con)
+assert r is not None and [c for c, _ in r] == ["cli-1", "cli-2"], f"Uma linha por cliente, em ordem. Veio: {r}"
+assert abs(r[0][1] - 179.9) < 0.001 and abs(r[1][1] - 35.5) < 0.001, f"Somas esperadas: cli-1 = 179.9 e cli-2 = 35.5. Veio: {r}"
+  </script>
+  <details><summary>Dica</summary><p>Primeira: <code>SELECT data_pedido, total FROM pedidos WHERE cliente_id = ? ORDER BY data_pedido</code>. Segunda: <code>SELECT cliente_id, SUM(total) FROM pedidos GROUP BY cliente_id ORDER BY cliente_id</code> e devolva o <code>fetchall()</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code># ---- preparação (não precisa mexer): no navegador, o sqlite3 é baixado na primeira execução ----
+try:
+    import sqlite3
+except ModuleNotFoundError:
+    import io, json, site, zipfile, js, pyodide_js
+    def _baixar(url, binario):
+        r = js.XMLHttpRequest.new()
+        r.open("GET", url, False)
+        if binario:
+            r.responseType = "arraybuffer"
+        r.send()
+        return js.Uint8Array.new(r.response).to_py().tobytes() if binario else r.responseText
+    _base = f"https://cdn.jsdelivr.net/pyodide/v{pyodide_js.version}/full/"
+    _arq = json.loads(_baixar(_base + "pyodide-lock.json", False))["packages"]["sqlite3"]["file_name"]
+    zipfile.ZipFile(io.BytesIO(_baixar(_base + _arq, True))).extractall(site.getsitepackages()[0])
+    import sqlite3
+# ---- fim da preparação ----
+
+con = sqlite3.connect(":memory:")
+con.execute("CREATE TABLE pedidos (cliente_id TEXT, data_pedido TEXT, total REAL, situacao TEXT, PRIMARY KEY (cliente_id, data_pedido))")
+con.executemany("INSERT INTO pedidos VALUES (?, ?, ?, ?)", [
+    ("cli-1", "2026-03-15", 120.0, "enviado"),
+    ("cli-2", "2026-03-10", 35.5, "pago"),
+    ("cli-1", "2026-03-01", 59.9, "entregue"),
+])
+
+def pedidos_do_cliente(con, cliente_id):
+    sql = "SELECT data_pedido, total FROM pedidos WHERE cliente_id = ? ORDER BY data_pedido"
+    return con.execute(sql, (cliente_id,)).fetchall()
+
+def total_por_cliente(con):
+    sql = "SELECT cliente_id, SUM(total) FROM pedidos GROUP BY cliente_id ORDER BY cliente_id"
+    return con.execute(sql).fetchall()
+
+print(pedidos_do_cliente(con, "cli-1"))
+print(total_por_cliente(con))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/07-bancos-rds-e-dynamodb-ex5" data-titulo="Exercício 5 · Modelando chaves pelos padrões de acesso">
+  <p class="py-enunciado">Uma técnica comum no DynamoDB é usar chaves genéricas <code>PK</code> e <code>SK</code> com <b>prefixos</b>. O mesmo cliente guarda o perfil (<code>SK = "PERFIL"</code>) e os pedidos (<code>SK = "PEDIDO#data#numero"</code>) na mesma partição. Escreva:<br>
+  • <code>chave_pedido(cliente_id, data, numero)</code>: devolve <code>{"PK": "CLIENTE#cli-1", "SK": "PEDIDO#2026-03-01#7"}</code>.<br>
+  • <code>pedidos_do_mes(itens, cliente_id, mes)</code>: com <code>mes</code> como <code>"2026-03"</code>, devolve os itens da partição do cliente cujo <code>SK</code> <b>começa com</b> <code>"PEDIDO#2026-03"</code>, em ordem de <code>SK</code>. É o que o <code>begins_with</code> faz numa Query de verdade. O perfil não pode aparecer.</p>
+  <textarea class="py-codigo">itens = [
+    {"PK": "CLIENTE#cli-1", "SK": "PERFIL", "nome": "Cliente Um"},
+    {"PK": "CLIENTE#cli-1", "SK": "PEDIDO#2026-03-15#8", "total": 120},
+    {"PK": "CLIENTE#cli-1", "SK": "PEDIDO#2026-02-27#5", "total": 42},
+    {"PK": "CLIENTE#cli-1", "SK": "PEDIDO#2026-03-01#7", "total": 59.9},
+    {"PK": "CLIENTE#cli-2", "SK": "PEDIDO#2026-03-10#6", "total": 35.5},
+]
+
+def chave_pedido(cliente_id, data, numero):
+    pass
+
+def pedidos_do_mes(itens, cliente_id, mes):
+    pass
+
+print(chave_pedido("cli-1", "2026-03-01", 7))
+for p in pedidos_do_mes(itens, "cli-1", "2026-03"):
+    print(p["SK"], p["total"])</textarea>
+  <script type="text/x-python" class="py-testes">
+assert chave_pedido("cli-1", "2026-03-01", 7) == {"PK": "CLIENTE#cli-1", "SK": "PEDIDO#2026-03-01#7"}, f"Veio: {chave_pedido('cli-1', '2026-03-01', 7)}"
+r = pedidos_do_mes(itens, "cli-1", "2026-03")
+assert r is not None, "pedidos_do_mes deve devolver uma lista."
+assert [p["SK"] for p in r] == ["PEDIDO#2026-03-01#7", "PEDIDO#2026-03-15#8"], f"Esperava só os pedidos de março do cli-1, em ordem. Veio: {[p['SK'] for p in r]}"
+assert pedidos_do_mes(itens, "cli-1", "2026-02")[0]["total"] == 42, "Fevereiro do cli-1 tem um pedido de 42."
+assert pedidos_do_mes(itens, "cli-2", "2026-02") == [], "cli-2 não tem pedidos em fevereiro."
+assert all(p["SK"] != "PERFIL" for p in pedidos_do_mes(itens, "cli-1", "")), "O item PERFIL nunca é pedido."
+  </script>
+  <details><summary>Dica</summary><p>Monte o prefixo <code>"PEDIDO#" + mes</code> e a partição <code>"CLIENTE#" + cliente_id</code>. Filtre com <code>p["PK"] == pk and p["SK"].startswith(prefixo)</code> e ordene com <code>sorted(..., key=lambda p: p["SK"])</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>itens = [
+    {"PK": "CLIENTE#cli-1", "SK": "PERFIL", "nome": "Cliente Um"},
+    {"PK": "CLIENTE#cli-1", "SK": "PEDIDO#2026-03-15#8", "total": 120},
+    {"PK": "CLIENTE#cli-1", "SK": "PEDIDO#2026-02-27#5", "total": 42},
+    {"PK": "CLIENTE#cli-1", "SK": "PEDIDO#2026-03-01#7", "total": 59.9},
+    {"PK": "CLIENTE#cli-2", "SK": "PEDIDO#2026-03-10#6", "total": 35.5},
+]
+
+def chave_pedido(cliente_id, data, numero):
+    return {"PK": f"CLIENTE#{cliente_id}", "SK": f"PEDIDO#{data}#{numero}"}
+
+def pedidos_do_mes(itens, cliente_id, mes):
+    pk = f"CLIENTE#{cliente_id}"
+    prefixo = f"PEDIDO#{mes}"
+    achados = [p for p in itens if p["PK"] == pk and p["SK"].startswith(prefixo)]
+    return sorted(achados, key=lambda p: p["SK"])
+
+print(chave_pedido("cli-1", "2026-03-01", 7))
+for p in pedidos_do_mes(itens, "cli-1", "2026-03"):
+    print(p["SK"], p["total"])</code></pre></details>
+</div>
+
+<h2 id="lab">8. Laboratório no seu computador</h2>
+<p>Agora com comandos de verdade da AWS CLI, mas sem conta e sem custo. Você vai usar o <b>Moto</b>, um programa de código aberto que <b>imita</b> a API da AWS no seu computador. Ele responde aos mesmos comandos, mas não cria nada na nuvem e não cobra nada. É um simulador para treinar: alguns detalhes diferem da AWS real, e o “banco” do RDS no Moto é só de mentira (dá para criar e configurar, mas não para conectar e rodar SQL).</p>
+
+<div class="atividade" data-id="aws-cloud/07-bancos-rds-e-dynamodb-at1"><b>Atividade 1 · Ligue o laboratório</b>
+<p>Use a pasta do laboratório que você baixou e preparou na <a href="01-o-que-e-nuvem-e-aws.html#laboratorio">aula 1</a> (<code>cursos/aws-cloud/lab/aws-local</code>, com o ambiente <code>.venv</code> e o <code>pip install -r requirements.txt</code>). No Windows, use o Git Bash.</p>
+<pre><code><span class="c"># Terminal 1, na pasta do laboratório: ligue o imitador e deixe aberto</span>
+source .venv/bin/activate          <span class="c"># no Git Bash do Windows: source .venv/Scripts/activate</span>
+moto_server -p 5000
+
+<span class="c"># Terminal 2, na mesma pasta: ative o ambiente e use chaves de mentira</span>
+source .venv/bin/activate
+export AWS_ACCESS_KEY_ID=teste
+export AWS_SECRET_ACCESS_KEY=teste
+export AWS_DEFAULT_REGION=us-east-1</code></pre>
+<b>Resultado esperado:</b> o primeiro terminal mostra <code>* Running on http://127.0.0.1:5000</code>. Se a porta 5000 estiver ocupada (no macOS o Receptor AirPlay costuma usá-la), rode <code>moto_server -p 5001</code> e troque 5000 por 5001 nos comandos.
+<p>Como nas aulas anteriores, todos os comandos levam <code>--endpoint-url http://localhost:5000</code>, que manda o pedido para o imitador. <b>Na AWS de verdade você não usa <code>--endpoint-url</code></b>: sem ele, a CLI fala com a AWS usando as suas credenciais reais.</p></div>
+
+<div class="atividade" data-id="aws-cloud/07-bancos-rds-e-dynamodb-at2"><b>Atividade 2 · DynamoDB: crie, grave e consulte pela chave</b>
+<p>Crie a tabela <code>Pedidos</code> com chave composta (<code>HASH</code> é a partição, <code>RANGE</code> é a ordenação) e cobrança sob demanda:</p>
+<pre><code>aws --endpoint-url http://localhost:5000 dynamodb create-table --table-name Pedidos \
+  --attribute-definitions AttributeName=cliente_id,AttributeType=S AttributeName=data_pedido,AttributeType=S \
+  --key-schema AttributeName=cliente_id,KeyType=HASH AttributeName=data_pedido,KeyType=RANGE \
+  --billing-mode PAY_PER_REQUEST --query "TableDescription.[TableName,TableStatus]"</code></pre>
+<pre><code>[
+    "Pedidos",
+    "ACTIVE"
+]</code></pre>
+<p>Grave três pedidos (repare no formato com o tipo, do exercício 1; o <code>put-item</code> não mostra nada quando dá certo):</p>
+<pre><code>aws --endpoint-url http://localhost:5000 dynamodb put-item --table-name Pedidos \
+  --item '{"cliente_id":{"S":"cli-1"},"data_pedido":{"S":"2026-03-01"},"total":{"N":"59.90"},"situacao":{"S":"entregue"}}'
+aws --endpoint-url http://localhost:5000 dynamodb put-item --table-name Pedidos \
+  --item '{"cliente_id":{"S":"cli-1"},"data_pedido":{"S":"2026-03-15"},"total":{"N":"120"},"situacao":{"S":"enviado"}}'
+aws --endpoint-url http://localhost:5000 dynamodb put-item --table-name Pedidos \
+  --item '{"cliente_id":{"S":"cli-2"},"data_pedido":{"S":"2026-03-10"},"total":{"N":"35.50"},"situacao":{"S":"pago"},"cupom":{"S":"PRIMEIRA"}}'</code></pre>
+<p><b>GetItem</b>, com a chave completa:</p>
+<pre><code>aws --endpoint-url http://localhost:5000 dynamodb get-item --table-name Pedidos \
+  --key '{"cliente_id":{"S":"cli-1"},"data_pedido":{"S":"2026-03-15"}}'</code></pre>
+<pre><code>{
+    "Item": {
+        "cliente_id": {
+            "S": "cli-1"
+        },
+        "data_pedido": {
+            "S": "2026-03-15"
+        },
+        "total": {
+            "N": "120"
+        },
+        "situacao": {
+            "S": "enviado"
+        }
+    }
+}</code></pre>
+<p><b>Query</b>, todos os pedidos do <code>cli-1</code> (o <code>--query</code> do fim é só para mostrar uma tabelinha bonita):</p>
+<pre><code>aws --endpoint-url http://localhost:5000 dynamodb query --table-name Pedidos \
+  --key-condition-expression "cliente_id = :c" \
+  --expression-attribute-values '{":c":{"S":"cli-1"}}' \
+  --query "Items[].[data_pedido.S,total.N,situacao.S]" --output table</code></pre>
+<pre><code>-------------------------------------
+|               Query               |
++------------+---------+------------+
+|  2026-03-01|  59.90  |  entregue  |
+|  2026-03-15|  120    |  enviado   |
++------------+---------+------------+</code></pre>
+<p>Query com condição na chave de ordenação (a partir de 10 de março):</p>
+<pre><code>aws --endpoint-url http://localhost:5000 dynamodb query --table-name Pedidos \
+  --key-condition-expression "cliente_id = :c AND data_pedido &gt;= :d" \
+  --expression-attribute-values '{":c":{"S":"cli-1"},":d":{"S":"2026-03-10"}}' \
+  --query "Items[].data_pedido.S"</code></pre>
+<pre><code>[
+    "2026-03-15"
+]</code></pre>
+<b>Resultado esperado:</b> as saídas acima. Os pedidos do <code>cli-1</code> voltam em ordem de data mesmo tendo sido gravados em outra ordem: é a chave de ordenação trabalhando.</div>
+
+<div class="atividade" data-id="aws-cloud/07-bancos-rds-e-dynamodb-at3"><b>Atividade 3 · Sinta a diferença entre Query e Scan</b>
+<p>Tente fazer uma Query por um atributo que <b>não</b> é chave:</p>
+<pre><code>aws --endpoint-url http://localhost:5000 dynamodb query --table-name Pedidos \
+  --key-condition-expression "situacao = :s" \
+  --expression-attribute-values '{":s":{"S":"pago"}}'</code></pre>
+<pre><code>An error occurred (ValidationException) when calling the Query operation: Query condition missed key schema element: cliente_id</code></pre>
+<p>A Query exige a chave de partição. Para essa pergunta sobra o Scan com filtro. Compare <code>Count</code> (itens devolvidos) com <code>ScannedCount</code> (itens lidos):</p>
+<pre><code>aws --endpoint-url http://localhost:5000 dynamodb scan --table-name Pedidos \
+  --filter-expression "situacao = :s" \
+  --expression-attribute-values '{":s":{"S":"pago"}}' \
+  --query "[Count, ScannedCount]"</code></pre>
+<pre><code>[
+    1,
+    3
+]</code></pre>
+<p>Para terminar, apague a tabela (o primeiro comando mostra a descrição da tabela apagada) e confira:</p>
+<pre><code>aws --endpoint-url http://localhost:5000 dynamodb delete-table --table-name Pedidos
+aws --endpoint-url http://localhost:5000 dynamodb list-tables</code></pre>
+<pre><code>{
+    "TableNames": []
+}</code></pre>
+<b>Resultado esperado:</b> o erro na Query, o Scan devolvendo 1 item depois de ler 3, e a lista de tabelas vazia no fim. Com 3 itens não faz diferença; com 3 milhões, o Scan lê (e cobra) 3 milhões. A mensagem de erro na AWS real pode ter outro texto, mas a regra é a mesma.</div>
+
+<div class="atividade" data-id="aws-cloud/07-bancos-rds-e-dynamodb-at4"><b>Atividade 4 · RDS: crie um banco privado, com backup e Multi-AZ</b>
+<p>Crie uma instância PostgreSQL <b>sem acesso público</b> e com 7 dias de backup. A senha aqui é de treino; numa conta real, ela iria para o Secrets Manager.</p>
+<pre><code>aws --endpoint-url http://localhost:5000 rds create-db-instance \
+  --db-instance-identifier banco-loja --engine postgres \
+  --db-instance-class db.t4g.micro --allocated-storage 20 \
+  --master-username adminloja --master-user-password 'SenhaSoDeTreino123' \
+  --no-publicly-accessible --backup-retention-period 7 \
+  --query "DBInstance.DBInstanceStatus"</code></pre>
+<pre><code>"available"</code></pre>
+<p>Confira a configuração:</p>
+<pre><code>aws --endpoint-url http://localhost:5000 rds describe-db-instances \
+  --query "DBInstances[].{Nome:DBInstanceIdentifier,Motor:Engine,Publico:PubliclyAccessible,DiasDeBackup:BackupRetentionPeriod,MultiAZ:MultiAZ,Endereco:Endpoint.Address}" \
+  --output table</code></pre>
+<pre><code>-----------------------------------------------------------------------
+|                         DescribeDBInstances                         |
++--------------+------------------------------------------------------+
+|  DiasDeBackup|  7                                                   |
+|  Endereco    |  banco-loja.aaaaaaaaaa.us-east-1.rds.amazonaws.com   |
+|  Motor       |  postgres                                            |
+|  MultiAZ     |  False                                               |
+|  Nome        |  banco-loja                                          |
+|  Publico     |  False                                               |
++--------------+------------------------------------------------------+</code></pre>
+<p>Ligue o Multi-AZ, tire um snapshot antes de uma “mudança arriscada” e depois apague tudo:</p>
+<pre><code>aws --endpoint-url http://localhost:5000 rds modify-db-instance --db-instance-identifier banco-loja \
+  --multi-az --apply-immediately --query "DBInstance.MultiAZ"
+aws --endpoint-url http://localhost:5000 rds create-db-snapshot --db-instance-identifier banco-loja \
+  --db-snapshot-identifier banco-loja-antes-da-mudanca --query "DBSnapshot.[DBSnapshotIdentifier,Status]" --output text
+aws --endpoint-url http://localhost:5000 rds delete-db-instance --db-instance-identifier banco-loja \
+  --skip-final-snapshot --query "DBInstance.DBInstanceStatus"
+aws --endpoint-url http://localhost:5000 rds delete-db-snapshot \
+  --db-snapshot-identifier banco-loja-antes-da-mudanca --query "DBSnapshot.Status"</code></pre>
+<pre><code>true
+banco-loja-antes-da-mudanca	available
+"deleting"
+"available"</code></pre>
+<b>Resultado esperado:</b> <code>Publico</code> como <code>False</code>, 7 dias de backup e depois <code>MultiAZ</code> virando <code>true</code>. Repare que o snapshot <b>continua existindo</b> depois que o banco é apagado: na AWS real, snapshots esquecidos continuam cobrando armazenamento. Por isso o último comando apaga o snapshot também. Quando terminar, pare o <code>moto_server</code> com <b>Ctrl+C</b> no terminal dele (tudo o que estava no imitador some).</div>
+
+<div class="armadilha"><b>Se for fazer na AWS de verdade (opcional)</b>
+Os mesmos comandos funcionam sem o <code>--endpoint-url</code>, mas um RDS <b>cobra por hora</b> enquanto existir, e o Multi-AZ dobra a conta. Se quiser experimentar, use uma conta com alerta de orçamento (aula 2), confira o que o nível gratuito cobre na página de preços do RDS, fique em Single-AZ e apague o banco e os snapshots no mesmo dia. Uma tabela do DynamoDB sob demanda e vazia é bem mais barata para treinar, mas apague também no fim.</div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=1B64oqE8PLs" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/1B64oqE8PLs/hqdefault.jpg" alt="" loading="lazy"><span>NoSQL // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=7JU5OB4hk3Q" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/7JU5OB4hk3Q/hqdefault.jpg" alt="" loading="lazy"><span>O Que é AWS RDS - Vantagens e Banco de Dados<small>UpperStack · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=6X3H_HxIW0g" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/6X3H_HxIW0g/hqdefault.jpg" alt="" loading="lazy"><span>AWS DynamoDB | O que é | Como funciona | Tabelas, Itens e Atributos<small>Descomplicando Cloud · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.aws.amazon.com/pt_br/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html" target="_blank" rel="noopener">Componentes principais do Amazon DynamoDB</a>: tabela, item, atributo, chaves e índices, na documentação oficial.</li>
+  <li><a href="https://docs.aws.amazon.com/pt_br/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html" target="_blank" rel="noopener">Implantações Multi-AZ do Amazon RDS</a>: como funciona o standby e por que ele não atende leituras.</li>
+  <li><a href="https://docs.aws.amazon.com/pt_br/amazondynamodb/latest/developerguide/SQLtoNoSQL.WhyDynamoDB.html" target="_blank" rel="noopener">Escolher entre relacional (SQL) e NoSQL</a>: a comparação feita pela própria AWS.</li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="Com Multi-AZ, o RDS mantém um standby síncrono em outra zona de disponibilidade que assume se o primário falhar. Ele não serve leituras e não substitui backup.">
+  <div class="q">1. Para que serve a opção Multi-AZ do RDS?</div>
+  <button class="op">Para dividir as leituras entre duas cópias e ficar mais rápido</button>
+  <button class="op">Para guardar backups antigos em outra região da AWS</button>
+  <button class="op">Para ter um banco reserva em outra AZ que assume se o principal falhar</button>
+  <button class="op">Para permitir que o banco seja acessado de qualquer lugar da internet</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="A replicação do Multi-AZ é síncrona: um DROP TABLE acidental é copiado para o standby na hora. Quem recupera é o backup automático (voltar a um ponto no tempo) ou um snapshot.">
+  <div class="q">2. Alguém apagou uma tabela do banco por engano. O que ajuda a recuperar os dados?</div>
+  <button class="op">Os backups automáticos ou um snapshot tirado antes do erro</button>
+  <button class="op">O standby do Multi-AZ, que guarda a versão antiga da tabela</button>
+  <button class="op">Ligar o acesso público para conseguir ver o banco de fora</button>
+  <button class="op">Trocar a classe da instância por uma maior e reiniciar o banco</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="O banco deve ficar privado: sem acesso público, em sub-rede privada e com a porta liberada só para o security group da aplicação.">
+  <div class="q">3. Qual é a configuração de rede recomendada para um banco no RDS?</div>
+  <button class="op">Acesso público ligado e porta aberta para 0.0.0.0/0, com senha forte</button>
+  <button class="op">Acesso público ligado, mas só em horário comercial</button>
+  <button class="op">Sub-rede pública e porta liberada só para o IP da sua casa</button>
+  <button class="op">Sem acesso público, e porta liberada só para o security group da aplicação</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="A Query busca itens de uma partição (exige a chave de partição) e pode filtrar pela chave de ordenação. Filtrar por outro atributo exige Scan ou um índice secundário.">
+  <div class="q">4. Na tabela Pedidos (partição cliente_id, ordenação data_pedido), qual pergunta é uma Query?</div>
+  <button class="op">Todos os pedidos com situação “pago”, de qualquer cliente</button>
+  <button class="op">Os pedidos do cliente cli-1 feitos a partir de março</button>
+  <button class="op">Todos os pedidos com total maior que 100, de qualquer cliente</button>
+  <button class="op">Quantos clientes diferentes fizeram pedidos neste ano</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Relatórios com JOIN e GROUP BY são o ponto forte do banco relacional. O DynamoDB brilha em acessos pela chave conhecidos de antemão.">
+  <div class="q">5. Um sistema financeiro precisa de relatórios variados cruzando clientes, contas e lançamentos. O que combina melhor?</div>
+  <button class="op">DynamoDB, porque não tem servidor para administrar</button>
+  <button class="op">DynamoDB com Scan em todas as tabelas a cada relatório</button>
+  <button class="op">RDS, porque o SQL faz JOIN e GROUP BY sobre qualquer coluna</button>
+  <button class="op">S3, guardando cada lançamento como um arquivo de texto</button>
+</div>
+
+<footer class="fim">Dúvidas? <a class="duvida" href="https://github.com/LuizH12380/pensar-antes-de-codar/issues/new">Tirar dúvida ou avisar erro no GitHub</a>.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

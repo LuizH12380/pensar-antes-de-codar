@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EC2 e redes: VPC, sub-redes e security groups · AWS e computação em nuvem</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">AWS e computação em nuvem · Aula 6 de 11</p>
+  <h1>EC2 e redes: VPC, sub-redes e security groups</h1>
+  <p class="lead">Nesta aula você aluga sua primeira máquina virtual e aprende a rede onde ela mora. Você vai entender tipos de instância, AMI, par de chaves e a diferença (cara!) entre parar e encerrar; depois, VPC, notação CIDR, sub-redes públicas e privadas, internet gateway e as duas “portarias” da rede: security group e ACL de rede. Na prática, vai calcular sub-redes com o módulo <code>ipaddress</code> do Python e montar uma rede inteira no laboratório.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#ec2">EC2: máquinas virtuais sob demanda</a></li>
+    <li><a href="#estados">Parar x encerrar</a></li>
+    <li><a href="#cidr">Endereços IP e a notação CIDR</a></li>
+    <li><a href="#vpc">VPC e sub-redes</a></li>
+    <li><a href="#publica">Sub-rede pública x privada</a></li>
+    <li><a href="#portarias">Security group x ACL de rede</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="ec2">1. EC2: máquinas virtuais sob demanda</h2>
+<p>O <b>Amazon EC2</b> (<i>Elastic Compute Cloud</i>) aluga <b>instâncias</b>: máquinas virtuais que rodam nos servidores da AWS. É o exemplo clássico de IaaS da aula 1: a AWS entrega a máquina, e o sistema operacional e os programas são com você. Para criar uma, você escolhe quatro coisas:</p>
+<ul>
+  <li><b>Tipo de instância</b>: quanto processador e memória. O nome tem família, geração e tamanho: em <code>t3.micro</code>, <code>t</code> é a família (uso geral, para carga leve com picos), <code>3</code> é a geração e <code>micro</code> é o tamanho. Outras famílias comuns: <code>m</code> (uso geral), <code>c</code> (muito processamento), <code>r</code> (muita memória). Tamanhos maiores custam mais por hora.</li>
+  <li><b>AMI</b> (<i>Amazon Machine Image</i>): a imagem com o sistema já instalado, como Amazon Linux, Ubuntu ou Windows. Cada AMI tem um ID (<code>ami-...</code>) que <b>muda de região para região</b> e com o tempo; por isso, escolha a AMI pela lista do console ou da documentação, nunca copie um ID de um tutorial antigo.</li>
+  <li><b>Par de chaves</b>: para entrar na máquina por SSH. A AWS guarda a chave <b>pública</b> e entrega a chave <b>privada</b> (um arquivo <code>.pem</code>) uma única vez. Quem tiver esse arquivo entra na máquina: trate como senha.</li>
+  <li><b>Rede</b>: em qual VPC e sub-rede ela fica e qual security group a protege (o resto da aula).</li>
+</ul>
+<p>No laboratório, dá para perguntar ao Moto os dados de um tipo (saída real):</p>
+<pre><code>aws ec2 describe-instance-types --instance-types t3.micro --query "InstanceTypes[].[InstanceType,VCpuInfo.DefaultVCpus,MemoryInfo.SizeInMiB]" --output table
+<span class="c">---------------------------
+|  DescribeInstanceTypes  |
++-----------+----+--------+
+|  t3.micro |  2 |  1024  |
++-----------+----+--------+</span></code></pre>
+<p>Para entrar numa instância Linux pela internet, o comando costuma ser <code>ssh -i minha-chave.pem usuario@IP-PUBLICO</code>, e o nome do usuário depende da AMI (por exemplo, <code>ec2-user</code> no Amazon Linux e <code>ubuntu</code> no Ubuntu). No Linux e no macOS, o arquivo da chave precisa estar protegido (<code>chmod 400 minha-chave.pem</code>), senão o SSH se recusa a usar.</p>
+<div class="analogia"><b>Analogia</b>
+Alugar uma instância é como alugar um apartamento mobiliado. O tipo de instância é o tamanho do apartamento; a AMI é a mobília que já vem montada; o par de chaves é a chave da porta, e o locador não guarda cópia; a VPC é o condomínio, e o security group é o porteiro do seu bloco.</div>
+
+<h2 id="estados">2. Parar x encerrar</h2>
+<p>Uma instância passa por estados. Os dois que mais confundem iniciantes, segundo a documentação do EC2:</p>
+<table>
+  <thead><tr><th></th><th><b>Parar</b> (<code>stop</code> → <code>stopped</code>)</th><th><b>Encerrar</b> (<code>terminate</code> → <code>terminated</code>)</th></tr></thead>
+  <tbody>
+    <tr><td>Dá para ligar de novo?</td><td>Sim, a qualquer momento</td><td>Não. A instância foi excluída para sempre</td></tr>
+    <tr><td>Cobrança da instância</td><td>Para de cobrar o uso da máquina</td><td>Para de cobrar</td></tr>
+    <tr><td>Disco (volume EBS)</td><td>Continua existindo e <b>continua cobrando</b></td><td>O volume raiz é apagado por padrão (outros volumes podem ficar)</td></tr>
+    <tr><td>IP público</td><td>Ao ligar de novo, a instância recebe outro IP público</td><td>Liberado</td></tr>
+  </tbody>
+</table>
+<p>A instância é cobrada enquanto está em execução. E atenção: discos, IPs elásticos e IPs públicos têm cobrança própria, independente do estado da instância. A AWS cobra por hora cada endereço IPv4 público, em uso ou parado (página de preços da VPC, conferida em 7/12/2026).</p>
+<div class="armadilha"><b>Armadilhas de quem está começando</b>
+<ul style="margin:.3rem 0 0">
+  <li>“Parei a máquina, então não pago nada.” O disco continua cobrando.</li>
+  <li>Encerrar por engano uma máquina com dados importantes: não tem volta. Para máquinas importantes, existe a <b>proteção contra encerramento</b>.</li>
+  <li>Perder o arquivo <code>.pem</code>: a AWS não tem cópia da chave privada.</li>
+  <li>Esquecer de olhar a região: a instância “sumiu”, mas está ligada em outra região.</li>
+</ul></div>
+
+<h2 id="cidr">3. Endereços IP e a notação CIDR</h2>
+<p>Um endereço IPv4 tem 4 números de 0 a 255, como <code>10.0.1.25</code>. Por dentro, são 32 bits (zeros e uns). Para falar de uma <b>faixa</b> de endereços, usa-se a notação <b>CIDR</b>: um endereço, uma barra e quantos bits do começo são fixos.</p>
+<ul>
+  <li><code>10.0.0.0/16</code>: os 16 primeiros bits fixos (<code>10.0</code>), os outros 16 livres → 2<sup>16</sup> = 65.536 endereços, de <code>10.0.0.0</code> a <code>10.0.255.255</code>.</li>
+  <li><code>10.0.1.0/24</code>: 24 bits fixos (<code>10.0.1</code>) → 2<sup>8</sup> = 256 endereços, de <code>10.0.1.0</code> a <code>10.0.1.255</code>.</li>
+  <li><code>203.0.113.10/32</code>: todos os 32 bits fixos → um endereço só.</li>
+  <li><code>0.0.0.0/0</code>: nenhum bit fixo → <b>a internet inteira</b>.</li>
+</ul>
+<p>Regra de bolso: <b>quanto maior o número depois da barra, menor a faixa</b>. Cada +1 na barra divide a faixa ao meio.</p>
+<p>Redes internas usam faixas <b>privadas</b>, reservadas para isso e que não aparecem na internet: <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code> e <code>192.168.0.0/16</code>. O Python sabe tudo isso pelo módulo <code>ipaddress</code>:</p>
+<pre><code>import ipaddress
+rede = ipaddress.ip_network("10.0.1.0/24")
+print(rede.num_addresses)                              <span class="c"># 256</span>
+print(ipaddress.ip_address("10.0.1.25") in rede)       <span class="c"># True</span>
+print(rede.is_private)                                 <span class="c"># True</span>
+print(list(ipaddress.ip_network("10.0.0.0/23").subnets(new_prefix=24)))
+<span class="c"># [IPv4Network('10.0.0.0/24'), IPv4Network('10.0.1.0/24')]</span></code></pre>
+
+<h2 id="vpc">4. VPC e sub-redes</h2>
+<p>Uma <b>VPC</b> (<i>Virtual Private Cloud</i>) é a <b>sua rede privada</b> dentro da AWS, isolada das redes de outros clientes. Ao criar, você escolhe a faixa de endereços dela, por exemplo <code>10.0.0.0/16</code>. Cada região já vem com uma <b>VPC padrão</b> pronta (no laboratório, ela aparece com <code>172.31.0.0/16</code>), para você conseguir criar máquinas sem montar rede.</p>
+<p>Dentro da VPC você cria <b>sub-redes</b>: pedaços da faixa da VPC, cada uma presa a <b>uma</b> zona de disponibilidade. Regras importantes da documentação:</p>
+<ul>
+  <li>O tamanho de uma sub-rede IPv4 vai de <code>/16</code> a <code>/28</code>.</li>
+  <li>As faixas das sub-redes de uma VPC não podem se sobrepor.</li>
+  <li>A AWS <b>reserva 5 endereços</b> em cada sub-rede: os 4 primeiros (rede, roteador da VPC, DNS e um reservado para o futuro) e o último. Numa <code>/24</code>, sobram 251 para você. O laboratório mostra isso:</li>
+</ul>
+<pre><code>aws ec2 describe-subnets --filters Name=vpc-id,Values=$VPC --query "Subnets[].[SubnetId,CidrBlock,AvailabilityZone,AvailableIpAddressCount]" --output table
+<span class="c">------------------------------------------------------------------
+|                         DescribeSubnets                        |
++---------------------------+--------------+-------------+-------+
+|  subnet-5c464c9053d42df29 |  10.0.1.0/24 |  us-east-1a |  251  |
+|  subnet-5a86542363eaa477e |  10.0.2.0/24 |  us-east-1b |  251  |
++---------------------------+--------------+-------------+-------+</span></code></pre>
+
+<h2 id="publica">5. Sub-rede pública x privada</h2>
+<p>O que torna uma sub-rede “pública” não é um botão, é a <b>rota</b>. Cada sub-rede segue uma <b>tabela de rotas</b>, que diz para onde mandar cada destino:</p>
+<ul>
+  <li>Toda tabela tem a rota <code>local</code>: endereços da própria VPC conversam entre si.</li>
+  <li>Um <b>internet gateway</b> é a porta da VPC para a internet. Se a tabela de rotas de uma sub-rede tem <code>0.0.0.0/0 → internet gateway</code>, ela é uma <b>sub-rede pública</b>: instâncias com IP público ali falam com a internet.</li>
+  <li>Sem essa rota, é uma <b>sub-rede privada</b>: mesmo com IP público, a instância não fala com a internet. É o lugar certo para bancos de dados e servidores internos. Para que eles <b>saiam</b> para a internet (baixar atualizações, por exemplo) sem receber conexões de fora, usa-se um <b>gateway NAT</b>, que é cobrado por hora.</li>
+</ul>
+<figure>
+  <img src="assets/06-vpc.svg" alt="Diagrama de uma VPC 10.0.0.0/16 na região us-east-1, ligada à internet por um internet gateway. Dentro, uma sub-rede pública 10.0.1.0/24 na zona us-east-1a, com uma ACL de rede na entrada e uma instância EC2 servidor web com IP público, protegida pelo security group web, que permite as portas 80 e 443 de qualquer IP e a 22 só do seu IP. Abaixo, uma sub-rede privada 10.0.2.0/24 na zona us-east-1b, sem rota para o internet gateway, com um banco de dados sem IP público, protegido pelo security group banco, que só aceita a porta do banco vinda do security group web. À direita, as tabelas de rotas: a da pública tem 10.0.0.0/16 local e 0.0.0.0/0 para o internet gateway; a da privada só tem a rota local.">
+  <figcaption>A rota para o internet gateway é o que faz a sub-rede de cima ser pública. O banco fica embaixo, sem caminho direto para a internet.</figcaption>
+</figure>
+
+<h2 id="portarias">6. Security group x ACL de rede</h2>
+<p>A VPC tem duas “portarias” para filtrar o tráfego:</p>
+<table>
+  <thead><tr><th></th><th>Security group (grupo de segurança)</th><th>ACL de rede (NACL)</th></tr></thead>
+  <tbody>
+    <tr><td>Onde age</td><td>Na instância (em cada interface de rede)</td><td>Na sub-rede inteira</td></tr>
+    <tr><td>Tipos de regra</td><td>Só <b>permitir</b></td><td>Permitir <b>e</b> negar</td></tr>
+    <tr><td>Como avalia</td><td>Olha todas as regras; se alguma permite, passa</td><td>Em ordem crescente de número; a primeira que combina decide</td></tr>
+    <tr><td>Resposta (tráfego de volta)</td><td>Liberada automaticamente (<b>com estado</b>)</td><td>Precisa de regra própria (<b>sem estado</b>)</td></tr>
+  </tbody>
+</table>
+<p>A documentação da VPC recomenda os <b>security groups como mecanismo principal</b> e as ACLs como camada extra (por exemplo, para bloquear uma faixa específica de endereços na sub-rede toda). Um security group novo não deixa entrar nada até você criar regras de entrada; já a saída vem liberada por padrão.</p>
+<p>Um recurso poderoso: a regra de um security group pode ter como origem <b>outro security group</b>. No diagrama, o banco aceita conexões “de quem está no security group web”, sem precisar saber o IP de cada servidor.</p>
+<div class="armadilha"><b>A regra mais perigosa da AWS</b>
+SSH (porta 22) ou acesso remoto do Windows (porta 3389) liberados para <code>0.0.0.0/0</code>: a máquina recebe tentativas de invasão de robôs do mundo todo em pouco tempo. Libere essas portas só para o <b>seu</b> IP (<code>/32</code>), ou não abra porta nenhuma e use um acesso sem SSH aberto, como o Session Manager da AWS.</div>
+
+<h2 id="praticar">7. Pratique</h2>
+<p>Nas atividades, o Moto está no modo normal e o terminal está com <code>export AWS_PROFILE=lab</code> (aula 4). Os comandos guardam IDs em variáveis do terminal (<code>VPC=$(...)</code>), como na aula 4: rode tudo <b>na mesma janela</b>. Os IDs do seu computador serão diferentes dos mostrados.</p>
+
+<div class="atividade" data-id="aws-cloud/06-ec2-e-redes-vpc-at1"><b>Atividade 1 · Monte a rede do diagrama</b>
+<ol>
+  <li>Crie a VPC e veja que ela convive com a VPC padrão:
+<pre><code>VPC=$(aws ec2 create-vpc --cidr-block 10.0.0.0/16 --query Vpc.VpcId --output text)
+echo $VPC
+aws ec2 describe-vpcs --query "Vpcs[].[VpcId,CidrBlock,IsDefault]" --output table</code></pre></li>
+  <li>Crie as duas sub-redes, em zonas diferentes. Tente também uma faixa fora da VPC:
+<pre><code>SUB_PUB=$(aws ec2 create-subnet --vpc-id $VPC --cidr-block 10.0.1.0/24 --availability-zone us-east-1a --query Subnet.SubnetId --output text)
+SUB_PRIV=$(aws ec2 create-subnet --vpc-id $VPC --cidr-block 10.0.2.0/24 --availability-zone us-east-1b --query Subnet.SubnetId --output text)
+aws ec2 create-subnet --vpc-id $VPC --cidr-block 10.1.0.0/24
+aws ec2 describe-subnets --filters Name=vpc-id,Values=$VPC --query "Subnets[].[SubnetId,CidrBlock,AvailabilityZone,AvailableIpAddressCount]" --output table</code></pre></li>
+  <li>Crie o internet gateway, prenda na VPC e faça a tabela de rotas da sub-rede pública:
+<pre><code>IGW=$(aws ec2 create-internet-gateway --query InternetGateway.InternetGatewayId --output text)
+aws ec2 attach-internet-gateway --internet-gateway-id $IGW --vpc-id $VPC
+RT=$(aws ec2 create-route-table --vpc-id $VPC --query RouteTable.RouteTableId --output text)
+aws ec2 create-route --route-table-id $RT --destination-cidr-block 0.0.0.0/0 --gateway-id $IGW
+ASSOC=$(aws ec2 associate-route-table --route-table-id $RT --subnet-id $SUB_PUB --query AssociationId --output text)
+aws ec2 describe-route-tables --route-table-ids $RT --query "RouteTables[].Routes[].[DestinationCidrBlock,GatewayId]" --output table</code></pre></li>
+  <li>Crie o security group do servidor web: porta 80 para todos e 22 só para um IP (o <code>203.0.113.10</code> é um endereço reservado para exemplos; na AWS real você usaria o seu):
+<pre><code>SG=$(aws ec2 create-security-group --group-name web-lab --description "Site do laboratorio" --vpc-id $VPC --query GroupId --output text)
+aws ec2 authorize-security-group-ingress --group-id $SG --protocol tcp --port 80 --cidr 0.0.0.0/0
+aws ec2 authorize-security-group-ingress --group-id $SG --protocol tcp --port 22 --cidr 203.0.113.10/32
+aws ec2 describe-security-groups --group-ids $SG --query "SecurityGroups[].IpPermissions[].[IpProtocol,FromPort,ToPort,IpRanges[0].CidrIp]" --output table</code></pre></li>
+</ol>
+<b>Resultado esperado</b> (saídas reais, com outros IDs): no passo 1, duas VPCs, a padrão (<code>172.31.0.0/16</code>, <code>True</code>) e a sua (<code>10.0.0.0/16</code>, <code>False</code>). No passo 2, a faixa <code>10.1.0.0/24</code> é recusada com <code>InvalidSubnet.Range</code>, e a tabela mostra as duas sub-redes com 251 IPs livres. Nos passos 3 e 4:
+<pre><code>------------------------------------------
+|           DescribeRouteTables          |
++--------------+-------------------------+
+|  10.0.0.0/16 |  local                  |
+|  0.0.0.0/0   |  igw-a9d02c82af9b966e9  |
++--------------+-------------------------+
+----------------------------------------
+|        DescribeSecurityGroups        |
++-----+-----+-----+--------------------+
+|  tcp|  80 |  80 |  0.0.0.0/0         |
+|  tcp|  22 |  22 |  203.0.113.10/32   |
++-----+-----+-----+--------------------+</code></pre>
+Não feche o terminal: a atividade 2 usa as mesmas variáveis.</div>
+
+<div class="atividade" data-id="aws-cloud/06-ec2-e-redes-vpc-at2"><b>Atividade 2 · Ciclo de vida de uma instância (e a faxina)</b>
+<ol>
+  <li>Crie um par de chaves e guarde a chave privada num arquivo (de mentira, só vale no Moto):
+<pre><code>aws ec2 create-key-pair --key-name chave-lab --query KeyMaterial --output text &gt; chave-lab.pem
+head -1 chave-lab.pem</code></pre></li>
+  <li>Procure uma AMI de Ubuntu. Os IDs que o Moto devolve são do catálogo de exemplo dele; na AWS real, os IDs são outros e variam por região.
+<pre><code>aws ec2 describe-images --owners amazon --filters "Name=name,Values=*ubuntu*" --query "Images[].[ImageId,Name]" --output text</code></pre></li>
+  <li>Crie a instância na sub-rede pública, com o security group e um nome (troque o ID da AMI pelo que apareceu no passo 2):
+<pre><code>ID=$(aws ec2 run-instances --image-id ami-1e749f67 --instance-type t3.micro --key-name chave-lab --subnet-id $SUB_PUB --security-group-ids $SG --associate-public-ip-address --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=servidor-lab}]' --query "Instances[0].InstanceId" --output text)
+aws ec2 describe-instances --instance-ids $ID --query "Reservations[].Instances[].[InstanceId,InstanceType,State.Name,PrivateIpAddress,PublicIpAddress]" --output table</code></pre></li>
+  <li>Pare, confira, e depois encerre:
+<pre><code>aws ec2 stop-instances --instance-ids $ID --query "StoppingInstances[].[PreviousState.Name,CurrentState.Name]" --output text
+aws ec2 describe-instances --instance-ids $ID --query "Reservations[].Instances[].State.Name" --output text
+aws ec2 terminate-instances --instance-ids $ID --query "TerminatingInstances[].[PreviousState.Name,CurrentState.Name]" --output text
+aws ec2 wait instance-terminated --instance-ids $ID &amp;&amp; echo "encerrada"</code></pre></li>
+  <li>Desmonte a rede na <b>ordem inversa</b> e confira que só sobrou a VPC padrão:
+<pre><code>aws ec2 delete-security-group --group-id $SG
+aws ec2 delete-key-pair --key-name chave-lab
+aws ec2 detach-internet-gateway --internet-gateway-id $IGW --vpc-id $VPC
+aws ec2 delete-internet-gateway --internet-gateway-id $IGW
+aws ec2 disassociate-route-table --association-id $ASSOC
+aws ec2 delete-route-table --route-table-id $RT
+aws ec2 delete-subnet --subnet-id $SUB_PUB
+aws ec2 delete-subnet --subnet-id $SUB_PRIV
+aws ec2 delete-vpc --vpc-id $VPC
+aws ec2 describe-vpcs --query "Vpcs[].[VpcId,CidrBlock]" --output text
+rm chave-lab.pem</code></pre></li>
+</ol>
+<b>Resultado esperado:</b> no passo 1, <code>-----BEGIN RSA PRIVATE KEY-----</code>. No passo 3, uma linha com <code>t3.micro</code>, <code>running</code>, um IP privado da sub-rede (como <code>10.0.1.4</code>) e um IP público. No passo 4: <code>running	stopping</code>, depois <code>stopped</code>, depois <code>stopped	shutting-down</code> e <code>encerrada</code>. No passo 5, só a VPC <code>172.31.0.0/16</code>. Se você esquecer de desassociar a tabela de rotas, o <code>delete-route-table</code> e o <code>delete-vpc</code> falham com <code>DependencyViolation</code>: é a AWS (e o Moto) impedindo apagar algo que ainda está em uso. No Moto tudo é instantâneo; na AWS real, cada passo leva alguns segundos ou minutos.</div>
+
+<div class="atividade" data-id="aws-cloud/06-ec2-e-redes-vpc-at3"><b>Atividade 3 (opcional, na AWS real) · Sua primeira instância</b>
+Só com a conta da aula 2 (MFA, usuário administrador e alerta de orçamento). <b>Instâncias em execução são cobradas</b>; use só tipos que o console marca como elegíveis ao nível gratuito e confira a página do nível gratuito antes, porque a lista muda conforme a data de criação da conta. Faça tudo no mesmo dia. Os nomes de botões do console podem variar.
+<ol>
+  <li>No console do EC2, escolha uma região e anote qual é. Inicie uma instância com uma AMI Linux da lista oficial e um tipo marcado como elegível ao nível gratuito.</li>
+  <li>Crie um par de chaves novo e guarde o <code>.pem</code> fora de qualquer pasta de projeto com Git.</li>
+  <li>No security group, libere SSH <b>só para o seu IP</b> (o console costuma ter a opção “Meu IP”). Não libere para <code>0.0.0.0/0</code>.</li>
+  <li>Conecte com <code>ssh -i caminho/da-chave.pem usuario@IP-PUBLICO</code> (o usuário depende da AMI) e rode <code>uname -a</code>.</li>
+  <li><b>Encerre</b> (terminate) a instância. Depois confira: não sobrou volume EBS nem IP elástico; apague o security group e o par de chaves.</li>
+  <li>No dia seguinte, olhe a página de faturamento.</li>
+</ol>
+<b>Resultado esperado:</b> você entra na máquina, vê o nome do sistema, e no fim a lista de instâncias mostra só a encerrada (que some sozinha depois de um tempo), sem volumes nem IPs sobrando.</div>
+
+<div class="py" data-id="aws-cloud/06-ec2-e-redes-vpc-ex1" data-titulo="Exercício 1 · Raio-X de uma sub-rede">
+  <p class="py-enunciado">Escreva <code>raio_x(cidr)</code> que devolve um dicionário com: <code>"total"</code> (quantidade de endereços), <code>"utilizaveis_aws"</code> (total menos os 5 que a AWS reserva), <code>"primeiro"</code> (primeiro endereço que você pode usar: o da rede + 4) e <code>"ultimo"</code> (último que você pode usar: o de broadcast − 1), os dois como texto.</p>
+  <textarea class="py-codigo">import ipaddress
+
+def raio_x(cidr):
+    rede = ipaddress.ip_network(cidr)
+    # rede.num_addresses, rede.network_address, rede.broadcast_address
+    # dica: endereços aceitam soma e subtração com números inteiros
+    pass
+
+print(raio_x("10.0.1.0/24"))
+print(raio_x("10.0.0.0/28"))</textarea>
+  <script type="text/x-python" class="py-testes">
+r = raio_x("10.0.1.0/24")
+assert r == {"total": 256, "utilizaveis_aws": 251, "primeiro": "10.0.1.4", "ultimo": "10.0.1.254"}, f"Para 10.0.1.0/24 veio {r}."
+r2 = raio_x("10.0.0.0/28")
+assert r2 == {"total": 16, "utilizaveis_aws": 11, "primeiro": "10.0.0.4", "ultimo": "10.0.0.14"}, f"Para 10.0.0.0/28 (a menor sub-rede da AWS) veio {r2}."
+assert raio_x("10.0.0.0/16")["utilizaveis_aws"] == 65531, "Uma /16 tem 65536 endereços, 65531 utilizáveis na AWS."
+  </script>
+  <details><summary>Dica</summary><p><code>str(rede.network_address + 4)</code> dá o primeiro utilizável, e <code>str(rede.broadcast_address - 1)</code> o último. O total é <code>rede.num_addresses</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import ipaddress
+
+def raio_x(cidr):
+    rede = ipaddress.ip_network(cidr)
+    return {
+        "total": rede.num_addresses,
+        "utilizaveis_aws": rede.num_addresses - 5,
+        "primeiro": str(rede.network_address + 4),
+        "ultimo": str(rede.broadcast_address - 1),
+    }
+
+print(raio_x("10.0.1.0/24"))
+print(raio_x("10.0.0.0/28"))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/06-ec2-e-redes-vpc-ex2" data-titulo="Exercício 2 · Em qual sub-rede está este IP?">
+  <p class="py-enunciado">Escreva <code>qual_subrede(ip, subredes)</code> que recebe um IP (texto) e um dicionário <code>{nome: cidr}</code> e devolve o <b>nome</b> da sub-rede que contém o IP, ou <code>None</code> se nenhuma contiver. Depois escreva <code>e_privado(ip)</code> que diz se o IP está numa faixa privada (o <code>ipaddress</code> tem isso pronto).</p>
+  <textarea class="py-codigo">import ipaddress
+
+subredes = {"publica-a": "10.0.1.0/24", "privada-b": "10.0.2.0/24", "privada-c": "10.0.3.0/24"}
+
+def qual_subrede(ip, subredes):
+    pass
+
+def e_privado(ip):
+    pass
+
+for ip in ["10.0.1.4", "10.0.2.200", "10.0.9.1", "54.214.213.150"]:
+    print(ip, qual_subrede(ip, subredes), e_privado(ip))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert qual_subrede("10.0.1.4", subredes) == "publica-a", "10.0.1.4 está na publica-a."
+assert qual_subrede("10.0.2.200", subredes) == "privada-b", "10.0.2.200 está na privada-b."
+assert qual_subrede("10.0.3.255", subredes) == "privada-c", "O último endereço da faixa também pertence a ela."
+assert qual_subrede("10.0.9.1", subredes) is None, "10.0.9.1 não está em nenhuma: None."
+assert qual_subrede("10.0.1.4", {}) is None, "Sem sub-redes: None."
+assert e_privado("10.0.2.200") is True and e_privado("192.168.0.10") is True and e_privado("172.16.5.5") is True, "10.x, 192.168.x e 172.16.x são privados."
+assert e_privado("54.214.213.150") is False, "54.214.213.150 é público."
+  </script>
+  <details><summary>Dica</summary><p><code>endereco = ipaddress.ip_address(ip)</code>; percorra <code>for nome, cidr in subredes.items():</code> e teste <code>if endereco in ipaddress.ip_network(cidr): return nome</code>. Para privado: <code>ipaddress.ip_address(ip).is_private</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import ipaddress
+
+subredes = {"publica-a": "10.0.1.0/24", "privada-b": "10.0.2.0/24", "privada-c": "10.0.3.0/24"}
+
+def qual_subrede(ip, subredes):
+    endereco = ipaddress.ip_address(ip)
+    for nome, cidr in subredes.items():
+        if endereco in ipaddress.ip_network(cidr):
+            return nome
+    return None
+
+def e_privado(ip):
+    return ipaddress.ip_address(ip).is_private
+
+for ip in ["10.0.1.4", "10.0.2.200", "10.0.9.1", "54.214.213.150"]:
+    print(ip, qual_subrede(ip, subredes), e_privado(ip))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/06-ec2-e-redes-vpc-ex3" data-titulo="Exercício 3 · Planejando as sub-redes da VPC">
+  <p class="py-enunciado">Parte A: <code>dividir(vpc, prefixo, quantidade)</code> devolve as <code>quantidade</code> primeiras sub-redes de tamanho <code>/prefixo</code> dentro da VPC, como textos. Parte B: <code>problemas(vpc, subredes)</code> recebe uma lista de CIDRs e devolve uma lista de textos de problema, nesta ordem de verificação, para cada sub-rede (na ordem da lista): <code>"CIDR fora da VPC"</code> se não estiver dentro da VPC; <code>"CIDR tamanho inválido"</code> se o prefixo for menor que 16 ou maior que 28; e, no fim, <code>"A sobrepõe B"</code> para cada par que se sobrepõe (A antes de B na lista).</p>
+  <textarea class="py-codigo">import ipaddress
+
+def dividir(vpc, prefixo, quantidade):
+    pass
+
+def problemas(vpc, subredes):
+    lista = []
+    rede_vpc = ipaddress.ip_network(vpc)
+    # 1) para cada sub-rede: fora da VPC? tamanho inválido?
+    # 2) para cada par (i, j) com i &lt; j: sobrepõe? (use .overlaps)
+    return lista
+
+print(dividir("10.0.0.0/16", 24, 4))
+print(problemas("10.0.0.0/16", ["10.0.1.0/24", "10.0.1.128/25", "10.1.0.0/24", "10.0.4.0/29"]))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert dividir("10.0.0.0/16", 24, 4) == ["10.0.0.0/24", "10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"], f"Veio {dividir('10.0.0.0/16', 24, 4)}."
+assert dividir("10.0.0.0/24", 26, 4) == ["10.0.0.0/26", "10.0.0.64/26", "10.0.0.128/26", "10.0.0.192/26"], "Uma /24 cabe em quatro /26."
+assert dividir("10.0.0.0/24", 25, 1) == ["10.0.0.0/25"], "Só a primeira."
+p = problemas("10.0.0.0/16", ["10.0.1.0/24", "10.0.1.128/25", "10.1.0.0/24", "10.0.4.0/29"])
+assert p == ["10.1.0.0/24 fora da VPC", "10.0.4.0/29 tamanho inválido", "10.0.1.0/24 sobrepõe 10.0.1.128/25"], f"Veio {p}."
+assert problemas("10.0.0.0/16", ["10.0.1.0/24", "10.0.2.0/24"]) == [], "Plano correto: lista vazia."
+  </script>
+  <details><summary>Dica</summary><p>Parte A: <code>ipaddress.ip_network(vpc).subnets(new_prefix=prefixo)</code> gera as sub-redes em ordem; pegue as primeiras com um laço e <code>break</code>, ou com <code>itertools.islice</code>. Parte B: <code>rede.subnet_of(rede_vpc)</code> diz se está dentro; <code>rede.prefixlen</code> é o número depois da barra; <code>a.overlaps(b)</code> diz se se sobrepõem.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import ipaddress
+
+def dividir(vpc, prefixo, quantidade):
+    resultado = []
+    for sub in ipaddress.ip_network(vpc).subnets(new_prefix=prefixo):
+        if len(resultado) == quantidade:
+            break
+        resultado.append(str(sub))
+    return resultado
+
+def problemas(vpc, subredes):
+    lista = []
+    rede_vpc = ipaddress.ip_network(vpc)
+    redes = [ipaddress.ip_network(s) for s in subredes]
+    for texto, rede in zip(subredes, redes):
+        if not rede.subnet_of(rede_vpc):
+            lista.append(texto + " fora da VPC")
+        if rede.prefixlen &lt; 16 or rede.prefixlen &gt; 28:
+            lista.append(texto + " tamanho inválido")
+    for i in range(len(redes)):
+        for j in range(i + 1, len(redes)):
+            if redes[i].overlaps(redes[j]):
+                lista.append(subredes[i] + " sobrepõe " + subredes[j])
+    return lista
+
+print(dividir("10.0.0.0/16", 24, 4))
+print(problemas("10.0.0.0/16", ["10.0.1.0/24", "10.0.1.128/25", "10.1.0.0/24", "10.0.4.0/29"]))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/06-ec2-e-redes-vpc-ex4" data-titulo="Exercício 4 · O security group deixa entrar?">
+  <p class="py-enunciado">Cada regra de entrada é um dicionário <code>{"protocolo": "tcp", "de": 80, "ate": 80, "origem": "0.0.0.0/0"}</code>; o protocolo <code>"-1"</code> quer dizer “todos” (aí as portas não importam). Escreva <code>sg_permite(regras, protocolo, porta, ip_origem)</code>: como o security group só tem regras de permitir, basta <b>uma</b> combinar (protocolo, porta dentro de <code>de</code>..<code>ate</code> e IP dentro da origem). Depois escreva <code>regras_perigosas(regras)</code> que devolve as portas 22 e 3389 que estão abertas para <code>0.0.0.0/0</code>, em ordem e sem repetir.</p>
+  <textarea class="py-codigo">import ipaddress
+
+web = [
+    {"protocolo": "tcp", "de": 80, "ate": 80, "origem": "0.0.0.0/0"},
+    {"protocolo": "tcp", "de": 443, "ate": 443, "origem": "0.0.0.0/0"},
+    {"protocolo": "tcp", "de": 22, "ate": 22, "origem": "203.0.113.10/32"},
+]
+descuidado = [
+    {"protocolo": "tcp", "de": 0, "ate": 65535, "origem": "0.0.0.0/0"},
+]
+
+def sg_permite(regras, protocolo, porta, ip_origem):
+    pass
+
+def regras_perigosas(regras):
+    pass
+
+print(sg_permite(web, "tcp", 443, "198.51.100.7"))
+print(sg_permite(web, "tcp", 22, "198.51.100.7"))
+print(regras_perigosas(descuidado))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert sg_permite(web, "tcp", 80, "198.51.100.7") is True, "Porta 80 está aberta para todos."
+assert sg_permite(web, "tcp", 22, "203.0.113.10") is True, "SSH do IP liberado deve passar."
+assert sg_permite(web, "tcp", 22, "198.51.100.7") is False, "SSH de outro IP deve ser bloqueado."
+assert sg_permite(web, "tcp", 5432, "203.0.113.10") is False, "Porta sem regra: bloqueado."
+assert sg_permite(web, "udp", 80, "198.51.100.7") is False, "Protocolo diferente: bloqueado."
+assert sg_permite([{"protocolo": "-1", "de": None, "ate": None, "origem": "10.0.0.0/16"}], "udp", 53, "10.0.2.9") is True, "Protocolo -1 libera tudo vindo daquela origem."
+assert sg_permite([], "tcp", 80, "1.2.3.4") is False, "Sem regras, nada entra."
+assert regras_perigosas(web) == [], "No web, a 22 está restrita ao seu IP: nada perigoso."
+assert regras_perigosas(descuidado) == [22, 3389], f"Uma faixa 0-65535 aberta inclui 22 e 3389. Veio {regras_perigosas(descuidado)}."
+assert regras_perigosas([{"protocolo": "-1", "de": None, "ate": None, "origem": "0.0.0.0/0"}]) == [22, 3389], "Tudo aberto para todos inclui 22 e 3389."
+  </script>
+  <details><summary>Dica</summary><p>Faça uma função auxiliar <code>regra_combina(r, protocolo, porta, ip)</code>: se <code>r["protocolo"] != "-1"</code>, exija <code>r["protocolo"] == protocolo</code> e <code>r["de"] &lt;= porta &lt;= r["ate"]</code>; e sempre exija <code>ipaddress.ip_address(ip) in ipaddress.ip_network(r["origem"])</code>. Em <code>regras_perigosas</code>, teste para cada porta em <code>[22, 3389]</code> se <b>alguma</b> regra com origem <code>"0.0.0.0/0"</code> combina com <code>("tcp", porta, ...)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import ipaddress
+
+web = [
+    {"protocolo": "tcp", "de": 80, "ate": 80, "origem": "0.0.0.0/0"},
+    {"protocolo": "tcp", "de": 443, "ate": 443, "origem": "0.0.0.0/0"},
+    {"protocolo": "tcp", "de": 22, "ate": 22, "origem": "203.0.113.10/32"},
+]
+descuidado = [
+    {"protocolo": "tcp", "de": 0, "ate": 65535, "origem": "0.0.0.0/0"},
+]
+
+def regra_combina(r, protocolo, porta, ip):
+    if r["protocolo"] != "-1":
+        if r["protocolo"] != protocolo:
+            return False
+        if not (r["de"] &lt;= porta &lt;= r["ate"]):
+            return False
+    return ipaddress.ip_address(ip) in ipaddress.ip_network(r["origem"])
+
+def sg_permite(regras, protocolo, porta, ip_origem):
+    return any(regra_combina(r, protocolo, porta, ip_origem) for r in regras)
+
+def regras_perigosas(regras):
+    abertas = [r for r in regras if r["origem"] == "0.0.0.0/0"]
+    return [p for p in [22, 3389] if any(regra_combina(r, "tcp", p, "198.51.100.1") for r in abertas)]
+
+print(sg_permite(web, "tcp", 443, "198.51.100.7"))
+print(sg_permite(web, "tcp", 22, "198.51.100.7"))
+print(regras_perigosas(descuidado))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/06-ec2-e-redes-vpc-ex5" data-titulo="Exercício 5 · A ACL de rede e o caminho completo">
+  <p class="py-enunciado">Na ACL de rede, cada regra tem <code>"numero"</code> e <code>"acao"</code> (<code>"allow"</code> ou <code>"deny"</code>), além de protocolo, portas e origem como no exercício 4. As regras são lidas <b>em ordem crescente de número</b> e a <b>primeira</b> que combina decide; se nenhuma combinar, a resposta é negar. Escreva <code>nacl_decide(regras, protocolo, porta, ip)</code> que devolve <code>"allow"</code> ou <code>"deny"</code>, e <code>chega_na_instancia(nacl, sg, protocolo, porta, ip)</code> que só devolve <code>True</code> se a ACL da sub-rede <b>e</b> o security group deixarem passar. A função do security group já está pronta.</p>
+  <textarea class="py-codigo">import ipaddress
+
+def regra_combina(r, protocolo, porta, ip):
+    if r["protocolo"] != "-1":
+        if r["protocolo"] != protocolo or not (r["de"] <= porta <= r["ate"]):
+            return False
+    return ipaddress.ip_address(ip) in ipaddress.ip_network(r["origem"])
+
+def sg_permite(regras, protocolo, porta, ip):
+    return any(regra_combina(r, protocolo, porta, ip) for r in regras)
+
+nacl = [
+    {"numero": 200, "acao": "allow", "protocolo": "tcp", "de": 80, "ate": 80, "origem": "0.0.0.0/0"},
+    {"numero": 100, "acao": "deny", "protocolo": "-1", "de": None, "ate": None, "origem": "198.51.100.0/24"},
+    {"numero": 300, "acao": "allow", "protocolo": "tcp", "de": 22, "ate": 22, "origem": "0.0.0.0/0"},
+]
+sg = [
+    {"protocolo": "tcp", "de": 80, "ate": 80, "origem": "0.0.0.0/0"},
+]
+
+def nacl_decide(regras, protocolo, porta, ip):
+    pass
+
+def chega_na_instancia(nacl, sg, protocolo, porta, ip):
+    pass
+
+print(nacl_decide(nacl, "tcp", 80, "203.0.113.5"))
+print(nacl_decide(nacl, "tcp", 80, "198.51.100.9"))
+print(chega_na_instancia(nacl, sg, "tcp", 22, "203.0.113.5"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert nacl_decide(nacl, "tcp", 80, "203.0.113.5") == "allow", "Porta 80 de um IP comum: a regra 200 permite."
+assert nacl_decide(nacl, "tcp", 80, "198.51.100.9") == "deny", "A regra 100 (deny) vem antes da 200: a ordem é pelo número, não pela posição na lista."
+assert nacl_decide(nacl, "tcp", 443, "203.0.113.5") == "deny", "Nenhuma regra combina: negar."
+assert nacl_decide([], "tcp", 80, "203.0.113.5") == "deny", "Sem regras: negar."
+assert chega_na_instancia(nacl, sg, "tcp", 80, "203.0.113.5") is True, "ACL e SG permitem a 80."
+assert chega_na_instancia(nacl, sg, "tcp", 22, "203.0.113.5") is False, "A ACL permite a 22, mas o SG não: não chega."
+assert chega_na_instancia(nacl, sg, "tcp", 80, "198.51.100.9") is False, "O SG permite, mas a ACL nega essa faixa: não chega."
+  </script>
+  <details><summary>Dica</summary><p>Ordene com <code>sorted(regras, key=lambda r: r["numero"])</code> e devolva <code>r["acao"]</code> na primeira que <code>regra_combina</code>. No fim do laço, <code>return "deny"</code>. Em <code>chega_na_instancia</code>: <code>return nacl_decide(...) == "allow" and sg_permite(...)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import ipaddress
+
+def regra_combina(r, protocolo, porta, ip):
+    if r["protocolo"] != "-1":
+        if r["protocolo"] != protocolo or not (r["de"] &lt;= porta &lt;= r["ate"]):
+            return False
+    return ipaddress.ip_address(ip) in ipaddress.ip_network(r["origem"])
+
+def sg_permite(regras, protocolo, porta, ip):
+    return any(regra_combina(r, protocolo, porta, ip) for r in regras)
+
+nacl = [
+    {"numero": 200, "acao": "allow", "protocolo": "tcp", "de": 80, "ate": 80, "origem": "0.0.0.0/0"},
+    {"numero": 100, "acao": "deny", "protocolo": "-1", "de": None, "ate": None, "origem": "198.51.100.0/24"},
+    {"numero": 300, "acao": "allow", "protocolo": "tcp", "de": 22, "ate": 22, "origem": "0.0.0.0/0"},
+]
+sg = [
+    {"protocolo": "tcp", "de": 80, "ate": 80, "origem": "0.0.0.0/0"},
+]
+
+def nacl_decide(regras, protocolo, porta, ip):
+    for r in sorted(regras, key=lambda r: r["numero"]):
+        if regra_combina(r, protocolo, porta, ip):
+            return r["acao"]
+    return "deny"
+
+def chega_na_instancia(nacl, sg, protocolo, porta, ip):
+    return nacl_decide(nacl, protocolo, porta, ip) == "allow" and sg_permite(sg, protocolo, porta, ip)
+
+print(nacl_decide(nacl, "tcp", 80, "203.0.113.5"))
+print(nacl_decide(nacl, "tcp", 80, "198.51.100.9"))
+print(chega_na_instancia(nacl, sg, "tcp", 22, "203.0.113.5"))</code></pre></details>
+</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=3UCwOfHKZ38" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/3UCwOfHKZ38/hqdefault.jpg" alt="" loading="lazy"><span>Como funciona "Rede/Network" dentro da AWS ?? VPC, AZ, SUBNET e RT<small>Douglas Mugnos · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=WMsADIgy4ms" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/WMsADIgy4ms/hqdefault.jpg" alt="" loading="lazy"><span>Configuração da rede privada (VPC) na AWS - Curso Prático Amazon Web Services - Aula 06<small>Garagem do Inventor · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=a6nU5NTHJDM" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/a6nU5NTHJDM/hqdefault.jpg" alt="" loading="lazy"><span>Configuração de instâncias AWS EC2 | Curso Prático Amazon Web Services - Aula 08<small>Garagem do Inventor · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.aws.amazon.com/pt_br/AWSEC2/latest/UserGuide/ec2-instance-lifecycle.html" target="_blank" rel="noopener">Alterações do estado de instâncias do EC2</a>: a tabela completa de parar, hibernar e encerrar.</li>
+  <li><a href="https://docs.aws.amazon.com/pt_br/vpc/latest/userguide/configure-subnets.html" target="_blank" rel="noopener">Sub-redes para sua VPC</a>, <a href="https://docs.aws.amazon.com/pt_br/vpc/latest/userguide/subnet-sizing.html" target="_blank" rel="noopener">blocos CIDR de sub-redes</a> e <a href="https://docs.aws.amazon.com/pt_br/vpc/latest/userguide/infrastructure-security.html" target="_blank" rel="noopener">comparação entre security group e ACL de rede</a>.</li>
+  <li><a href="https://docs.python.org/pt-br/3/library/ipaddress.html" target="_blank" rel="noopener">Módulo ipaddress do Python</a> (documentação oficial).</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="Encerrar exclui a instância para sempre (e o volume raiz, por padrão). Parar permite ligar de novo, mas o disco continua cobrando.">
+  <div class="q">1. Qual a diferença entre parar e encerrar uma instância EC2?</div>
+  <button class="op">Nenhuma: são dois nomes para desligar a máquina</button>
+  <button class="op">Parada pode voltar; encerrada é excluída para sempre</button>
+  <button class="op">Parar apaga o disco; encerrar só desliga a máquina</button>
+  <button class="op">Encerrar é temporário e dura no máximo 24 horas</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="/24 deixa 8 bits livres: 2^8 = 256 endereços. A AWS reserva 5, sobram 251.">
+  <div class="q">2. Quantos endereços tem a faixa <code>10.0.1.0/24</code>, e quantos você pode usar numa sub-rede da AWS?</div>
+  <button class="op">24 endereços, e você usa todos os 24</button>
+  <button class="op">65.536 endereços, e você usa 65.531</button>
+  <button class="op">255 endereços, e você usa 250 deles</button>
+  <button class="op">256 endereços, e você usa 251 deles</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Uma sub-rede é pública quando a tabela de rotas dela tem uma rota (0.0.0.0/0) para um internet gateway.">
+  <div class="q">3. O que faz uma sub-rede ser pública?</div>
+  <button class="op">Uma rota para o internet gateway na tabela de rotas</button>
+  <button class="op">Ter um nome que começa com a palavra “publica”</button>
+  <button class="op">Estar na zona de disponibilidade com a letra a</button>
+  <button class="op">Usar uma faixa de endereços que não seja privada</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O security group é com estado e só tem regras de permitir; a ACL de rede é sem estado e tem permitir e negar, avaliadas por número.">
+  <div class="q">4. Qual frase sobre security group e ACL de rede está correta?</div>
+  <button class="op">O security group tem regras de negar avaliadas em ordem</button>
+  <button class="op">A ACL de rede age em cada instância, e não na sub-rede</button>
+  <button class="op">O security group libera a resposta sozinho; a ACL não</button>
+  <button class="op">Os dois são iguais, só mudam de nome no console</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Abrir SSH para 0.0.0.0/0 expõe a máquina a tentativas do mundo todo. Libere só para o seu IP (/32).">
+  <div class="q">5. Qual é a regra mais segura para acessar sua instância por SSH?</div>
+  <button class="op">Porta 22 aberta para <code>0.0.0.0/0</code>, com senha forte</button>
+  <button class="op">Porta 22 aberta só para o seu IP, com <code>/32</code></button>
+  <button class="op">Todas as portas abertas, mas só durante o dia</button>
+  <button class="op">Porta 22 aberta para a faixa <code>0.0.0.0/1</code></button>
+</div>
+
+<footer class="fim">Dúvidas? <a class="duvida" href="https://github.com/LuizH12380/pensar-antes-de-codar/issues/new">Tirar dúvida ou avisar erro no GitHub</a>.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

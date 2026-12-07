@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Permite que o GitHub Actions (so deste repositorio e branch) faca deploy na AWS
+  usando OIDC, sem chave de acesso guardada no GitHub. Crie esta pilha UMA vez,
+  pelo seu computador, antes do primeiro deploy automatico.
+
+Parameters:
+  SubDoGitHub:
+    Type: String
+    Description: >
+      Quem pode usar o papel. Ex. (repositorio criado depois de 15/07/2026):
+      repo:SEU-USUARIO@ID_USUARIO/SEU-REPO@ID_REPO:ref:refs/heads/main
+      Repositorios mais antigos: repo:SEU-USUARIO/SEU-REPO:ref:refs/heads/main
+  CriarProvedor:
+    Type: String
+    Default: "sim"
+    AllowedValues: ["sim", "nao"]
+    Description: Use "nao" se a sua conta ja tiver o provedor token.actions.githubusercontent.com
+  NomeDaPilhaDoApp:
+    Type: String
+    Default: tarefas-serverless
+
+Conditions:
+  DeveCriarProvedor: !Equals [!Ref CriarProvedor, "sim"]
+
+Resources:
+  ProvedorGitHub:
+    Type: AWS::IAM::OIDCProvider
+    Condition: DeveCriarProvedor
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+
+  PapelDeploy:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Papel usado pelo GitHub Actions para fazer deploy da lista de tarefas
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": !Ref SubDoGitHub
+      Policies:
+        - PolicyName: deploy-lista-de-tarefas
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # Servicos usados pelo projeto. Ainda e amplo: veja "Ideias para ir alem" na aula.
+              - Effect: Allow
+                Action:
+                  - cloudformation:*
+                  - s3:*
+                  - lambda:*
+                  - apigateway:*
+                  - dynamodb:*
+                  - logs:*
+                Resource: "*"
+              # Papeis do IAM: so os que a propria pilha do app cria.
+              - Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:DeleteRole
+                  - iam:GetRole
+                  - iam:PassRole
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:AttachRolePolicy
+                  - iam:DetachRolePolicy
+                  - iam:PutRolePolicy
+                  - iam:DeleteRolePolicy
+                  - iam:GetRolePolicy
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${NomeDaPilhaDoApp}-*"
+
+Outputs:
+  ArnDoPapel:
+    Description: Copie este valor para a variavel AWS_ROLE_ARN do repositorio no GitHub
+    Value: !GetAtt PapelDeploy.Arn

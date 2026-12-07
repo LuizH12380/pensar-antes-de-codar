@@ -1,0 +1,9 @@
+{
+  "version": "2.0",
+  "routeKey": "GET /tarefas",
+  "rawPath": "/tarefas",
+  "requestContext": {"http": {"method": "GET", "path": "/tarefas"}},
+  "pathParameters": null,
+  "body": null,
+  "isBase64Encoded": false
+}

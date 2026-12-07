@@ -39,7 +39,7 @@ cursos.append({
 catalogo = {
     "titulo": "Do Zero ao Dev",
     "subtitulo": "Plataforma de estudos",
-    "descricao": "Cursos gratuitos em português para começar na programação: lógica com Python, terminal e Git, web e redes, segurança, e uma trilha avançada para programar com IA.",
+    "descricao": "Cursos gratuitos em português para começar na programação: lógica com Python, terminal e Git, web e redes, segurança, PHP, AWS e uma trilha avançada para programar com IA.",
     "cursos": cursos,
 }
 saida = RAIZ / "_plataforma" / "catalogo.js"

@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S3: armazenamento e site estático · AWS e computação em nuvem</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">AWS e computação em nuvem · Aula 5 de 11</p>
+  <h1>S3: armazenamento e site estático</h1>
+  <p class="lead">O S3 é o “HD da nuvem” da AWS: guarda arquivos de qualquer tamanho, de fotos a backups e sites inteiros. Nesta aula você vai entender bucket, objeto e chave, escolher a classe de armazenamento certa, manter seus dados privados com o bloqueio de acesso público, recuperar arquivos apagados com o versionamento e publicar um site estático, sabendo quando usar o CloudFront.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#basico">Bucket, objeto e chave</a></li>
+    <li><a href="#nomes">Nomes de bucket</a></li>
+    <li><a href="#classes">Classes de armazenamento</a></li>
+    <li><a href="#privado">Privado por padrão: bloqueio de acesso público</a></li>
+    <li><a href="#versoes">Versionamento: a lixeira com histórico</a></li>
+    <li><a href="#site">Site estático (e quando usar o CloudFront)</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="basico">1. Bucket, objeto e chave</h2>
+<p>O <b>Amazon S3</b> (<i>Simple Storage Service</i>) é um serviço de <b>armazenamento de objetos</b>. Três palavras resolvem quase tudo:</p>
+<ul>
+  <li><b>Bucket</b> (balde): o contêiner onde os arquivos ficam. Ele é criado numa região e tem um nome.</li>
+  <li><b>Objeto</b>: um arquivo guardado no bucket, junto com informações sobre ele (os <b>metadados</b>, como tamanho, data e tipo de conteúdo).</li>
+  <li><b>Chave</b> (<i>key</i>): o nome completo do objeto dentro do bucket, por exemplo <code>fotos/2026/praia.jpg</code>.</li>
+</ul>
+<p>Uma surpresa: o S3 <b>não tem pastas de verdade</b>. A chave <code>fotos/2026/praia.jpg</code> é um nome só, que por acaso tem barras. O console e o <code>aws s3 ls</code> mostram “pastas” agrupando as chaves pelo que vem antes da barra; esse pedaço se chama <b>prefixo</b>.</p>
+<pre><code>aws s3 ls s3://bucket-da-aula-4/
+<span class="c">                           PRE site/
+2026-12-07 12:58:04         63 ola.txt</span></code></pre>
+<p>O <code>PRE</code> indica um prefixo (“pasta”). Para ver tudo, use <code>--recursive</code>.</p>
+<div class="analogia"><b>Analogia</b>
+Pense num guarda-volumes de rodoviária. O bucket é o guarda-volumes inteiro, com um nome na porta. Cada objeto é uma mala, e a chave é a etiqueta escrita na mala, como “fotos/2026/praia”. Não existem prateleiras chamadas “fotos”: o funcionário só agrupa as malas cujas etiquetas começam igual.</div>
+
+<h2 id="nomes">2. Nomes de bucket</h2>
+<p>O nome de um bucket comum é <b>único no mundo inteiro</b> (dentro da partição normal da AWS): se outra pessoa já criou <code>fotos</code>, você não pode. Por isso nomes como <code>meu-site-lab-ana-2026</code> funcionam melhor. As regras principais, da documentação do S3:</p>
+<ul>
+  <li>Entre 3 e 63 caracteres.</li>
+  <li>Só letras minúsculas, números, pontos (<code>.</code>) e hifens (<code>-</code>).</li>
+  <li>Começa e termina com letra ou número.</li>
+  <li>Sem dois pontos seguidos e sem formato de endereço IP (como <code>192.168.5.4</code>).</li>
+  <li>Alguns prefixos e sufixos são reservados, como <code>xn--</code> no começo e <code>-s3alias</code> no fim.</li>
+</ul>
+<p>O nome aparece nos endereços dos arquivos. Não coloque nada confidencial nele.</p>
+
+<h2 id="classes">3. Classes de armazenamento</h2>
+<p>Cada objeto tem uma <b>classe de armazenamento</b>, que troca preço de guardar por preço e tempo de buscar. Se você não escolher, vale a <code>STANDARD</code>. Resumo da tabela oficial:</p>
+<table>
+  <thead><tr><th>Classe</th><th>Para quê</th><th>Duração mínima cobrada</th></tr></thead>
+  <tbody>
+    <tr><td><code>STANDARD</code></td><td>Dados usados com frequência (mais de uma vez por mês)</td><td>Nenhuma</td></tr>
+    <tr><td><code>INTELLIGENT_TIERING</code></td><td>Quando você não sabe o padrão de acesso: a AWS move sozinha entre níveis</td><td>Nenhuma</td></tr>
+    <tr><td><code>STANDARD_IA</code></td><td>Acesso pouco frequente (cerca de uma vez por mês), leitura imediata, cobra por recuperação</td><td>30 dias</td></tr>
+    <tr><td><code>ONEZONE_IA</code></td><td>Igual à anterior, mas numa zona só: mais barata, para dados que dá para recriar</td><td>30 dias</td></tr>
+    <tr><td><code>GLACIER_IR</code></td><td>Arquivo acessado cerca de uma vez por trimestre, leitura imediata</td><td>90 dias</td></tr>
+    <tr><td><code>GLACIER</code> (Flexible Retrieval)</td><td>Arquivo acessado cerca de uma vez por ano; recuperar leva de minutos a horas</td><td>90 dias</td></tr>
+    <tr><td><code>DEEP_ARCHIVE</code></td><td>Arquivo acessado menos de uma vez por ano; recuperar leva horas</td><td>180 dias</td></tr>
+  </tbody>
+</table>
+<p>“Duração mínima” quer dizer: se você apagar antes, paga como se tivesse guardado o período todo. Você escolhe a classe no envio (<code>aws s3 cp arquivo s3://bucket/ --storage-class STANDARD_IA</code>) ou com <b>regras de ciclo de vida</b>, que mudam a classe (ou apagam) depois de X dias.</p>
+
+<h2 id="privado">4. Privado por padrão: bloqueio de acesso público</h2>
+<p>Segundo a documentação, <b>buckets e objetos novos não permitem acesso público</b>. Mas alguém pode mudar isso com uma política de bucket ou uma ACL. Para impedir acidentes, existe o <b>Bloqueio de Acesso Público</b> (<i>Block Public Access</i>), com quatro chaves independentes:</p>
+<ul>
+  <li><code>BlockPublicAcls</code> e <code>IgnorePublicAcls</code>: recusam e ignoram ACLs públicas (ACL é um jeito antigo de dar permissão por objeto).</li>
+  <li><code>BlockPublicPolicy</code>: recusa gravar uma política de bucket que deixe o bucket público.</li>
+  <li><code>RestrictPublicBuckets</code>: se já houver política pública, restringe o acesso a quem é da conta e a serviços da AWS.</li>
+</ul>
+<p>A AWS recomenda deixar as quatro ligadas, na conta e em cada bucket, e só abrir uma exceção consciente quando precisar (por exemplo, um site público sem CloudFront).</p>
+<p>Uma <b>política de bucket</b> é uma política como as da aula 3, só que presa ao bucket e com <code>Principal</code> (quem recebe a permissão). <code>"Principal": "*"</code> quer dizer “qualquer pessoa da internet”: é isso que torna um bucket público.</p>
+<p>E quando você quer mostrar <b>um</b> arquivo privado para alguém por pouco tempo? Use uma <b>URL pré-assinada</b>: um link com assinatura e prazo de validade, gerado com as suas credenciais.</p>
+<pre><code>aws s3 presign s3://bucket-da-aula-4/site/index.html --expires-in 300   <span class="c"># vale 5 minutos</span></code></pre>
+<div class="armadilha"><b>Bucket aberto é vazamento</b>
+Muitos vazamentos de dados famosos começaram com um bucket público por engano. Antes de desligar o bloqueio, pergunte: “tudo neste bucket pode ser visto por qualquer pessoa, para sempre?” Se a resposta não for um “sim” tranquilo, não desligue.</div>
+
+<h2 id="versoes">5. Versionamento: a lixeira com histórico</h2>
+<p>Com o <b>versionamento</b> ligado, o S3 guarda <b>todas as versões</b> de cada objeto. Enviar de novo com a mesma chave cria uma versão nova (a antiga continua lá). Apagar não apaga: coloca um <b>marcador de exclusão</b> por cima, e o objeto “some” da listagem, mas as versões continuam guardadas e podem ser recuperadas.</p>
+<p>Saída real do laboratório, depois de enviar o <code>index.html</code> duas vezes:</p>
+<pre><code>aws s3api list-object-versions --bucket meu-site-lab --prefix index.html --query "Versions[].[VersionId,IsLatest,Size]" --output table
+<span class="c">----------------------------------------------------------
+|                   ListObjectVersions                   |
++---------------------------------------+--------+-------+
+|  344bb0df-b8b0-4ce5-b678-4e528efa1ca6 |  True  |  19   |
+|  2189dd9a-a421-4a5b-b7ee-9b52a097964e |  False |  200  |
++---------------------------------------+--------+-------+</span></code></pre>
+<div class="armadilha"><b>Versões também custam</b>
+Cada versão guardada ocupa espaço e é cobrada. E um bucket versionado não sai com um simples <code>aws s3 rb --force</code>: ele apaga as versões atuais, mas as antigas e os marcadores ficam, e o bucket “não está vazio”. A atividade 3 mostra como esvaziar de verdade.</div>
+
+<h2 id="site">6. Site estático (e quando usar o CloudFront)</h2>
+<p>Um <b>site estático</b> é feito só de arquivos prontos (HTML, CSS, JavaScript, imagens), sem programa rodando no servidor. Exemplos: portfólio, página de evento, documentação. O S3 pode servir esses arquivos direto:</p>
+<ol>
+  <li>Envie os arquivos (<code>aws s3 sync site/ s3://meu-bucket/</code>). A CLI adivinha o tipo de cada arquivo pela extensão (<code>text/html</code>, <code>text/css</code>…), e é isso que faz o navegador mostrar a página em vez de baixar.</li>
+  <li>Ligue a hospedagem de site, dizendo a página inicial e a de erro: <code>aws s3 website s3://meu-bucket/ --index-document index.html --error-document erro.html</code>.</li>
+  <li>Permita leitura pública dos objetos com uma política de bucket (e, para isso, desligue o bloqueio de acesso público <b>desse</b> bucket).</li>
+</ol>
+<p>O site fica num endereço como <code>http://meu-bucket.s3-website-us-east-1.amazonaws.com</code> (o formato exato depende da região). Repare no <code>http</code>: segundo a documentação, os endpoints de site do S3 <b>não</b> oferecem HTTPS.</p>
+<figure>
+  <img src="assets/05-site.svg" alt="Duas opções. Opção 1, estudo e testes: o navegador acessa por HTTP o endpoint de site do S3, com o bucket público para leitura. Opção 2, site de verdade: o navegador acessa por HTTPS o CloudFront, que guarda cópias perto do usuário e é o único que pode ler o bucket S3, que continua privado com o bloqueio de acesso público ligado.">
+  <figcaption>Para estudo, o endpoint de site resolve. Para um site de verdade, CloudFront na frente e bucket privado.</figcaption>
+</figure>
+<p><b>Quando usar o CloudFront?</b> O <b>Amazon CloudFront</b> é a rede de distribuição de conteúdo (CDN) da AWS: guarda cópias do site em vários lugares do mundo, perto dos visitantes. Use quando quiser:</p>
+<ul>
+  <li><b>HTTPS</b> (cadeado no navegador), inclusive com domínio próprio;</li>
+  <li>o bucket <b>privado</b>, com o bloqueio de acesso público ligado, deixando só o CloudFront ler;</li>
+  <li>site mais rápido para quem está longe da região do bucket.</li>
+</ul>
+<p>A documentação do S3 também cita o <b>AWS Amplify Hosting</b> como opção recomendada para publicar sites estáticos com HTTPS. Para um projeto real ou de portfólio, pense em um dos dois. Na aula 11 você vai juntar um site no S3 com uma API.</p>
+
+<h2 id="praticar">7. Pratique</h2>
+<p>Nas atividades, o Moto está no modo normal e o terminal está com <code>export AWS_PROFILE=lab</code> (aula 4), dentro da pasta <code>aws-local</code>. Se você não criou o perfil, acrescente <code>--endpoint-url http://localhost:5000</code> em cada comando.</p>
+
+<div class="atividade" data-id="aws-cloud/05-s3-armazenamento-e-site-estatico-at1"><b>Atividade 1 · Bloqueio público e versionamento</b>
+<ol>
+  <li>Crie o bucket e ligue as quatro proteções:
+<pre><code>aws s3 mb s3://meu-site-lab
+aws s3api put-public-access-block --bucket meu-site-lab --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+aws s3api get-public-access-block --bucket meu-site-lab</code></pre></li>
+  <li>Ligue o versionamento e confira:
+<pre><code>aws s3api put-bucket-versioning --bucket meu-site-lab --versioning-configuration Status=Enabled
+aws s3api get-bucket-versioning --bucket meu-site-lab</code></pre></li>
+  <li>Envie o <code>index.html</code>, mude o arquivo e envie de novo. Depois liste as versões:
+<pre><code>aws s3 cp site/index.html s3://meu-site-lab/index.html
+echo '&lt;h1&gt;Versão 2&lt;/h1&gt;' &gt; /tmp/index-v2.html
+aws s3 cp /tmp/index-v2.html s3://meu-site-lab/index.html
+aws s3api list-object-versions --bucket meu-site-lab --prefix index.html --query "Versions[].[VersionId,IsLatest,Size]" --output table</code></pre></li>
+  <li>“Apague” o arquivo e veja o que sobrou:
+<pre><code>aws s3 rm s3://meu-site-lab/index.html
+aws s3 ls s3://meu-site-lab
+aws s3api list-object-versions --bucket meu-site-lab --prefix index.html --query "{Versoes: Versions[].VersionId, Marcadores: DeleteMarkers[].VersionId}"</code></pre></li>
+  <li>Recupere a versão antiga (a de 200 bytes) copiando-a por cima. O primeiro comando guarda o ID dela numa variável:
+<pre><code>V=$(aws s3api list-object-versions --bucket meu-site-lab --prefix index.html --query 'Versions[?Size==`200`].VersionId' --output text)
+aws s3api copy-object --bucket meu-site-lab --key index.html --copy-source "meu-site-lab/index.html?versionId=$V"
+aws s3 ls s3://meu-site-lab</code></pre></li>
+</ol>
+<b>Resultado esperado:</b> no passo 1, as quatro opções aparecem como <code>true</code>; no passo 2, <code>"Status": "Enabled"</code>; no passo 3, uma tabela com duas versões (19 e 200 bytes, como a da seção 5, com outros IDs). No passo 4, o <code>s3 ls</code> não mostra nada, mas a consulta mostra 2 versões e 1 marcador:
+<pre><code>{
+    "Versoes": [
+        "344bb0df-b8b0-4ce5-b678-4e528efa1ca6",
+        "2189dd9a-a421-4a5b-b7ee-9b52a097964e"
+    ],
+    "Marcadores": [
+        "eff08acf-a360-4767-adde-72b2dfaed32d"
+    ]
+}</code></pre>
+No passo 5, o <code>s3 ls</code> volta a mostrar <code>index.html</code> com 200 bytes.</div>
+
+<div class="atividade" data-id="aws-cloud/05-s3-armazenamento-e-site-estatico-at2"><b>Atividade 2 · Publicando o site no laboratório</b>
+O arquivo <code>politicas/site-publico.json</code> libera leitura pública dos objetos do <code>meu-site-lab</code>:
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LeituraPublicaDoSite",
+      "Effect": "Allow",
+      "Principal": "*",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::meu-site-lab/*"
+    }
+  ]
+}</code></pre>
+<ol>
+  <li>Abra no navegador <code>http://localhost:5000/meu-site-lab/index.html</code>. Sem política pública, o Moto responde com erro (código 403, acesso negado).</li>
+  <li>Desligue o bloqueio <b>só deste bucket</b> e aplique a política. (Na AWS real, com o <code>BlockPublicPolicy</code> ligado, o S3 recusaria esta política; por isso o bloqueio sai primeiro. O Moto não imita essa recusa.)
+<pre><code>aws s3api delete-public-access-block --bucket meu-site-lab
+aws s3api put-bucket-policy --bucket meu-site-lab --policy file://politicas/site-publico.json</code></pre></li>
+  <li>Envie o site e configure a página inicial e a de erro:
+<pre><code>aws s3 sync site/ s3://meu-site-lab/
+aws s3 website s3://meu-site-lab/ --index-document index.html --error-document erro.html
+aws s3api get-bucket-website --bucket meu-site-lab</code></pre></li>
+  <li>Recarregue o endereço do passo 1.</li>
+  <li>Compare com um arquivo privado: o <code>bucket-da-aula-4</code> não tem política pública. Gere uma URL pré-assinada e abra no navegador; depois tente o endereço sem a assinatura:
+<pre><code>aws s3 presign s3://bucket-da-aula-4/site/index.html --expires-in 300</code></pre></li>
+</ol>
+<b>Resultado esperado:</b> no passo 4 aparece a página “Olá, nuvem!”. No passo 5, a URL assinada (que termina com <code>?AWSAccessKeyId=teste&amp;Signature=...&amp;Expires=...</code>) abre a página; sem a assinatura, <code>http://localhost:5000/bucket-da-aula-4/site/index.html</code> dá acesso negado. Observação: o endereço <code>localhost:5000/bucket/arquivo</code> imita o endpoint normal do S3, não o de site; por isso, um arquivo que não existe mostra um erro em XML, e não a sua <code>erro.html</code>. No endpoint de site da AWS real, a <code>erro.html</code> apareceria.</div>
+
+<div class="atividade" data-id="aws-cloud/05-s3-armazenamento-e-site-estatico-at3"><b>Atividade 3 · Apagando tudo, inclusive as versões</b>
+<ol>
+  <li>Tente apagar o bucket versionado do jeito simples:
+<pre><code>aws s3 rb s3://meu-site-lab --force</code></pre></li>
+  <li>Gere a lista de <b>todas</b> as versões e marcadores num arquivo JSON e apague com ele:
+<pre><code>aws s3api list-object-versions --bucket meu-site-lab --query '{Objects: [Versions, DeleteMarkers][][].{Key: Key, VersionId: VersionId}}' &gt; apagar.json
+aws s3api delete-objects --bucket meu-site-lab --delete file://apagar.json --query 'length(Deleted)'
+aws s3 rb s3://meu-site-lab</code></pre></li>
+  <li>Apague o bucket da aula 4 (sem versionamento, o <code>--force</code> basta), o arquivo <code>apagar.json</code> e confira:
+<pre><code>aws s3 rb s3://bucket-da-aula-4 --force
+rm apagar.json
+aws s3 ls</code></pre></li>
+</ol>
+<b>Resultado esperado:</b> no passo 1, os objetos atuais são apagados, mas aparece <code>remove_bucket failed: ... BucketNotEmpty</code>. No passo 2, o <code>delete-objects</code> mostra quantas versões e marcadores apagou, e o <code>rb</code> mostra <code>remove_bucket: meu-site-lab</code>. No passo 3, o <code>s3 ls</code> não lista nada. Na AWS real, é exatamente essa faxina que evita pagar por versões esquecidas.</div>
+
+<div class="atividade" data-id="aws-cloud/05-s3-armazenamento-e-site-estatico-at4"><b>Atividade 4 (opcional, na AWS real) · Seu site no S3</b>
+Só com conta criada como na aula 2, alerta de orçamento ativo e sem o perfil <code>lab</code> (abra um terminal novo). Guardar poucos arquivos pequenos por pouco tempo costuma custar pouco ou nada dentro dos créditos e cotas gratuitas, mas <b>confira a página de preços do S3 e do nível gratuito</b> antes. Os nomes de botões do console podem variar.
+<ol>
+  <li>Escolha um nome único, como <code>meu-site-SEU-NOME-2026</code> (minúsculas), e crie o bucket na região que preferir.</li>
+  <li>Repita a atividade 2 sem o <code>--endpoint-url</code>/perfil <code>lab</code>, trocando <code>meu-site-lab</code> pelo seu nome no comando e <b>dentro</b> do arquivo de política.</li>
+  <li>Abra o endereço de site do bucket (aparece nas propriedades do bucket, na parte de hospedagem de site estático) e teste uma página que não existe.</li>
+  <li><b>No mesmo dia</b>, apague tudo: <code>aws s3 rb s3://SEU-BUCKET --force</code> (sem versionamento) e confira com <code>aws s3 ls</code>.</li>
+</ol>
+<b>Resultado esperado:</b> você vê o site num endereço <code>http://...s3-website...amazonaws.com</code>, a página de erro aparece para endereços inexistentes, e no fim o bucket não existe mais.</div>
+
+<div class="py" data-id="aws-cloud/05-s3-armazenamento-e-site-estatico-ex1" data-titulo="Exercício 1 · Esse nome de bucket vale?">
+  <p class="py-enunciado">Escreva <code>nome_valido(nome)</code> seguindo as regras da seção 2: de 3 a 63 caracteres; só <code>a-z</code>, <code>0-9</code>, <code>.</code> e <code>-</code>; começa e termina com letra ou número; sem <code>..</code>; não pode ter formato de IP (4 números separados por pontos); não pode começar com <code>xn--</code> nem terminar com <code>-s3alias</code>.</p>
+  <textarea class="py-codigo">import re
+
+def nome_valido(nome):
+    pass
+
+for n in ["meu-site-lab", "Fotos", "ab", "192.168.5.4", "exemplo..com", "site-", "www.exemplo.com"]:
+    print(n, nome_valido(n))</textarea>
+  <script type="text/x-python" class="py-testes">
+validos = ["meu-site-lab", "www.exemplo.com", "abc", "a1b2c3", "x" * 63]
+invalidos = ["Fotos", "ab", "x" * 64, "192.168.5.4", "exemplo..com", "site-", "-site", "meu_site", "xn--teste", "meu-bucket-s3alias", "tem espaço"]
+for n in validos:
+    assert nome_valido(n) is True, f"{n!r} deveria ser válido."
+for n in invalidos:
+    assert nome_valido(n) is False, f"{n!r} deveria ser inválido."
+  </script>
+  <details><summary>Dica</summary><p>Faça uma regra por vez, com <code>return False</code> cedo. Caracteres: <code>re.fullmatch(r"[a-z0-9.-]+", nome)</code>. Começo e fim: <code>nome[0].isalnum() and nome[-1].isalnum()</code> (depois de já saber que só há minúsculas e dígitos). IP: <code>re.fullmatch(r"\d+\.\d+\.\d+\.\d+", nome)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import re
+
+def nome_valido(nome):
+    if not 3 &lt;= len(nome) &lt;= 63:
+        return False
+    if not re.fullmatch(r"[a-z0-9.-]+", nome):
+        return False
+    if not (nome[0].isalnum() and nome[-1].isalnum()):
+        return False
+    if ".." in nome:
+        return False
+    if re.fullmatch(r"\d+\.\d+\.\d+\.\d+", nome):
+        return False
+    if nome.startswith("xn--") or nome.endswith("-s3alias"):
+        return False
+    return True
+
+for n in ["meu-site-lab", "Fotos", "ab", "192.168.5.4", "exemplo..com", "site-", "www.exemplo.com"]:
+    print(n, nome_valido(n))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/05-s3-armazenamento-e-site-estatico-ex2" data-titulo="Exercício 2 · As “pastas” que não existem">
+  <p class="py-enunciado">Imite o <code>aws s3 ls s3://bucket/prefixo</code>. Escreva <code>listar(chaves, prefixo="")</code> que devolve uma dupla <code>(arquivos, pastas)</code>: considere só as chaves que começam com <code>prefixo</code>; olhe o <b>resto</b> da chave depois do prefixo; se o resto tem <code>/</code>, a “pasta” é o prefixo + o resto até a primeira barra (inclusive); senão, é um arquivo. As duas listas saem em ordem alfabética e sem repetição.</p>
+  <textarea class="py-codigo">chaves = [
+    "ola.txt",
+    "site/index.html",
+    "site/erro.html",
+    "site/img/logo.png",
+    "fotos/2026/praia.jpg",
+    "fotos/2026/serra.jpg",
+    "fotos/2025/rio.jpg",
+]
+
+def listar(chaves, prefixo=""):
+    arquivos = set()
+    pastas = set()
+    # para cada chave que começa com o prefixo...
+    return sorted(arquivos), sorted(pastas)
+
+print(listar(chaves))
+print(listar(chaves, "site/"))
+print(listar(chaves, "fotos/"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert listar(chaves) == (["ola.txt"], ["fotos/", "site/"]), f"Na raiz: 1 arquivo e 2 pastas. Veio {listar(chaves)}."
+assert listar(chaves, "site/") == (["site/erro.html", "site/index.html"], ["site/img/"]), f"Em site/: veio {listar(chaves, 'site/')}."
+assert listar(chaves, "fotos/") == ([], ["fotos/2025/", "fotos/2026/"]), "Em fotos/ só há pastas."
+assert listar(chaves, "fotos/2026/") == (["fotos/2026/praia.jpg", "fotos/2026/serra.jpg"], []), "Em fotos/2026/ só há arquivos."
+assert listar(chaves, "nada/") == ([], []), "Prefixo sem chaves: duas listas vazias."
+  </script>
+  <details><summary>Dica</summary><p>Dentro do laço: <code>if not chave.startswith(prefixo): continue</code>; <code>resto = chave[len(prefixo):]</code>; <code>if "/" in resto: pastas.add(prefixo + resto.split("/")[0] + "/")</code>, senão <code>arquivos.add(chave)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>chaves = [
+    "ola.txt",
+    "site/index.html",
+    "site/erro.html",
+    "site/img/logo.png",
+    "fotos/2026/praia.jpg",
+    "fotos/2026/serra.jpg",
+    "fotos/2025/rio.jpg",
+]
+
+def listar(chaves, prefixo=""):
+    arquivos = set()
+    pastas = set()
+    for chave in chaves:
+        if not chave.startswith(prefixo):
+            continue
+        resto = chave[len(prefixo):]
+        if "/" in resto:
+            pastas.add(prefixo + resto.split("/")[0] + "/")
+        else:
+            arquivos.add(chave)
+    return sorted(arquivos), sorted(pastas)
+
+print(listar(chaves))
+print(listar(chaves, "site/"))
+print(listar(chaves, "fotos/"))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/05-s3-armazenamento-e-site-estatico-ex3" data-titulo="Exercício 3 · Qual classe de armazenamento?">
+  <p class="py-enunciado">Transforme a tabela da seção 3 numa função (regra simplificada para o exercício). <code>classe_sugerida(acessos_por_ano, pode_recriar=False, padrao_conhecido=True)</code> devolve:<br>
+  padrão de acesso desconhecido → <code>"INTELLIGENT_TIERING"</code>;<br>
+  mais de 12 acessos por ano → <code>"STANDARD"</code>;<br>
+  exatamente 12 (uma vez por mês) → <code>"ONEZONE_IA"</code> se der para recriar, senão <code>"STANDARD_IA"</code>;<br>
+  de 4 a 11 → <code>"GLACIER_IR"</code>; de 1 a 3 → <code>"GLACIER"</code>; menos de 1 → <code>"DEEP_ARCHIVE"</code>.</p>
+  <textarea class="py-codigo">def classe_sugerida(acessos_por_ano, pode_recriar=False, padrao_conhecido=True):
+    pass
+
+print("Fotos do site:", classe_sugerida(10000))
+print("Backup mensal:", classe_sugerida(12))
+print("Miniaturas que dá para gerar de novo:", classe_sugerida(12, pode_recriar=True))
+print("Notas fiscais antigas:", classe_sugerida(0.2))
+print("Uploads de usuários:", classe_sugerida(50, padrao_conhecido=False))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert classe_sugerida(10000) == "STANDARD", "Muito acesso: STANDARD."
+assert classe_sugerida(13) == "STANDARD", "Mais de 12 por ano: STANDARD."
+assert classe_sugerida(12) == "STANDARD_IA", "Uma vez por mês, dado único: STANDARD_IA."
+assert classe_sugerida(12, pode_recriar=True) == "ONEZONE_IA", "Uma vez por mês e dá para recriar: ONEZONE_IA."
+assert classe_sugerida(4) == "GLACIER_IR", "Uma vez por trimestre: GLACIER_IR."
+assert classe_sugerida(11) == "GLACIER_IR", "De 4 a 11: GLACIER_IR."
+assert classe_sugerida(1) == "GLACIER", "Uma vez por ano: GLACIER."
+assert classe_sugerida(0.5) == "DEEP_ARCHIVE", "Menos de uma vez por ano: DEEP_ARCHIVE."
+assert classe_sugerida(10000, padrao_conhecido=False) == "INTELLIGENT_TIERING", "Padrão desconhecido vem antes de tudo."
+  </script>
+  <details><summary>Dica</summary><p>A ordem dos <code>if</code>s importa: primeiro <code>if not padrao_conhecido</code>, depois <code>if acessos_por_ano &gt; 12</code>, <code>if acessos_por_ano == 12</code>, <code>if acessos_por_ano &gt;= 4</code>, <code>if acessos_por_ano &gt;= 1</code>, e por último o <code>"DEEP_ARCHIVE"</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def classe_sugerida(acessos_por_ano, pode_recriar=False, padrao_conhecido=True):
+    if not padrao_conhecido:
+        return "INTELLIGENT_TIERING"
+    if acessos_por_ano &gt; 12:
+        return "STANDARD"
+    if acessos_por_ano == 12:
+        return "ONEZONE_IA" if pode_recriar else "STANDARD_IA"
+    if acessos_por_ano &gt;= 4:
+        return "GLACIER_IR"
+    if acessos_por_ano &gt;= 1:
+        return "GLACIER"
+    return "DEEP_ARCHIVE"
+
+print("Fotos do site:", classe_sugerida(10000))
+print("Backup mensal:", classe_sugerida(12))
+print("Miniaturas que dá para gerar de novo:", classe_sugerida(12, pode_recriar=True))
+print("Notas fiscais antigas:", classe_sugerida(0.2))
+print("Uploads de usuários:", classe_sugerida(50, padrao_conhecido=False))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/05-s3-armazenamento-e-site-estatico-ex4" data-titulo="Exercício 4 · Um bucket versionado de brinquedo">
+  <p class="py-enunciado">Simule o versionamento com um dicionário <code>{chave: [versões]}</code>. Cada versão é um dicionário <code>{"id": "v1", "conteudo": ..., "marcador": False}</code>, com IDs <code>"v1"</code>, <code>"v2"</code>… contados <b>por chave</b>. Escreva:<br>
+  <code>enviar(bucket, chave, conteudo)</code>: acrescenta uma versão e devolve o ID;<br>
+  <code>apagar(bucket, chave)</code>: acrescenta um marcador de exclusão (<code>"conteudo": None, "marcador": True</code>) e devolve o ID;<br>
+  <code>ler(bucket, chave, versao=None)</code>: sem <code>versao</code>, devolve o conteúdo da última versão, ou <code>None</code> se ela for um marcador ou a chave não existir; com <code>versao</code>, devolve o conteúdo daquela versão;<br>
+  <code>restaurar(bucket, chave, versao)</code>: envia de novo o conteúdo daquela versão (como o <code>copy-object</code> da atividade 1).</p>
+  <textarea class="py-codigo">def enviar(bucket, chave, conteudo):
+    pass
+
+def apagar(bucket, chave):
+    pass
+
+def ler(bucket, chave, versao=None):
+    pass
+
+def restaurar(bucket, chave, versao):
+    pass
+
+b = {}
+enviar(b, "index.html", "versão 1")
+enviar(b, "index.html", "versão 2")
+apagar(b, "index.html")
+print("Depois de apagar:", ler(b, "index.html"))
+restaurar(b, "index.html", "v1")
+print("Depois de restaurar:", ler(b, "index.html"))
+print("Histórico:", [(v["id"], v["conteudo"]) for v in b["index.html"]])</textarea>
+  <script type="text/x-python" class="py-testes">
+b = {}
+assert enviar(b, "a.txt", "um") == "v1", "A primeira versão de uma chave é v1."
+assert enviar(b, "a.txt", "dois") == "v2", "A segunda é v2."
+assert enviar(b, "b.txt", "outro") == "v1", "Os IDs são contados por chave."
+assert ler(b, "a.txt") == "dois", "Sem versão, lê a mais recente."
+assert ler(b, "a.txt", "v1") == "um", "Com versão, lê aquela versão."
+assert apagar(b, "a.txt") == "v3", "O marcador de exclusão também ganha ID."
+assert ler(b, "a.txt") is None, "Depois de apagar, a leitura normal dá None."
+assert ler(b, "a.txt", "v2") == "dois", "Mas as versões antigas continuam lá."
+assert restaurar(b, "a.txt", "v1") == "v4", "Restaurar cria uma versão nova."
+assert ler(b, "a.txt") == "um", "Depois de restaurar a v1, a leitura normal volta a dar 'um'."
+assert len(b["a.txt"]) == 4 and b["a.txt"][2]["marcador"] is True, "O histórico guarda 4 itens, e o 3º é o marcador."
+assert ler(b, "nao-existe.txt") is None, "Chave inexistente dá None."
+  </script>
+  <details><summary>Dica</summary><p>Em <code>enviar</code>: <code>versoes = bucket.setdefault(chave, [])</code>; <code>vid = "v" + str(len(versoes) + 1)</code>; acrescente o dicionário e devolva <code>vid</code>. Em <code>ler</code> sem versão: <code>ultima = bucket[chave][-1]</code> e <code>return None if ultima["marcador"] else ultima["conteudo"]</code>. Em <code>restaurar</code>: <code>return enviar(bucket, chave, ler(bucket, chave, versao))</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def _novo(bucket, chave, conteudo, marcador):
+    versoes = bucket.setdefault(chave, [])
+    vid = "v" + str(len(versoes) + 1)
+    versoes.append({"id": vid, "conteudo": conteudo, "marcador": marcador})
+    return vid
+
+def enviar(bucket, chave, conteudo):
+    return _novo(bucket, chave, conteudo, False)
+
+def apagar(bucket, chave):
+    return _novo(bucket, chave, None, True)
+
+def ler(bucket, chave, versao=None):
+    if chave not in bucket or not bucket[chave]:
+        return None
+    if versao is None:
+        ultima = bucket[chave][-1]
+        return None if ultima["marcador"] else ultima["conteudo"]
+    for v in bucket[chave]:
+        if v["id"] == versao:
+            return v["conteudo"]
+    return None
+
+def restaurar(bucket, chave, versao):
+    return enviar(bucket, chave, ler(bucket, chave, versao))
+
+b = {}
+enviar(b, "index.html", "versão 1")
+enviar(b, "index.html", "versão 2")
+apagar(b, "index.html")
+print("Depois de apagar:", ler(b, "index.html"))
+restaurar(b, "index.html", "v1")
+print("Depois de restaurar:", ler(b, "index.html"))
+print("Histórico:", [(v["id"], v["conteudo"]) for v in b["index.html"]])</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/05-s3-armazenamento-e-site-estatico-ex5" data-titulo="Exercício 5 · Esta política deixa o bucket público?">
+  <p class="py-enunciado">Faça uma versão simples do que o <code>BlockPublicPolicy</code> verifica. Escreva <code>e_publica(politica)</code> que devolve <code>True</code> se alguma declaração <code>Allow</code> tem <code>Principal</code> igual a <code>"*"</code> ou <code>{"AWS": "*"}</code> (ou com <code>"*"</code> numa lista em <code>"AWS"</code>) <b>e não tem</b> <code>Condition</code>. Declarações <code>Deny</code> nunca tornam público.</p>
+  <textarea class="py-codigo">site = {"Version": "2012-10-17", "Statement": [
+    {"Sid": "LeituraPublicaDoSite", "Effect": "Allow", "Principal": "*",
+     "Action": "s3:GetObject", "Resource": "arn:aws:s3:::meu-site-lab/*"}]}
+
+so_a_conta = {"Version": "2012-10-17", "Statement": [
+    {"Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::123456789012:root"},
+     "Action": "s3:GetObject", "Resource": "arn:aws:s3:::meu-site-lab/*"}]}
+
+def principal_e_todos(principal):
+    pass
+
+def e_publica(politica):
+    pass
+
+print("site:", e_publica(site))
+print("só a conta:", e_publica(so_a_conta))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert e_publica(site) is True, "Principal '*' sem condição é público."
+assert e_publica(so_a_conta) is False, "Principal de uma conta específica não é público."
+assert e_publica({"Statement": [{"Effect": "Allow", "Principal": {"AWS": "*"}, "Action": "s3:GetObject", "Resource": "*"}]}) is True, "{'AWS': '*'} também é todo mundo."
+assert e_publica({"Statement": [{"Effect": "Allow", "Principal": {"AWS": ["arn:aws:iam::111122223333:root", "*"]}, "Action": "s3:GetObject", "Resource": "*"}]}) is True, "'*' dentro de uma lista também conta."
+assert e_publica({"Statement": [{"Effect": "Deny", "Principal": "*", "Action": "s3:*", "Resource": "*"}]}) is False, "Deny não torna público."
+assert e_publica({"Statement": [{"Effect": "Allow", "Principal": "*", "Action": "s3:GetObject", "Resource": "*", "Condition": {"StringEquals": {"aws:SourceVpc": "vpc-1a2b3c4d"}}}]}) is False, "Com Condition, consideramos não público neste exercício."
+assert e_publica({"Statement": []}) is False, "Política vazia não é pública."
+  </script>
+  <details><summary>Dica</summary><p>Em <code>principal_e_todos</code>: <code>if principal == "*": return True</code>; se for dicionário, pegue <code>aws = principal.get("AWS")</code> e veja se <code>aws == "*"</code> ou (se for lista) <code>"*" in aws</code>. Em <code>e_publica</code>, percorra as declarações e teste as três condições juntas.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>site = {"Version": "2012-10-17", "Statement": [
+    {"Sid": "LeituraPublicaDoSite", "Effect": "Allow", "Principal": "*",
+     "Action": "s3:GetObject", "Resource": "arn:aws:s3:::meu-site-lab/*"}]}
+
+so_a_conta = {"Version": "2012-10-17", "Statement": [
+    {"Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::123456789012:root"},
+     "Action": "s3:GetObject", "Resource": "arn:aws:s3:::meu-site-lab/*"}]}
+
+def principal_e_todos(principal):
+    if principal == "*":
+        return True
+    if isinstance(principal, dict):
+        aws = principal.get("AWS")
+        if aws == "*":
+            return True
+        if isinstance(aws, list) and "*" in aws:
+            return True
+    return False
+
+def e_publica(politica):
+    for d in politica["Statement"]:
+        if d.get("Effect") == "Allow" and principal_e_todos(d.get("Principal")) and "Condition" not in d:
+            return True
+    return False
+
+print("site:", e_publica(site))
+print("só a conta:", e_publica(so_a_conta))</code></pre></details>
+</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=37tUQb65vOo" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/37tUQb65vOo/hqdefault.jpg" alt="" loading="lazy"><span>Amazon S3 | O que é e como criar um bucket S3? | Tutorial, passo a passo<small>Descomplicando Cloud · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=1laiFWZcDAM" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/1laiFWZcDAM/hqdefault.jpg" alt="" loading="lazy"><span>Criando e hospedando um website no AWS S3<small>Bruno Russi · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.aws.amazon.com/pt_br/AmazonS3/latest/userguide/Welcome.html" target="_blank" rel="noopener">O que é o Amazon S3?</a> e <a href="https://docs.aws.amazon.com/pt_br/AmazonS3/latest/userguide/storage-class-intro.html" target="_blank" rel="noopener">Classes de armazenamento</a> (documentação em português).</li>
+  <li><a href="https://docs.aws.amazon.com/pt_br/AmazonS3/latest/userguide/access-control-block-public-access.html" target="_blank" rel="noopener">Bloquear o acesso público ao armazenamento do S3</a> e <a href="https://docs.aws.amazon.com/pt_br/AmazonS3/latest/userguide/Versioning.html" target="_blank" rel="noopener">Versionamento do S3</a>.</li>
+  <li><a href="https://docs.aws.amazon.com/pt_br/AmazonS3/latest/userguide/HostingWebsiteOnS3Setup.html" target="_blank" rel="noopener">Tutorial: configurar um site estático no Amazon S3</a> e <a href="https://docs.aws.amazon.com/pt_br/AmazonCloudFront/latest/DeveloperGuide/Introduction.html" target="_blank" rel="noopener">O que é o Amazon CloudFront?</a></li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="No S3 não há pastas de verdade: a chave é o nome completo do objeto, e as barras só formam prefixos.">
+  <div class="q">1. No objeto <code>fotos/2026/praia.jpg</code>, o que é <code>fotos/2026/</code>?</div>
+  <button class="op">Uma pasta física criada dentro do disco do bucket</button>
+  <button class="op">O nome do bucket onde o arquivo foi guardado</button>
+  <button class="op">Um prefixo, parte do nome (chave) do objeto</button>
+  <button class="op">A classe de armazenamento escolhida para o arquivo</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Com o versionamento, apagar cria um marcador de exclusão; as versões antigas continuam guardadas e podem ser recuperadas.">
+  <div class="q">2. Com o versionamento ligado, o que acontece ao apagar um objeto?</div>
+  <button class="op">Entra um marcador de exclusão, e as versões ficam guardadas</button>
+  <button class="op">O objeto e todas as versões dele somem na mesma hora</button>
+  <button class="op">O S3 recusa o pedido até você desligar o versionamento</button>
+  <button class="op">O objeto vai para outra região como cópia de segurança</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Os endpoints de site do S3 só funcionam com HTTP. Para HTTPS, coloque o CloudFront (ou o Amplify Hosting) na frente.">
+  <div class="q">3. Você quer seu site estático com HTTPS e o bucket privado. O que usar?</div>
+  <button class="op">Só o endpoint de site do S3, com o bucket público</button>
+  <button class="op">Uma classe de armazenamento do tipo Glacier</button>
+  <button class="op">O versionamento do bucket ligado o tempo todo</button>
+  <button class="op">O CloudFront na frente, lendo o bucket privado</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O BlockPublicPolicy faz o S3 recusar políticas de bucket que deem acesso público.">
+  <div class="q">4. O que o <code>BlockPublicPolicy</code> faz quando está ligado?</div>
+  <button class="op">Apaga todos os objetos públicos que já existem no bucket</button>
+  <button class="op">Recusa políticas de bucket que deixariam o bucket público</button>
+  <button class="op">Impede que o próprio dono da conta leia os arquivos</button>
+  <button class="op">Troca automaticamente a classe dos objetos para Glacier</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Uma URL pré-assinada dá acesso temporário a um objeto privado, sem deixar o bucket público.">
+  <div class="q">5. Como mostrar um arquivo privado a uma pessoa por 5 minutos, sem abrir o bucket?</div>
+  <button class="op">Desligar o bloqueio de acesso público por 5 minutos</button>
+  <button class="op">Enviar para a pessoa a sua chave de acesso da AWS</button>
+  <button class="op">Gerar uma URL pré-assinada com validade de 5 minutos</button>
+  <button class="op">Mudar a classe do objeto para STANDARD_IA</button>
+</div>
+
+<footer class="fim">Dúvidas? <a class="duvida" href="https://github.com/LuizH12380/pensar-antes-de-codar/issues/new">Tirar dúvida ou avisar erro no GitHub</a>.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

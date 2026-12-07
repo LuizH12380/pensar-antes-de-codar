@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IAM: usuários, papéis e políticas · AWS e computação em nuvem</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">AWS e computação em nuvem · Aula 3 de 11</p>
+  <h1>IAM: usuários, papéis e políticas</h1>
+  <p class="lead">O IAM é o porteiro da AWS: ele decide quem pode fazer o quê em cada recurso. Nesta aula você vai entender usuários, grupos e papéis, ler e escrever políticas em JSON, saber exatamente como a AWS decide entre permitir e negar e aplicar o princípio do menor privilégio. Na prática, você vai escrever em Python o seu próprio avaliador de políticas e ver o laboratório negar acesso de verdade.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#quem">Quem é você e o que pode fazer</a></li>
+    <li><a href="#identidades">Usuários, grupos e papéis</a></li>
+    <li><a href="#politica">Anatomia de uma política JSON</a></li>
+    <li><a href="#decisao">Como a AWS decide: a negação explícita vence</a></li>
+    <li><a href="#menor">Menor privilégio</a></li>
+    <li><a href="#papel">Papéis na prática: a política de confiança</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="quem">1. Quem é você e o que pode fazer</h2>
+<p>Toda vez que algo pede uma ação à AWS (você no console, um comando no terminal, um programa), duas perguntas são respondidas:</p>
+<ol>
+  <li><b>Autenticação</b>: quem está pedindo? É a prova de identidade: senha e MFA, chaves de acesso ou credenciais temporárias.</li>
+  <li><b>Autorização</b>: essa identidade <b>pode</b> fazer essa ação nesse recurso? Quem responde são as <b>políticas</b>.</li>
+</ol>
+<p>O <b>IAM</b> (<i>Identity and Access Management</i>, gerenciamento de identidade e acesso) cuida das duas. Lembra da aula 2: o IAM não tem custo adicional; o que custa são os serviços usados.</p>
+
+<h2 id="identidades">2. Usuários, grupos e papéis</h2>
+<ul>
+  <li><b>Usuário do IAM</b>: uma identidade com credenciais de <b>longo prazo</b> (senha para o console e/ou chaves de acesso para programas). Representa uma pessoa ou um programa.</li>
+  <li><b>Grupo</b>: um conjunto de usuários. Você dá permissões ao grupo e todo usuário dentro dele herda. Exemplo: grupo <code>desenvolvedores</code>, grupo <code>leitores</code>. Um usuário pode estar em vários grupos; grupos não podem ficar dentro de outros grupos.</li>
+  <li><b>Papel</b> (<i>role</i>; a documentação em português às vezes chama de “função” ou “perfil”): uma identidade <b>sem senha e sem chave fixa</b>, que alguém ou algo <b>assume</b> por um tempo. Ao assumir, recebe <b>credenciais temporárias</b> que expiram sozinhas. Quem usa papéis: um servidor EC2 que precisa ler um bucket, uma função Lambda, uma pessoa que entra pelo IAM Identity Center.</li>
+</ul>
+<div class="analogia"><b>Analogia</b>
+Num hospital, o usuário é o crachá permanente de um funcionário. O grupo é o setor (“enfermagem”), e quem entra no setor ganha as portas que o setor abre. O papel é o crachá de plantonista que fica na portaria: quem está escalado pega, usa durante o plantão e devolve. Se alguém perder esse crachá, ele já vence no fim do turno.</div>
+<div class="ideia"><b>Ideia central</b>
+Prefira credenciais <b>temporárias</b> (papéis, IAM Identity Center) a chaves de longo prazo. Chave que não expira é chave que pode vazar e funcionar para sempre.</div>
+
+<h2 id="politica">3. Anatomia de uma política JSON</h2>
+<p>Uma <b>política</b> é um documento JSON que lista o que é permitido ou negado. Este é o arquivo <code>politicas/leitura-bucket-lab.json</code> do laboratório:</p>
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::meu-primeiro-bucket-lab"
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": "arn:aws:s3:::meu-primeiro-bucket-lab/*"
+    }
+  ]
+}</code></pre>
+<p>Peça por peça:</p>
+<ul>
+  <li><code>Version</code>: a versão da <b>linguagem</b> de políticas. Use sempre <code>"2012-10-17"</code> (não é a data de hoje).</li>
+  <li><code>Statement</code>: a lista de regras (declarações). Cada uma pode ter um <code>Sid</code>, um apelido opcional para você se achar.</li>
+  <li><code>Effect</code>: <code>"Allow"</code> (permitir) ou <code>"Deny"</code> (negar).</li>
+  <li><code>Action</code>: as ações, no formato <code>serviço:Ação</code>. Exemplos: <code>s3:GetObject</code> (ler um arquivo), <code>s3:PutObject</code> (gravar), <code>ec2:StartInstances</code>. Pode ser um texto ou uma lista. Os nomes de ação não diferenciam maiúsculas de minúsculas.</li>
+  <li><code>Resource</code>: em quais recursos, identificados por <b>ARN</b> (<i>Amazon Resource Name</i>), o “endereço completo” de um recurso: <code>arn:aws:serviço:região:conta:recurso</code>. Buckets não têm região nem conta no ARN, por isso aparecem <code>:::</code> seguidos.</li>
+  <li><code>Condition</code> (opcional): condições extras. Exemplo: só permitir se a pessoa entrou com MFA:
+<pre><code>"Condition": {"Bool": {"aws:MultiFactorAuthPresent": "true"}}</code></pre>
+  ou só a partir de uma faixa de IPs:
+<pre><code>"Condition": {"IpAddress": {"aws:SourceIp": "203.0.113.0/24"}}</code></pre></li>
+</ul>
+<p>O asterisco <code>*</code> é um <b>curinga</b>: combina com qualquer sequência de caracteres. <code>s3:Get*</code> vale para todas as ações do S3 que começam com <code>Get</code>; <code>arn:aws:s3:::meu-bucket/*</code> vale para todos os objetos do bucket.</p>
+<div class="armadilha"><b>Bucket x objetos do bucket</b>
+<code>arn:aws:s3:::meu-bucket</code> é o <b>bucket</b> (listar o conteúdo, <code>s3:ListBucket</code>). <code>arn:aws:s3:::meu-bucket/*</code> são os <b>objetos</b> dentro dele (ler e gravar arquivos, <code>s3:GetObject</code>, <code>s3:PutObject</code>). Por isso a política acima tem duas declarações. Trocar um pelo outro é um dos erros mais comuns.</div>
+
+<h2 id="decisao">4. Como a AWS decide: a negação explícita vence</h2>
+<p>Para cada pedido, a AWS junta todas as políticas que valem para aquela identidade e segue três regras:</p>
+<ol>
+  <li><b>Tudo começa negado.</b> Se nenhuma política fala da ação, a resposta é não. Isso se chama <b>negação implícita</b>.</li>
+  <li><b>Um <code>Allow</code> que combina libera</b>, desde que a regra 3 não se aplique.</li>
+  <li><b>Um <code>Deny</code> que combina vence sempre</b>, mesmo que dez outras políticas digam <code>Allow</code>. É a <b>negação explícita</b>.</li>
+</ol>
+<figure>
+  <img src="assets/03-avaliacao.svg" alt="Fluxograma: um pedido com ação e recurso chega. Primeiro: alguma política tem Deny que combina? Se sim, NEGADO, porque a negação explícita sempre vence. Se não: alguma política tem Allow que combina? Se sim, PERMITIDO. Se não, NEGADO por negação implícita, porque o padrão é negar.">
+  <figcaption>A ordem das perguntas importa: o Deny é verificado antes de qualquer Allow.</figcaption>
+</figure>
+<p>Existem outros tipos de política (por exemplo, as de uma organização com várias contas) que acrescentam etapas, mas essa base vale sempre. Exemplo com o laboratório: a usuária <code>ana-lab</code> tem a política de leitura acima <b>e</b> esta, do arquivo <code>politicas/nega-pasta-segredo.json</code>:</p>
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "NinguemLeOSegredo",
+      "Effect": "Deny",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::meu-primeiro-bucket-lab/segredo/*"
+    }
+  ]
+}</code></pre>
+<table>
+  <thead><tr><th>Pedido da ana-lab</th><th>Resultado</th><th>Por quê</th></tr></thead>
+  <tbody>
+    <tr><td><code>s3:GetObject</code> em <code>ola.txt</code></td><td>Permitido</td><td>Há Allow, não há Deny</td></tr>
+    <tr><td><code>s3:GetObject</code> em <code>segredo/segredo.txt</code></td><td>Negado</td><td>Há Allow, mas há Deny explícito</td></tr>
+    <tr><td><code>s3:PutObject</code> em <code>novo.txt</code></td><td>Negado</td><td>Nenhum Allow: negação implícita</td></tr>
+  </tbody>
+</table>
+
+<h2 id="menor">5. Menor privilégio</h2>
+<p>O <b>princípio do menor privilégio</b> diz: dê a cada identidade <b>só</b> as permissões de que ela precisa para o trabalho, e nada mais. Se um programa só lê fotos de um bucket, ele recebe <code>s3:GetObject</code> naquele bucket, e não <code>s3:*</code> em todos.</p>
+<p>Compare:</p>
+<pre><code><span class="c">// ✘ aberta demais: qualquer ação do S3 em qualquer bucket</span>
+{"Effect": "Allow", "Action": "s3:*", "Resource": "*"}
+
+<span class="c">// ✔ só o necessário: ler objetos de um bucket</span>
+{"Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::fotos-da-loja/*"}</code></pre>
+<p>A AWS oferece políticas prontas (<b>gerenciadas pela AWS</b>), como <code>ReadOnlyAccess</code> ou <code>AdministratorAccess</code>. Elas são práticas para começar, mas costumam ser amplas. Para programas, escreva as suas (<b>gerenciadas pelo cliente</b>), bem recortadas.</p>
+<div class="armadilha"><b>Sinais de política perigosa</b>
+<ul style="margin:.3rem 0 0">
+  <li><code>"Action": "*"</code> com <code>"Resource": "*"</code>: isso é administrador total.</li>
+  <li><code>"Action": "serviço:*"</code> quando o programa só precisa ler.</li>
+  <li><code>"Resource": "*"</code> quando dava para apontar o recurso exato.</li>
+  <li>Dar permissões a usuários um por um, em vez de usar grupos ou papéis: fica impossível revisar.</li>
+</ul></div>
+
+<h2 id="papel">6. Papéis na prática: a política de confiança</h2>
+<p>Um papel tem <b>duas</b> políticas:</p>
+<ul>
+  <li>A <b>política de confiança</b>: diz <b>quem</b> pode assumir o papel. É o único tipo de política que usa <code>Principal</code>.</li>
+  <li>As <b>políticas de permissão</b>: dizem o que o papel pode fazer (iguais às de usuários e grupos).</li>
+</ul>
+<p>Este é o <code>politicas/confianca-ec2.json</code>: ele deixa máquinas EC2 assumirem o papel. Assim, um programa rodando no servidor lê o bucket sem nenhuma chave guardada no código.</p>
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {"Service": "ec2.amazonaws.com"},
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}</code></pre>
+<p>No laboratório, criar o papel e dar a ele a permissão de leitura fica assim (resultado real):</p>
+<pre><code>aws --endpoint-url http://localhost:5000 iam create-role --role-name papel-servidor-web --assume-role-policy-document file://politicas/confianca-ec2.json --query "Role.Arn"
+<span class="c">"arn:aws:iam::123456789012:role/papel-servidor-web"</span>
+
+aws --endpoint-url http://localhost:5000 iam attach-role-policy --role-name papel-servidor-web --policy-arn arn:aws:iam::123456789012:policy/LeituraBucketLab</code></pre>
+
+<h2 id="praticar">7. Pratique</h2>
+<p>Nos exercícios você vai construir, passo a passo, um avaliador de políticas em Python. É uma versão simplificada do que a AWS faz, mas segue as mesmas regras da seção 4.</p>
+
+<div class="py" data-id="aws-cloud/03-iam-usuarios-papeis-e-politicas-ex1" data-titulo="Exercício 1 · O curinga *">
+  <p class="py-enunciado">O módulo <code>fnmatch</code> do Python compara textos com curingas: <code>fnmatchcase("s3:GetObject", "s3:Get*")</code> dá <code>True</code>. Escreva <code>combina_recurso(padrao, recurso)</code>, que diferencia maiúsculas de minúsculas, e <code>combina_acao(padrao, acao)</code>, que <b>não</b> diferencia (como na AWS).</p>
+  <textarea class="py-codigo">from fnmatch import fnmatchcase
+
+def combina_recurso(padrao, recurso):
+    pass
+
+def combina_acao(padrao, acao):
+    pass
+
+print(combina_acao("s3:Get*", "s3:GetObject"))
+print(combina_recurso("arn:aws:s3:::fotos/*", "arn:aws:s3:::fotos/gato.jpg"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert combina_acao("s3:Get*", "s3:GetObject") is True, "s3:Get* deve combinar com s3:GetObject."
+assert combina_acao("s3:getobject", "s3:GetObject") is True, "Ações não diferenciam maiúsculas de minúsculas."
+assert combina_acao("*", "ec2:StartInstances") is True, "O curinga * sozinho combina com qualquer ação."
+assert combina_acao("s3:Get*", "s3:PutObject") is False, "s3:Get* não combina com s3:PutObject."
+assert combina_recurso("arn:aws:s3:::fotos/*", "arn:aws:s3:::fotos/gato.jpg") is True, "fotos/* combina com fotos/gato.jpg."
+assert combina_recurso("arn:aws:s3:::fotos/*", "arn:aws:s3:::fotos") is False, "fotos/* (os objetos) não combina com o bucket fotos."
+assert combina_recurso("arn:aws:s3:::Fotos/*", "arn:aws:s3:::fotos/a.jpg") is False, "Recursos diferenciam maiúsculas de minúsculas."
+  </script>
+  <details><summary>Dica</summary><p>Atenção à ordem dos argumentos: <code>fnmatchcase(texto, padrao)</code>. Para ignorar maiúsculas, compare as duas versões em minúsculas: <code>acao.lower()</code> e <code>padrao.lower()</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>from fnmatch import fnmatchcase
+
+def combina_recurso(padrao, recurso):
+    return fnmatchcase(recurso, padrao)
+
+def combina_acao(padrao, acao):
+    return fnmatchcase(acao.lower(), padrao.lower())
+
+print(combina_acao("s3:Get*", "s3:GetObject"))
+print(combina_recurso("arn:aws:s3:::fotos/*", "arn:aws:s3:::fotos/gato.jpg"))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/03-iam-usuarios-papeis-e-politicas-ex2" data-titulo="Exercício 2 · Esta declaração vale para o pedido?">
+  <p class="py-enunciado">Em políticas, <code>Action</code> e <code>Resource</code> podem ser um texto <b>ou</b> uma lista. Escreva <code>como_lista(valor)</code> que devolve sempre uma lista, e <code>declaracao_combina(decl, acao, recurso)</code> que devolve <code>True</code> se <b>alguma</b> ação da declaração combina com <code>acao</code> <b>e</b> <b>algum</b> recurso combina com <code>recurso</code>. As funções do exercício 1 já estão prontas.</p>
+  <textarea class="py-codigo">from fnmatch import fnmatchcase
+
+def combina_recurso(padrao, recurso):
+    return fnmatchcase(recurso, padrao)
+
+def combina_acao(padrao, acao):
+    return fnmatchcase(acao.lower(), padrao.lower())
+
+def como_lista(valor):
+    pass
+
+def declaracao_combina(decl, acao, recurso):
+    pass
+
+decl = {"Effect": "Allow", "Action": ["s3:GetObject", "s3:ListBucket"], "Resource": "arn:aws:s3:::fotos/*"}
+print(declaracao_combina(decl, "s3:GetObject", "arn:aws:s3:::fotos/gato.jpg"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert como_lista("s3:GetObject") == ["s3:GetObject"], "Um texto vira lista de um item."
+assert como_lista(["a", "b"]) == ["a", "b"], "Uma lista continua igual."
+d = {"Effect": "Allow", "Action": ["s3:GetObject", "s3:ListBucket"], "Resource": "arn:aws:s3:::fotos/*"}
+assert declaracao_combina(d, "s3:GetObject", "arn:aws:s3:::fotos/gato.jpg") is True, "Ação e recurso combinam."
+assert declaracao_combina(d, "s3:PutObject", "arn:aws:s3:::fotos/gato.jpg") is False, "s3:PutObject não está na lista de ações."
+assert declaracao_combina(d, "s3:GetObject", "arn:aws:s3:::outro/gato.jpg") is False, "O recurso é de outro bucket."
+d2 = {"Effect": "Allow", "Action": "s3:*", "Resource": ["arn:aws:s3:::a/*", "arn:aws:s3:::b/*"]}
+assert declaracao_combina(d2, "s3:DeleteObject", "arn:aws:s3:::b/x") is True, "Basta um recurso da lista combinar."
+  </script>
+  <details><summary>Dica</summary><p><code>como_lista</code>: <code>if isinstance(valor, str): return [valor]</code>. Em <code>declaracao_combina</code>, use <code>any(...)</code> duas vezes: <code>any(combina_acao(p, acao) for p in como_lista(decl["Action"]))</code> e o mesmo para <code>Resource</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>from fnmatch import fnmatchcase
+
+def combina_recurso(padrao, recurso):
+    return fnmatchcase(recurso, padrao)
+
+def combina_acao(padrao, acao):
+    return fnmatchcase(acao.lower(), padrao.lower())
+
+def como_lista(valor):
+    if isinstance(valor, str):
+        return [valor]
+    return list(valor)
+
+def declaracao_combina(decl, acao, recurso):
+    acao_ok = any(combina_acao(p, acao) for p in como_lista(decl["Action"]))
+    recurso_ok = any(combina_recurso(p, recurso) for p in como_lista(decl["Resource"]))
+    return acao_ok and recurso_ok
+
+decl = {"Effect": "Allow", "Action": ["s3:GetObject", "s3:ListBucket"], "Resource": "arn:aws:s3:::fotos/*"}
+print(declaracao_combina(decl, "s3:GetObject", "arn:aws:s3:::fotos/gato.jpg"))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/03-iam-usuarios-papeis-e-politicas-ex3" data-titulo="Exercício 3 · O avaliador: o Deny vence">
+  <p class="py-enunciado">Agora a decisão completa. Escreva <code>avaliar(politicas, acao, recurso)</code> que recebe uma <b>lista de políticas</b> (cada uma com <code>"Statement"</code>) e devolve:<br>
+  <code>"negado-explicito"</code> se alguma declaração <code>Deny</code> combina;<br>
+  senão <code>"permitido"</code> se alguma declaração <code>Allow</code> combina;<br>
+  senão <code>"negado-implicito"</code>.</p>
+  <textarea class="py-codigo">from fnmatch import fnmatchcase
+
+def como_lista(valor):
+    return [valor] if isinstance(valor, str) else list(valor)
+
+def declaracao_combina(decl, acao, recurso):
+    acao_ok = any(fnmatchcase(acao.lower(), p.lower()) for p in como_lista(decl["Action"]))
+    recurso_ok = any(fnmatchcase(recurso, p) for p in como_lista(decl["Resource"]))
+    return acao_ok and recurso_ok
+
+def avaliar(politicas, acao, recurso):
+    pass
+
+leitura = {"Version": "2012-10-17", "Statement": [
+    {"Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::meu-primeiro-bucket-lab"},
+    {"Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::meu-primeiro-bucket-lab/*"},
+]}
+nega_segredo = {"Version": "2012-10-17", "Statement": [
+    {"Effect": "Deny", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::meu-primeiro-bucket-lab/segredo/*"},
+]}
+ana = [leitura, nega_segredo]
+for arquivo in ["ola.txt", "segredo/segredo.txt"]:
+    print(arquivo, "->", avaliar(ana, "s3:GetObject", "arn:aws:s3:::meu-primeiro-bucket-lab/" + arquivo))
+print("gravar ->", avaliar(ana, "s3:PutObject", "arn:aws:s3:::meu-primeiro-bucket-lab/novo.txt"))</textarea>
+  <script type="text/x-python" class="py-testes">
+b = "arn:aws:s3:::meu-primeiro-bucket-lab"
+assert avaliar(ana, "s3:GetObject", b + "/ola.txt") == "permitido", "Ler ola.txt deve ser permitido."
+assert avaliar(ana, "s3:GetObject", b + "/segredo/segredo.txt") == "negado-explicito", "Ler segredo/ tem Deny: deve ser negado-explicito."
+assert avaliar(ana, "s3:PutObject", b + "/novo.txt") == "negado-implicito", "Gravar não tem Allow: negado-implicito."
+assert avaliar(ana, "s3:ListBucket", b) == "permitido", "Listar o bucket é permitido."
+assert avaliar([], "s3:GetObject", b + "/ola.txt") == "negado-implicito", "Sem políticas, tudo é negado implicitamente."
+tudo = {"Statement": [{"Effect": "Allow", "Action": "*", "Resource": "*"}]}
+assert avaliar([tudo, nega_segredo], "s3:GetObject", b + "/segredo/x") == "negado-explicito", "Mesmo com Allow em tudo, o Deny explícito vence."
+assert avaliar([nega_segredo, tudo], "s3:GetObject", b + "/segredo/x") == "negado-explicito", "A ordem das políticas não pode mudar o resultado."
+  </script>
+  <details><summary>Dica</summary><p>Percorra todas as declarações de todas as políticas (<code>for p in politicas: for d in p["Statement"]:</code>). Se uma <code>Deny</code> combinar, devolva na hora. Se uma <code>Allow</code> combinar, só <b>anote</b> (<code>permitiu = True</code>), porque ainda pode aparecer um Deny mais adiante. No fim, decida pelo que anotou.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>from fnmatch import fnmatchcase
+
+def como_lista(valor):
+    return [valor] if isinstance(valor, str) else list(valor)
+
+def declaracao_combina(decl, acao, recurso):
+    acao_ok = any(fnmatchcase(acao.lower(), p.lower()) for p in como_lista(decl["Action"]))
+    recurso_ok = any(fnmatchcase(recurso, p) for p in como_lista(decl["Resource"]))
+    return acao_ok and recurso_ok
+
+def avaliar(politicas, acao, recurso):
+    permitiu = False
+    for p in politicas:
+        for d in p["Statement"]:
+            if declaracao_combina(d, acao, recurso):
+                if d["Effect"] == "Deny":
+                    return "negado-explicito"
+                if d["Effect"] == "Allow":
+                    permitiu = True
+    return "permitido" if permitiu else "negado-implicito"
+
+leitura = {"Version": "2012-10-17", "Statement": [
+    {"Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::meu-primeiro-bucket-lab"},
+    {"Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::meu-primeiro-bucket-lab/*"},
+]}
+nega_segredo = {"Version": "2012-10-17", "Statement": [
+    {"Effect": "Deny", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::meu-primeiro-bucket-lab/segredo/*"},
+]}
+ana = [leitura, nega_segredo]
+for arquivo in ["ola.txt", "segredo/segredo.txt"]:
+    print(arquivo, "-&gt;", avaliar(ana, "s3:GetObject", "arn:aws:s3:::meu-primeiro-bucket-lab/" + arquivo))
+print("gravar -&gt;", avaliar(ana, "s3:PutObject", "arn:aws:s3:::meu-primeiro-bucket-lab/novo.txt"))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/03-iam-usuarios-papeis-e-politicas-ex4" data-titulo="Exercício 4 · Condições">
+  <p class="py-enunciado">Escreva <code>condicao_ok(condicao, contexto)</code> que verifica o bloco <code>Condition</code> de uma declaração. O <code>contexto</code> é um dicionário com informações do pedido. Suporte três operadores:<br>
+  <code>StringEquals</code>: o valor do contexto é igual a algum dos valores pedidos;<br>
+  <code>Bool</code>: compare como texto em minúsculas (<code>"true"</code>/<code>"false"</code>);<br>
+  <code>IpAddress</code>: o IP do contexto está dentro de alguma das faixas (use <code>ipaddress</code>).<br>
+  Os valores pedidos podem ser texto ou lista. <b>Todas</b> as chaves precisam ser atendidas. Se a chave não estiver no contexto, a condição falha. Condição vazia (<code>{}</code>) é sempre atendida.</p>
+  <textarea class="py-codigo">import ipaddress
+
+def como_lista(valor):
+    return [valor] if isinstance(valor, str) else list(valor)
+
+def condicao_ok(condicao, contexto):
+    for operador, testes in condicao.items():
+        for chave, esperado in testes.items():
+            if chave not in contexto:
+                return False
+            valor = contexto[chave]
+            # compare conforme o operador; se não bater, return False
+    return True
+
+cond = {"Bool": {"aws:MultiFactorAuthPresent": "true"}, "IpAddress": {"aws:SourceIp": "203.0.113.0/24"}}
+print(condicao_ok(cond, {"aws:MultiFactorAuthPresent": "true", "aws:SourceIp": "203.0.113.7"}))
+print(condicao_ok(cond, {"aws:MultiFactorAuthPresent": "false", "aws:SourceIp": "203.0.113.7"}))</textarea>
+  <script type="text/x-python" class="py-testes">
+cond = {"Bool": {"aws:MultiFactorAuthPresent": "true"}, "IpAddress": {"aws:SourceIp": "203.0.113.0/24"}}
+assert condicao_ok(cond, {"aws:MultiFactorAuthPresent": "true", "aws:SourceIp": "203.0.113.7"}) is True, "Com MFA e IP dentro da faixa, deve passar."
+assert condicao_ok(cond, {"aws:MultiFactorAuthPresent": "false", "aws:SourceIp": "203.0.113.7"}) is False, "Sem MFA, deve falhar."
+assert condicao_ok(cond, {"aws:MultiFactorAuthPresent": "true", "aws:SourceIp": "198.51.100.9"}) is False, "IP fora da faixa deve falhar."
+assert condicao_ok(cond, {"aws:SourceIp": "203.0.113.7"}) is False, "Chave ausente no contexto: falha."
+assert condicao_ok({"Bool": {"aws:SecureTransport": "TRUE"}}, {"aws:SecureTransport": "true"}) is True, "Bool compara em minúsculas."
+assert condicao_ok({"StringEquals": {"aws:RequestedRegion": ["sa-east-1", "us-east-1"]}}, {"aws:RequestedRegion": "us-east-1"}) is True, "StringEquals com lista: basta igualar um valor."
+assert condicao_ok({"StringEquals": {"aws:RequestedRegion": "sa-east-1"}}, {"aws:RequestedRegion": "eu-west-1"}) is False, "Região diferente deve falhar."
+assert condicao_ok({"IpAddress": {"aws:SourceIp": ["10.0.0.0/8", "203.0.113.0/24"]}}, {"aws:SourceIp": "10.1.2.3"}) is True, "IpAddress com lista de faixas."
+assert condicao_ok({}, {}) is True, "Sem condições, passa."
+  </script>
+  <details><summary>Dica</summary><p>Para cada operador, monte um <code>ok</code>:<br><code>StringEquals</code>: <code>ok = valor in como_lista(esperado)</code><br><code>Bool</code>: <code>ok = str(valor).lower() in [e.lower() for e in como_lista(esperado)]</code><br><code>IpAddress</code>: <code>ok = any(ipaddress.ip_address(valor) in ipaddress.ip_network(f) for f in como_lista(esperado))</code><br>Depois, <code>if not ok: return False</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import ipaddress
+
+def como_lista(valor):
+    return [valor] if isinstance(valor, str) else list(valor)
+
+def condicao_ok(condicao, contexto):
+    for operador, testes in condicao.items():
+        for chave, esperado in testes.items():
+            if chave not in contexto:
+                return False
+            valor = contexto[chave]
+            if operador == "StringEquals":
+                ok = valor in como_lista(esperado)
+            elif operador == "Bool":
+                ok = str(valor).lower() in [e.lower() for e in como_lista(esperado)]
+            elif operador == "IpAddress":
+                ip = ipaddress.ip_address(valor)
+                ok = any(ip in ipaddress.ip_network(f) for f in como_lista(esperado))
+            else:
+                ok = False
+            if not ok:
+                return False
+    return True
+
+cond = {"Bool": {"aws:MultiFactorAuthPresent": "true"}, "IpAddress": {"aws:SourceIp": "203.0.113.0/24"}}
+print(condicao_ok(cond, {"aws:MultiFactorAuthPresent": "true", "aws:SourceIp": "203.0.113.7"}))
+print(condicao_ok(cond, {"aws:MultiFactorAuthPresent": "false", "aws:SourceIp": "203.0.113.7"}))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/03-iam-usuarios-papeis-e-politicas-ex5" data-titulo="Exercício 5 · Ache e conserte a política aberta demais">
+  <p class="py-enunciado">Um colega escreveu a política abaixo para um programa que só precisa <b>listar</b> o bucket <code>fotos-da-loja</code> e <b>ler</b> os objetos dele.<br>
+  Parte A: escreva <code>riscos(politica)</code> que devolve a lista de <code>Sid</code> das declarações <code>Allow</code> perigosas: alguma ação é <code>"*"</code> ou termina em <code>":*"</code>, <b>ou</b> algum recurso é <code>"*"</code>.<br>
+  Parte B: escreva <code>politica_corrigida</code> com o menor privilégio: o programa consegue <code>s3:ListBucket</code> no bucket e <code>s3:GetObject</code> nos objetos dele, e mais nada. Os testes usam um avaliador igual ao do exercício 3.</p>
+  <textarea class="py-codigo">politica_aberta = {
+    "Version": "2012-10-17",
+    "Statement": [
+        {"Sid": "TudoNoS3", "Effect": "Allow", "Action": "s3:*", "Resource": "*"},
+        {"Sid": "LerLogs", "Effect": "Allow", "Action": "logs:GetLogEvents", "Resource": "arn:aws:logs:us-east-1:123456789012:log-group:app"},
+        {"Sid": "Admin", "Effect": "Allow", "Action": ["*"], "Resource": "*"},
+    ],
+}
+
+def como_lista(valor):
+    return [valor] if isinstance(valor, str) else list(valor)
+
+def riscos(politica):
+    sids = []
+    for d in politica["Statement"]:
+        pass  # só declarações Allow; olhe ações e recursos
+    return sids
+
+politica_corrigida = {
+    "Version": "2012-10-17",
+    "Statement": [
+        # escreva aqui as declarações com o menor privilégio
+    ],
+}
+
+print("Perigosas:", riscos(politica_aberta))
+print("Perigosas na corrigida:", riscos(politica_corrigida))</textarea>
+  <script type="text/x-python" class="py-testes">
+from fnmatch import fnmatchcase as _fm
+def _l(v):
+    return [v] if isinstance(v, str) else list(v)
+def _av(pol, acao, rec):
+    ok = False
+    for d in pol["Statement"]:
+        if any(_fm(acao.lower(), p.lower()) for p in _l(d["Action"])) and any(_fm(rec, p) for p in _l(d["Resource"])):
+            if d["Effect"] == "Deny":
+                return False
+            ok = True
+    return ok
+assert riscos(politica_aberta) == ["TudoNoS3", "Admin"], f"Na política aberta, as perigosas são TudoNoS3 e Admin. Veio {riscos(politica_aberta)}."
+assert riscos({"Statement": [{"Sid": "X", "Effect": "Deny", "Action": "*", "Resource": "*"}]}) == [], "Um Deny amplo não é um risco de acesso: só conte Allow."
+assert riscos({"Statement": [{"Sid": "Y", "Effect": "Allow", "Action": "s3:GetObject", "Resource": "*"}]}) == ["Y"], "Resource '*' também é perigoso."
+pc = politica_corrigida
+assert len(pc["Statement"]) > 0, "Escreva as declarações de politica_corrigida."
+assert riscos(pc) == [], "A política corrigida não pode ter declarações perigosas."
+assert _av(pc, "s3:ListBucket", "arn:aws:s3:::fotos-da-loja"), "O programa precisa listar o bucket fotos-da-loja (ARN sem /*)."
+assert _av(pc, "s3:GetObject", "arn:aws:s3:::fotos-da-loja/produtos/caneca.jpg"), "O programa precisa ler objetos do bucket (ARN com /*)."
+assert not _av(pc, "s3:PutObject", "arn:aws:s3:::fotos-da-loja/x.jpg"), "O programa não deve conseguir gravar."
+assert not _av(pc, "s3:DeleteObject", "arn:aws:s3:::fotos-da-loja/x.jpg"), "O programa não deve conseguir apagar."
+assert not _av(pc, "s3:GetObject", "arn:aws:s3:::outro-bucket/x.jpg"), "O programa não deve ler outros buckets."
+assert not _av(pc, "ec2:TerminateInstances", "*"), "Nada fora do S3."
+  </script>
+  <details><summary>Dica</summary><p>Parte A: para cada declaração com <code>d["Effect"] == "Allow"</code>, calcule <code>acao_ruim = any(a == "*" or a.endswith(":*") for a in como_lista(d["Action"]))</code> e <code>recurso_ruim = "*" in como_lista(d["Resource"])</code>. Parte B: copie a ideia da política <code>leitura-bucket-lab.json</code> da seção 3, trocando o nome do bucket. Lembre de dar um <code>Sid</code> a cada declaração.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>politica_aberta = {
+    "Version": "2012-10-17",
+    "Statement": [
+        {"Sid": "TudoNoS3", "Effect": "Allow", "Action": "s3:*", "Resource": "*"},
+        {"Sid": "LerLogs", "Effect": "Allow", "Action": "logs:GetLogEvents", "Resource": "arn:aws:logs:us-east-1:123456789012:log-group:app"},
+        {"Sid": "Admin", "Effect": "Allow", "Action": ["*"], "Resource": "*"},
+    ],
+}
+
+def como_lista(valor):
+    return [valor] if isinstance(valor, str) else list(valor)
+
+def riscos(politica):
+    sids = []
+    for d in politica["Statement"]:
+        if d["Effect"] != "Allow":
+            continue
+        acao_ruim = any(a == "*" or a.endswith(":*") for a in como_lista(d["Action"]))
+        recurso_ruim = "*" in como_lista(d["Resource"])
+        if acao_ruim or recurso_ruim:
+            sids.append(d.get("Sid"))
+    return sids
+
+politica_corrigida = {
+    "Version": "2012-10-17",
+    "Statement": [
+        {"Sid": "ListarBucket", "Effect": "Allow", "Action": "s3:ListBucket",
+         "Resource": "arn:aws:s3:::fotos-da-loja"},
+        {"Sid": "LerObjetos", "Effect": "Allow", "Action": "s3:GetObject",
+         "Resource": "arn:aws:s3:::fotos-da-loja/*"},
+    ],
+}
+
+print("Perigosas:", riscos(politica_aberta))
+print("Perigosas na corrigida:", riscos(politica_corrigida))</code></pre></details>
+</div>
+
+<div class="atividade" data-id="aws-cloud/03-iam-usuarios-papeis-e-politicas-at1"><b>Atividade 1 · O laboratório nega de verdade</b>
+Por padrão o Moto aceita qualquer pedido, sem conferir permissões. Ele tem um modo em que <b>confere</b> as políticas do IAM: a variável <code>INITIAL_NO_AUTH_ACTION_COUNT</code> diz quantos pedidos ele deixa passar sem conferir. Depois deles, só passa quem tiver chave válida e permissão. Você vai usar os 4 primeiros pedidos para criar um administrador do laboratório e, a partir daí, trabalhar como na AWS real: sem “root”. A conferência do Moto é simplificada, mas segue as regras da seção 4.
+<ol>
+  <li>No terminal do Moto, desligue-o (Ctrl+C) e ligue de novo neste modo, dentro do ambiente ativado:
+<pre><code>INITIAL_NO_AUTH_ACTION_COUNT=4 moto_server -p 5000</code></pre></li>
+  <li>No segundo terminal (na pasta <code>aws-local</code>, com as chaves <code>teste</code> exportadas), faça <b>exatamente</b> estes 4 pedidos, que criam o administrador. Se errar algum, reinicie o Moto e recomece:
+<pre><code>aws --endpoint-url http://localhost:5000 iam create-policy --policy-name AcessoTotalLab --policy-document file://politicas/acesso-total-lab.json
+aws --endpoint-url http://localhost:5000 iam create-user --user-name admin-lab
+aws --endpoint-url http://localhost:5000 iam attach-user-policy --user-name admin-lab --policy-arn arn:aws:iam::123456789012:policy/AcessoTotalLab
+aws --endpoint-url http://localhost:5000 iam create-access-key --user-name admin-lab</code></pre>
+  O último mostra a chave do admin (os valores serão outros no seu computador):
+<pre><code>{
+    "AccessKey": {
+        "UserName": "admin-lab",
+        "AccessKeyId": "AKIAEXEMPLOADMINLAB1",
+        "Status": "Active",
+        "SecretAccessKey": "exemploDeChaveSecretaDeMentiraSoNoMoto000",
+        "CreateDate": "2026-12-07T15:38:38.336370Z"
+    }
+}</code></pre>
+  Na AWS real, a chave secreta só aparece nessa hora. Aqui ela é de mentira e só vale no Moto.</li>
+  <li>Guarde a chave num <b>perfil</b> da CLI chamado <code>admin-lab</code> (a aula 4 explica perfis). O comando faz quatro perguntas; cole o <code>AccessKeyId</code>, depois o <code>SecretAccessKey</code>, região <code>us-east-1</code> e formato <code>json</code>:
+<pre><code>aws configure --profile admin-lab</code></pre></li>
+  <li>Teste: sem o perfil, o pedido agora é recusado; com ele, funciona.
+<pre><code>aws --endpoint-url http://localhost:5000 s3 ls
+<span class="c">An error occurred (InvalidAccessKeyId) when calling the ListBuckets operation: The AWS Access Key Id you provided does not exist in our records.</span>
+
+aws --endpoint-url http://localhost:5000 --profile admin-lab sts get-caller-identity
+<span class="c">... "Arn": "arn:aws:iam::123456789012:user/admin-lab"</span></code></pre></li>
+  <li>Como admin, crie o bucket, envie os arquivos e crie a usuária <code>ana-lab</code> com as duas políticas da seção 4:
+<pre><code>aws --endpoint-url http://localhost:5000 --profile admin-lab s3 mb s3://meu-primeiro-bucket-lab
+aws --endpoint-url http://localhost:5000 --profile admin-lab s3 cp arquivos/ola.txt s3://meu-primeiro-bucket-lab/ola.txt
+aws --endpoint-url http://localhost:5000 --profile admin-lab s3 cp arquivos/segredo.txt s3://meu-primeiro-bucket-lab/segredo/segredo.txt
+aws --endpoint-url http://localhost:5000 --profile admin-lab iam create-user --user-name ana-lab
+aws --endpoint-url http://localhost:5000 --profile admin-lab iam create-policy --policy-name LeituraBucketLab --policy-document file://politicas/leitura-bucket-lab.json
+aws --endpoint-url http://localhost:5000 --profile admin-lab iam create-policy --policy-name NegaPastaSegredo --policy-document file://politicas/nega-pasta-segredo.json
+aws --endpoint-url http://localhost:5000 --profile admin-lab iam attach-user-policy --user-name ana-lab --policy-arn arn:aws:iam::123456789012:policy/LeituraBucketLab
+aws --endpoint-url http://localhost:5000 --profile admin-lab iam attach-user-policy --user-name ana-lab --policy-arn arn:aws:iam::123456789012:policy/NegaPastaSegredo
+aws --endpoint-url http://localhost:5000 --profile admin-lab iam list-attached-user-policies --user-name ana-lab --output table
+aws --endpoint-url http://localhost:5000 --profile admin-lab iam create-access-key --user-name ana-lab</code></pre></li>
+  <li>Guarde a chave da ana num perfil <code>ana-lab</code> (<code>aws configure --profile ana-lab</code>, como no passo 3) e teste o que ela consegue:
+<pre><code>aws --endpoint-url http://localhost:5000 --profile ana-lab s3 ls s3://meu-primeiro-bucket-lab --recursive
+aws --endpoint-url http://localhost:5000 --profile ana-lab s3 cp s3://meu-primeiro-bucket-lab/ola.txt -
+aws --endpoint-url http://localhost:5000 --profile ana-lab s3 cp s3://meu-primeiro-bucket-lab/segredo/segredo.txt -
+aws --endpoint-url http://localhost:5000 --profile ana-lab s3 cp arquivos/ola.txt s3://meu-primeiro-bucket-lab/novo.txt
+aws --endpoint-url http://localhost:5000 --profile ana-lab iam list-users</code></pre></li>
+</ol>
+<b>Resultado esperado</b> no passo 6 (saídas reais; datas e tamanhos podem variar):
+<pre><code>2026-12-07 12:38:42         63 ola.txt
+2026-12-07 12:38:43         51 segredo/segredo.txt
+Olá! Este arquivo veio do laboratório local que imita a AWS.
+download failed: s3://meu-primeiro-bucket-lab/segredo/segredo.txt to - An error occurred (403) when calling the HeadObject operation: Forbidden
+upload failed: arquivos/ola.txt to s3://meu-primeiro-bucket-lab/novo.txt An error occurred (AccessDenied) when calling the PutObject operation: Access Denied
+An error occurred (AccessDenied) when calling the ListUsers operation: User: arn:aws:iam::123456789012:user/ana-lab is not authorized to perform: iam:ListUsers</code></pre>
+Repare: a ana <b>vê</b> que o arquivo <code>segredo/segredo.txt</code> existe (ela tem <code>s3:ListBucket</code>), mas não consegue ler o conteúdo (o Deny vence). Antes de baixar, a CLI confere o arquivo com um pedido <code>HeadObject</code>, que também exige <code>s3:GetObject</code>; por isso o erro aparece como 403. Gravar dá negação implícita, e o IAM está fora do alcance dela. Com <code>--profile admin-lab</code>, o mesmo download do segredo funciona.</div>
+
+<div class="atividade" data-id="aws-cloud/03-iam-usuarios-papeis-e-politicas-at2"><b>Atividade 2 · Crie o papel do servidor</b>
+Ainda no modo com conferência, use o perfil <code>admin-lab</code> para criar o papel <code>papel-servidor-web</code> com a política de confiança da seção 6 e anexe a ele a política <code>LeituraBucketLab</code>. Depois, liste o que está anexado:
+<pre><code>aws --endpoint-url http://localhost:5000 --profile admin-lab iam create-role --role-name papel-servidor-web --assume-role-policy-document file://politicas/confianca-ec2.json --query "Role.Arn"
+aws --endpoint-url http://localhost:5000 --profile admin-lab iam attach-role-policy --role-name papel-servidor-web --policy-arn arn:aws:iam::123456789012:policy/LeituraBucketLab
+aws --endpoint-url http://localhost:5000 --profile admin-lab iam list-attached-role-policies --role-name papel-servidor-web</code></pre>
+<b>Resultado esperado:</b> o primeiro comando mostra <code>"arn:aws:iam::123456789012:role/papel-servidor-web"</code> e o último lista a política <code>LeituraBucketLab</code>. Pense: um programa num servidor com esse papel consegue apagar arquivos do bucket? (Não: só há Allow para listar e ler.)<br>
+Ao terminar a aula, desligue o Moto (Ctrl+C). Os perfis <code>admin-lab</code> e <code>ana-lab</code> ficaram gravados no seu computador com chaves de mentira; na aula 4 você vai ver onde eles ficam e como removê-los.</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=m9O8FwYnduA" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/m9O8FwYnduA/hqdefault.jpg" alt="" loading="lazy"><span>O que é e para que serve o AWS IAM? Grupos, usuários, roles e politicas na AWS.<small>Douglas Mugnos · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=spUlvo0HNFQ" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/spUlvo0HNFQ/hqdefault.jpg" alt="" loading="lazy"><span>Usuários, Roles e Permissões de Acesso AWS IAM - Curso Prático Amazon Web Services - Aula 04<small>Garagem do Inventor · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.aws.amazon.com/pt_br/IAM/latest/UserGuide/introduction.html" target="_blank" rel="noopener">O que é o IAM?</a> (documentação oficial em português).</li>
+  <li><a href="https://docs.aws.amazon.com/pt_br/IAM/latest/UserGuide/reference_policies_evaluation-logic.html" target="_blank" rel="noopener">Lógica da avaliação de política</a>: a versão completa da seção 4.</li>
+  <li><a href="https://docs.aws.amazon.com/pt_br/IAM/latest/UserGuide/best-practices.html" target="_blank" rel="noopener">Práticas recomendadas de segurança no IAM</a> e <a href="https://docs.getmoto.org/en/latest/docs/iam.html" target="_blank" rel="noopener">como o Moto confere permissões</a> (em inglês).</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="3" data-porque="Um papel não tem senha nem chave fixa: quem o assume recebe credenciais temporárias.">
+  <div class="q">1. O que diferencia um papel (role) de um usuário do IAM?</div>
+  <button class="op">O papel só pode ser usado pelo usuário root da conta</button>
+  <button class="op">O papel tem mais permissões do que qualquer usuário</button>
+  <button class="op">O papel serve só para acessar o console pelo navegador</button>
+  <button class="op">O papel é assumido e entrega credenciais temporárias</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Uma negação explícita vence qualquer Allow. O resultado é negado.">
+  <div class="q">2. Uma política dá Allow em <code>s3:*</code> e outra dá Deny em <code>s3:DeleteObject</code> no mesmo bucket. A pessoa pode apagar um objeto?</div>
+  <button class="op">Não, porque o Deny explícito sempre vence</button>
+  <button class="op">Sim, porque o Allow com curinga é mais amplo</button>
+  <button class="op">Depende de qual política foi criada primeiro</button>
+  <button class="op">Sim, se a pessoa estiver na região certa</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Sem nenhum Allow que combine, vale a negação implícita: o padrão é negar.">
+  <div class="q">3. Nenhuma política fala de <code>ec2:StartInstances</code>. O que acontece quando o usuário tenta ligar uma máquina?</div>
+  <button class="op">É permitido, porque nada proíbe a ação</button>
+  <button class="op">A AWS pede confirmação por e-mail ao root</button>
+  <button class="op">É negado, porque o padrão é negar tudo</button>
+  <button class="op">É permitido só nas primeiras 24 horas</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="ListBucket age sobre o bucket (ARN sem /*); GetObject age sobre os objetos (ARN com /*).">
+  <div class="q">4. Para ler os arquivos do bucket <code>fotos</code>, qual recurso a política de <code>s3:GetObject</code> deve usar?</div>
+  <button class="op"><code>arn:aws:s3:::fotos</code>, que aponta para o bucket</button>
+  <button class="op"><code>arn:aws:s3:::fotos/*</code>, que aponta para os objetos</button>
+  <button class="op"><code>arn:aws:iam:::fotos</code>, que aponta para o IAM</button>
+  <button class="op"><code>*</code>, porque é o único jeito de ler arquivos</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Menor privilégio é dar só as permissões necessárias para a tarefa.">
+  <div class="q">5. O que é o princípio do menor privilégio?</div>
+  <button class="op">Começar com acesso total e tirar quando der problema</button>
+  <button class="op">Dar as mesmas permissões para todas as pessoas</button>
+  <button class="op">Usar sempre as políticas prontas mais amplas da AWS</button>
+  <button class="op">Dar só as permissões necessárias para cada tarefa</button>
+</div>
+
+<footer class="fim">Dúvidas? <a class="duvida" href="https://github.com/LuizH12380/pensar-antes-de-codar/issues/new">Tirar dúvida ou avisar erro no GitHub</a>.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

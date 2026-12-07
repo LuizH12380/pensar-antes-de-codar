@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infraestrutura como código e deploy com GitHub Actions · AWS e computação em nuvem</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">AWS e computação em nuvem · Aula 9 de 11</p>
+  <h1>Infraestrutura como código e deploy com GitHub Actions</h1>
+  <p class="lead">Até aqui você criou recursos com comandos soltos. Nesta aula você vai descrever a infraestrutura inteira num <b>arquivo de texto</b> versionado no Git (com <b>CloudFormation</b> e <b>AWS SAM</b>), conhecer as alternativas (CDK e Terraform) e montar um <b>deploy automático</b> no GitHub Actions que entra na AWS usando <b>OIDC</b>, sem nenhuma chave de acesso guardada no repositório.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#cliques">O problema dos cliques</a></li>
+    <li><a href="#iac">Infraestrutura como código</a></li>
+    <li><a href="#ferramentas">CloudFormation, SAM, CDK e Terraform</a></li>
+    <li><a href="#template">Anatomia de um template do CloudFormation</a></li>
+    <li><a href="#sam">AWS SAM: o atalho para serverless</a></li>
+    <li><a href="#cicd">CI/CD com GitHub Actions</a></li>
+    <li><a href="#oidc">Deploy sem chave fixa: OIDC</a></li>
+    <li><a href="#praticar">Pratique no navegador</a></li>
+    <li><a href="#lab">Laboratório no seu computador</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="cliques">1. O problema dos cliques</h2>
+<p>Imagine que você montou, clicando no console, um bucket, uma tabela, uma Lambda e uma API. Funcionou. Três meses depois aparecem as perguntas:</p>
+<ul>
+  <li>“Preciso de uma cópia igual para testes.” Você lembra de todas as opções que marcou?</li>
+  <li>“Quem deixou esse bucket público, e quando?”</li>
+  <li>“Quero apagar tudo do projeto.” Quais recursos eram dele mesmo?</li>
+</ul>
+<p>Configuração feita à mão é difícil de repetir, de revisar e de desfazer. Em equipe, piora: cada pessoa clica de um jeito.</p>
+
+<h2 id="iac">2. Infraestrutura como código</h2>
+<p><b>Infraestrutura como código</b> (IaC, de <i>Infrastructure as Code</i>) é descrever os recursos da nuvem num <b>arquivo de texto</b> e deixar uma ferramenta criá-los. Na maioria das ferramentas o arquivo é <b>declarativo</b>: você diz <b>o que quer ter</b> (“um bucket privado e uma tabela com chave <code>id</code>”), e a ferramenta descobre <b>o que precisa fazer</b> para chegar lá: criar, alterar ou apagar.</p>
+
+<div class="analogia"><b>Analogia</b>
+É a diferença entre ditar o caminho por telefone (“vire à direita, ande duas quadras…”) e mandar o endereço para o GPS. Com o endereço (o estado desejado), o GPS calcula a rota a partir de onde você estiver, e recalcula se algo mudar.</div>
+
+<p>O que você ganha:</p>
+<ul>
+  <li><b>Repetir</b>: o mesmo arquivo cria o ambiente de testes e o de produção.</li>
+  <li><b>Revisar</b>: a mudança passa por pull request (curso de Git) antes de chegar na nuvem.</li>
+  <li><b>Histórico</b>: o <code>git log</code> mostra quem mudou o quê e quando.</li>
+  <li><b>Apagar tudo junto</b>: os recursos ficam agrupados, e um comando remove todos. Ótimo para não esquecer nada ligado e levar susto na fatura (aula 2).</li>
+</ul>
+
+<h2 id="ferramentas">3. CloudFormation, SAM, CDK e Terraform</h2>
+<table>
+  <thead><tr><th>Ferramenta</th><th>Como você escreve</th><th>Bom saber</th></tr></thead>
+  <tbody>
+    <tr><td><b>AWS CloudFormation</b></td><td>YAML ou JSON</td><td>Serviço da própria AWS, sem nada para instalar. Agrupa os recursos numa <b>pilha</b> (<i>stack</i>).</td></tr>
+    <tr><td><b>AWS SAM</b></td><td>YAML (CloudFormation com atalhos)</td><td>Extensão do CloudFormation para serverless: Lambda, API e tabela em poucas linhas. Tem uma CLI (<code>sam build</code>, <code>sam deploy</code>).</td></tr>
+    <tr><td><b>AWS CDK</b></td><td>Código em TypeScript, Python, Java…</td><td>Você programa com classes e laços, e o CDK <b>gera</b> um template do CloudFormation.</td></tr>
+    <tr><td><b>Terraform</b></td><td>HCL, a linguagem da HashiCorp</td><td>Funciona com a AWS e com muitas outras nuvens. Guarda um arquivo de <b>estado</b> que você precisa cuidar. O OpenTofu é uma versão de código aberto derivada dele.</td></tr>
+  </tbody>
+</table>
+<p>Neste curso vamos de <b>CloudFormation e SAM em YAML</b>: não exigem instalar nada para começar, o Moto consegue imitar o CloudFormation e o SAM é o caminho mais curto para o projeto serverless da aula 11. O que você aprender aqui (recursos, parâmetros, saídas, pilhas) vale também para as outras ferramentas.</p>
+
+<h2 id="template">4. Anatomia de um template do CloudFormation</h2>
+<p>Este é o template do laboratório desta aula. Ele cria um bucket privado e uma tabela do DynamoDB:</p>
+<pre><code>AWSTemplateFormatVersion: "2010-09-09"
+Description: Laboratorio da aula 9 - um bucket privado e uma tabela
+
+Parameters:                      <span class="c"># valores que você escolhe na hora do deploy</span>
+  Ambiente:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, prod]
+
+Resources:                       <span class="c"># o que deve existir (a única seção obrigatória)</span>
+  BucketArquivos:                <span class="c"># nome lógico: o apelido do recurso dentro do template</span>
+    Type: AWS::S3::Bucket        <span class="c"># o tipo do recurso</span>
+    Properties:                  <span class="c"># a configuração dele</span>
+      BucketName: !Sub "arquivos-${Ambiente}-aula9-treino"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  TabelaTarefas:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "tarefas-${Ambiente}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+Outputs:                         <span class="c"># valores que a pilha devolve depois de criada</span>
+  NomeDoBucket:
+    Value: !Ref BucketArquivos
+  NomeDaTabela:
+    Value: !Ref TabelaTarefas</code></pre>
+<p>As <b>funções</b> começam com <code>!</code>:</p>
+<ul>
+  <li><code>!Ref X</code>: o valor de um parâmetro ou o identificador de um recurso (para um bucket, o nome dele).</li>
+  <li><code>!Sub "texto-${X}"</code>: monta um texto trocando <code>${X}</code> pelo valor.</li>
+  <li><code>!GetAtt Recurso.Atributo</code>: um atributo do recurso, como o ARN ou o endereço do site do bucket.</li>
+</ul>
+<p>O mesmo template pode ser escrito em <b>JSON</b>. Nesse caso, <code>!Ref BucketArquivos</code> vira <code>{"Ref": "BucketArquivos"}</code>. É assim que os exercícios desta aula vão ler templates com o módulo <code>json</code> do Python.</p>
+<p>O ciclo de vida de uma <b>pilha</b>:</p>
+<ol>
+  <li><b>Criar</b>: o CloudFormation lê o template e cria os recursos na ordem certa (se B usa <code>!Ref A</code>, A vem antes).</li>
+  <li><b>Atualizar</b>: você muda o template e faz o deploy de novo. Ele calcula um <b>conjunto de alterações</b> (<i>change set</i>) e mexe só no que mudou.</li>
+  <li><b>Apagar</b>: apaga a pilha e, com ela, todos os recursos que ela criou.</li>
+</ol>
+<div class="armadilha"><b>Armadilhas</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Mexer à mão num recurso criado pela pilha.</b> O template e a nuvem ficam diferentes (isso se chama <i>drift</i>), e o próximo deploy pode desfazer sua mudança ou falhar. Mudou? Mude no template.</li>
+  <li><b>Apagar a pilha achando que é “só um teste”.</b> Apagar a pilha apaga a tabela <b>com os dados</b>. Em produção, use <code>DeletionPolicy: Retain</code> nos recursos com dados importantes.</li>
+  <li><b>Bucket com arquivos não é apagado.</b> O CloudFormation não apaga bucket que ainda tem objetos: esvazie antes.</li>
+</ul></div>
+
+<h2 id="sam">5. AWS SAM: o atalho para serverless</h2>
+<p>Para uma Lambda com API Gateway, o CloudFormation puro precisa de vários recursos (função, papel, API, rota, integração, permissão…). O <b>AWS SAM</b> (<i>Serverless Application Model</i>) junta isso. A linha <code>Transform</code> avisa o CloudFormation para expandir os atalhos:</p>
+<pre><code>AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+
+Resources:
+  FuncaoOla:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: ola.handler
+      Runtime: python3.13
+      Events:
+        Ola:
+          Type: HttpApi            <span class="c"># o SAM cria a HTTP API e a rota</span>
+          Properties:
+            Path: /ola
+            Method: GET</code></pre>
+<p>Com a SAM CLI instalada, <code>sam build</code> prepara o pacote e <code>sam deploy</code> cria ou atualiza a pilha. O SAM também cria o <b>papel de execução</b> da aula 8 sozinho, e você acrescenta permissões com modelos prontos, como <code>DynamoDBCrudPolicy</code> (ler e gravar numa tabela específica). Você vai usar tudo isso no projeto da aula 11.</p>
+
+<h2 id="cicd">6. CI/CD com GitHub Actions</h2>
+<ul>
+  <li><b>CI</b> (integração contínua): a cada <code>push</code> ou pull request, um robô baixa o código e <b>roda os testes</b>. Erro aparece na hora, e não na semana seguinte.</li>
+  <li><b>CD</b> (entrega/implantação contínua): quando os testes passam na branch principal, o robô <b>faz o deploy</b> sozinho.</li>
+</ul>
+<p>No GitHub, quem faz isso é o <b>GitHub Actions</b>. Você descreve o processo num arquivo YAML dentro de <code>.github/workflows/</code>:</p>
+<pre><code>name: testes                      <span class="c"># nome que aparece na aba Actions</span>
+
+on:                               <span class="c"># QUANDO rodar</span>
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read                  <span class="c"># o robô só pode LER o repositório</span>
+
+jobs:
+  pytest:                         <span class="c"># um trabalho</span>
+    runs-on: ubuntu-latest        <span class="c"># numa máquina Linux do GitHub</span>
+    steps:                        <span class="c"># os passos, em ordem</span>
+      - uses: actions/checkout@v7          <span class="c"># baixa o código</span>
+      - uses: actions/setup-python@v7      <span class="c"># instala o Python</span>
+        with:
+          python-version: "3.13"
+      - run: pip install pytest
+      - run: python -m pytest -v           <span class="c"># se um teste falhar, o job fica vermelho</span></code></pre>
+<p><code>uses</code> chama uma <b>ação</b> pronta (um passo reutilizável); <code>run</code> roda um comando no terminal da máquina. O número depois do <code>@</code> é a versão da ação.</p>
+
+<h2 id="oidc">7. Deploy sem chave fixa: OIDC</h2>
+<p>Para fazer deploy, o robô do GitHub precisa entrar na sua conta AWS. O jeito <b>antigo</b> era criar um usuário do IAM, gerar uma <b>chave de acesso</b> e guardá-la nos <i>secrets</i> do repositório. Funciona, mas é uma senha que <b>não expira</b>: se vazar (um log, um fork, um descuido), alguém entra na sua conta até você perceber (lembre da aula 3 e do curso de Segurança básica).</p>
+<p>O jeito <b>recomendado</b> é o <b>OIDC</b> (<i>OpenID Connect</i>), um padrão para provar identidade com tokens. Funciona assim:</p>
+<figure>
+  <img src="assets/09-pipeline-oidc.svg" alt="Diagrama de sequência: você faz git push na main; o GitHub Actions roda os testes; depois pede ao GitHub um token OIDC, o que exige a permissão id-token write; envia o token e o ARN do papel ao AWS STS com AssumeRoleWithWebIdentity; o STS confere a política de confiança, exigindo aud igual a sts.amazonaws.com e sub igual a este repositório e esta branch; o STS devolve credenciais temporárias de 1 hora; o GitHub Actions roda sam deploy no CloudFormation, que atualiza a pilha." style="max-width:820px;margin:0 auto">
+  <figcaption>Nenhuma chave fica guardada. A cada execução o GitHub emite um token novo, e a AWS troca esse token por credenciais que expiram sozinhas.</figcaption>
+</figure>
+<ol>
+  <li><b>Uma vez, na AWS</b>: você cadastra o GitHub como <b>provedor de identidade OIDC</b> (endereço <code>https://token.actions.githubusercontent.com</code>) e cria um <b>papel do IAM</b> com as permissões do deploy.</li>
+  <li>A <b>política de confiança</b> desse papel diz <b>exatamente</b> quem pode usá-lo:</li>
+</ol>
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": {
+      "Federated": "arn:aws:iam::SUA-CONTA:oidc-provider/token.actions.githubusercontent.com"
+    },
+    "Action": "sts:AssumeRoleWithWebIdentity",
+    "Condition": {
+      "StringEquals": {
+        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+        "token.actions.githubusercontent.com:sub": "repo:SEU-USUARIO@ID_USUARIO/SEU-REPO@ID_REPO:ref:refs/heads/main"
+      }
+    }
+  }]
+}</code></pre>
+<p>O campo <b><code>sub</code></b> (assunto) identifica de onde vem o token: qual repositório e qual branch. Atenção a uma novidade: segundo o GitHub, repositórios criados <b>depois de 15 de julho de 2026</b> usam um formato com os <b>números de identificação</b> do dono e do repositório, como <code>repo:octocat@123456/my-repo@456789:ref:refs/heads/main</code>. Repositórios mais antigos continuam com <code>repo:octocat/my-repo:ref:refs/heads/main</code>, a menos que optem pelo formato novo. Você vai descobrir os números do seu repositório na atividade 4.</p>
+<ol start="3">
+  <li><b>No workflow</b>, o job de deploy pede permissão para gerar o token e usa a ação oficial da AWS:</li>
+</ol>
+<pre><code>  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write       <span class="c"># permite pedir o token OIDC</span>
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}   <span class="c"># o ARN do papel não é segredo</span>
+          aws-region: us-east-1
+      - run: aws sts get-caller-identity           <span class="c"># mostra com qual papel entrou</span></code></pre>
+<div class="armadilha"><b>Armadilhas do OIDC</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Usar <code>*</code> no <code>sub</code></b> (por exemplo <code>repo:*</code>). Isso deixaria <b>qualquer repositório do GitHub</b> usar o seu papel. Seja específico: repositório e branch.</li>
+  <li><b>Esquecer o <code>aud</code></b>. A condição <code>aud = sts.amazonaws.com</code> garante que o token foi emitido para a AWS.</li>
+  <li><b>Dar <code>AdministratorAccess</code> ao papel “para funcionar logo”.</b> Comece com as permissões que o deploy usa e vá apertando.</li>
+  <li><b>Pôr <code>id-token: write</code> no workflow inteiro.</b> Dê só ao job que faz deploy.</li>
+</ul></div>
+
+<h2 id="praticar">8. Pratique no navegador</h2>
+<p>Empresas usam ferramentas que leem templates <b>antes</b> do deploy procurando problemas (o <code>cfn-lint</code> da atividade 1 é uma delas). Você vai escrever verificações parecidas, lendo templates em JSON.</p>
+
+<div class="py" data-id="aws-cloud/09-infraestrutura-como-codigo-e-ci-cd-ex1" data-titulo="Exercício 1 · Inventário do template">
+  <p class="py-enunciado">Escreva <code>contar_recursos(template)</code> que recebe o template (um dicionário) e devolve um dicionário <code>{tipo: quantidade}</code> com quantos recursos de cada <code>Type</code> existem em <code>Resources</code>. Template sem <code>Resources</code> devolve <code>{}</code>.</p>
+  <textarea class="py-codigo">import json
+
+texto = """
+{
+  "Resources": {
+    "BucketSite":   {"Type": "AWS::S3::Bucket"},
+    "BucketLogs":   {"Type": "AWS::S3::Bucket"},
+    "Tabela":       {"Type": "AWS::DynamoDB::Table"},
+    "Funcao":       {"Type": "AWS::Lambda::Function"}
+  }
+}
+"""
+template = json.loads(texto)
+
+def contar_recursos(template):
+    pass
+
+print(contar_recursos(template))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert contar_recursos(template) == {"AWS::S3::Bucket": 2, "AWS::DynamoDB::Table": 1, "AWS::Lambda::Function": 1}, f"Veio: {contar_recursos(template)}"
+assert contar_recursos({}) == {}, "Template sem Resources: {}."
+assert contar_recursos({"Resources": {"A": {"Type": "X"}, "B": {"Type": "X"}, "C": {"Type": "X"}}}) == {"X": 3}
+  </script>
+  <details><summary>Dica</summary><p>Percorra <code>template.get("Resources", {}).values()</code> e, para cada recurso, faça <code>contagem[tipo] = contagem.get(tipo, 0) + 1</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import json
+
+texto = """
+{
+  "Resources": {
+    "BucketSite":   {"Type": "AWS::S3::Bucket"},
+    "BucketLogs":   {"Type": "AWS::S3::Bucket"},
+    "Tabela":       {"Type": "AWS::DynamoDB::Table"},
+    "Funcao":       {"Type": "AWS::Lambda::Function"}
+  }
+}
+"""
+template = json.loads(texto)
+
+def contar_recursos(template):
+    contagem = {}
+    for recurso in template.get("Resources", {}).values():
+        tipo = recurso["Type"]
+        contagem[tipo] = contagem.get(tipo, 0) + 1
+    return contagem
+
+print(contar_recursos(template))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/09-infraestrutura-como-codigo-e-ci-cd-ex2" data-titulo="Exercício 2 · Bucket sem bloqueio de acesso público">
+  <p class="py-enunciado">Escreva <code>buckets_sem_bloqueio(template)</code> que devolve a lista (em ordem alfabética) dos <b>nomes lógicos</b> dos recursos <code>AWS::S3::Bucket</code> que <b>não</b> bloqueiam acesso público. Um bucket está bloqueado só se tiver <code>Properties.PublicAccessBlockConfiguration</code> com as quatro opções <code>BlockPublicAcls</code>, <code>BlockPublicPolicy</code>, <code>IgnorePublicAcls</code> e <code>RestrictPublicBuckets</code> iguais a <code>True</code>.</p>
+  <textarea class="py-codigo">import json
+
+template = json.loads("""
+{
+  "Resources": {
+    "BucketPrivado": {"Type": "AWS::S3::Bucket", "Properties": {
+        "PublicAccessBlockConfiguration": {"BlockPublicAcls": true, "BlockPublicPolicy": true,
+                                           "IgnorePublicAcls": true, "RestrictPublicBuckets": true}}},
+    "BucketEsquecido": {"Type": "AWS::S3::Bucket"},
+    "BucketQuase": {"Type": "AWS::S3::Bucket", "Properties": {
+        "PublicAccessBlockConfiguration": {"BlockPublicAcls": true, "BlockPublicPolicy": false,
+                                           "IgnorePublicAcls": true, "RestrictPublicBuckets": true}}},
+    "Tabela": {"Type": "AWS::DynamoDB::Table"}
+  }
+}
+""")
+
+OPCOES = ["BlockPublicAcls", "BlockPublicPolicy", "IgnorePublicAcls", "RestrictPublicBuckets"]
+
+def buckets_sem_bloqueio(template):
+    pass
+
+print(buckets_sem_bloqueio(template))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert buckets_sem_bloqueio(template) == ["BucketEsquecido", "BucketQuase"], f"Esperava ['BucketEsquecido', 'BucketQuase']. Veio: {buckets_sem_bloqueio(template)}"
+assert buckets_sem_bloqueio({"Resources": {}}) == [], "Sem buckets: lista vazia."
+t2 = {"Resources": {"B": {"Type": "AWS::S3::Bucket", "Properties": {"PublicAccessBlockConfiguration": {"BlockPublicAcls": True}}}}}
+assert buckets_sem_bloqueio(t2) == ["B"], "Faltar alguma das quatro opções também é problema."
+t3 = {"Resources": {"B": {"Type": "AWS::S3::Bucket", "Properties": {"BucketName": "x"}}}}
+assert buckets_sem_bloqueio(t3) == ["B"], "Bucket com Properties mas sem PublicAccessBlockConfiguration: problema."
+  </script>
+  <details><summary>Dica</summary><p>Para cada recurso do tipo bucket: <code>cfg = recurso.get("Properties", {}).get("PublicAccessBlockConfiguration", {})</code>. Ele está ok se <code>all(cfg.get(op) is True for op in OPCOES)</code>. Use <code>sorted</code> no fim.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import json
+
+template = json.loads("""
+{
+  "Resources": {
+    "BucketPrivado": {"Type": "AWS::S3::Bucket", "Properties": {
+        "PublicAccessBlockConfiguration": {"BlockPublicAcls": true, "BlockPublicPolicy": true,
+                                           "IgnorePublicAcls": true, "RestrictPublicBuckets": true}}},
+    "BucketEsquecido": {"Type": "AWS::S3::Bucket"},
+    "BucketQuase": {"Type": "AWS::S3::Bucket", "Properties": {
+        "PublicAccessBlockConfiguration": {"BlockPublicAcls": true, "BlockPublicPolicy": false,
+                                           "IgnorePublicAcls": true, "RestrictPublicBuckets": true}}},
+    "Tabela": {"Type": "AWS::DynamoDB::Table"}
+  }
+}
+""")
+
+OPCOES = ["BlockPublicAcls", "BlockPublicPolicy", "IgnorePublicAcls", "RestrictPublicBuckets"]
+
+def buckets_sem_bloqueio(template):
+    problemas = []
+    for nome, recurso in template.get("Resources", {}).items():
+        if recurso.get("Type") != "AWS::S3::Bucket":
+            continue
+        cfg = recurso.get("Properties", {}).get("PublicAccessBlockConfiguration", {})
+        if not all(cfg.get(op) is True for op in OPCOES):
+            problemas.append(nome)
+    return sorted(problemas)
+
+print(buckets_sem_bloqueio(template))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/09-infraestrutura-como-codigo-e-ci-cd-ex3" data-titulo="Exercício 3 · Security group aberto para o mundo">
+  <p class="py-enunciado">Lembra dos security groups da aula 6? Escreva <code>portas_perigosas(template)</code> que devolve a lista de tuplas <code>(nome_logico, porta)</code> para cada regra de entrada (<code>Properties.SecurityGroupIngress</code>) de um <code>AWS::EC2::SecurityGroup</code> que libera <code>CidrIp</code> <code>0.0.0.0/0</code> e cuja faixa <code>FromPort</code>…<code>ToPort</code> inclui a porta <b>22</b> (SSH) ou <b>3389</b> (área de trabalho remota). <code>IpProtocol</code> igual a <code>"-1"</code> significa <b>todas as portas</b>. Devolva em ordem (use <code>sorted</code>).</p>
+  <textarea class="py-codigo">import json
+
+template = json.loads("""
+{
+  "Resources": {
+    "SgWeb": {"Type": "AWS::EC2::SecurityGroup", "Properties": {"SecurityGroupIngress": [
+        {"IpProtocol": "tcp", "FromPort": 443, "ToPort": 443, "CidrIp": "0.0.0.0/0"},
+        {"IpProtocol": "tcp", "FromPort": 22, "ToPort": 22, "CidrIp": "0.0.0.0/0"}]}},
+    "SgAdmin": {"Type": "AWS::EC2::SecurityGroup", "Properties": {"SecurityGroupIngress": [
+        {"IpProtocol": "tcp", "FromPort": 22, "ToPort": 22, "CidrIp": "203.0.113.10/32"}]}},
+    "SgFaixa": {"Type": "AWS::EC2::SecurityGroup", "Properties": {"SecurityGroupIngress": [
+        {"IpProtocol": "tcp", "FromPort": 1000, "ToPort": 4000, "CidrIp": "0.0.0.0/0"}]}},
+    "SgTudo": {"Type": "AWS::EC2::SecurityGroup", "Properties": {"SecurityGroupIngress": [
+        {"IpProtocol": "-1", "CidrIp": "0.0.0.0/0"}]}}
+  }
+}
+""")
+
+PERIGOSAS = [22, 3389]
+
+def portas_perigosas(template):
+    pass
+
+print(portas_perigosas(template))</textarea>
+  <script type="text/x-python" class="py-testes">
+esperado = [("SgFaixa", 3389), ("SgTudo", 22), ("SgTudo", 3389), ("SgWeb", 22)]
+assert portas_perigosas(template) == esperado, f"Esperava {esperado}. Veio: {portas_perigosas(template)}"
+assert portas_perigosas({"Resources": {}}) == [], "Sem security groups: lista vazia."
+t = {"Resources": {"S": {"Type": "AWS::EC2::SecurityGroup", "Properties": {}}}}
+assert portas_perigosas(t) == [], "Security group sem regras de entrada: lista vazia (sem KeyError)."
+  </script>
+  <details><summary>Dica</summary><p>Para cada regra com <code>regra.get("CidrIp") == "0.0.0.0/0"</code>: se <code>regra.get("IpProtocol") == "-1"</code>, todas as portas perigosas entram; senão, a porta <code>p</code> entra se <code>regra["FromPort"] &lt;= p &lt;= regra["ToPort"]</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import json
+
+template = json.loads("""
+{
+  "Resources": {
+    "SgWeb": {"Type": "AWS::EC2::SecurityGroup", "Properties": {"SecurityGroupIngress": [
+        {"IpProtocol": "tcp", "FromPort": 443, "ToPort": 443, "CidrIp": "0.0.0.0/0"},
+        {"IpProtocol": "tcp", "FromPort": 22, "ToPort": 22, "CidrIp": "0.0.0.0/0"}]}},
+    "SgAdmin": {"Type": "AWS::EC2::SecurityGroup", "Properties": {"SecurityGroupIngress": [
+        {"IpProtocol": "tcp", "FromPort": 22, "ToPort": 22, "CidrIp": "203.0.113.10/32"}]}},
+    "SgFaixa": {"Type": "AWS::EC2::SecurityGroup", "Properties": {"SecurityGroupIngress": [
+        {"IpProtocol": "tcp", "FromPort": 1000, "ToPort": 4000, "CidrIp": "0.0.0.0/0"}]}},
+    "SgTudo": {"Type": "AWS::EC2::SecurityGroup", "Properties": {"SecurityGroupIngress": [
+        {"IpProtocol": "-1", "CidrIp": "0.0.0.0/0"}]}}
+  }
+}
+""")
+
+PERIGOSAS = [22, 3389]
+
+def portas_perigosas(template):
+    achados = []
+    for nome, recurso in template.get("Resources", {}).items():
+        if recurso.get("Type") != "AWS::EC2::SecurityGroup":
+            continue
+        for regra in recurso.get("Properties", {}).get("SecurityGroupIngress", []):
+            if regra.get("CidrIp") != "0.0.0.0/0":
+                continue
+            for p in PERIGOSAS:
+                if regra.get("IpProtocol") == "-1" or regra["FromPort"] &lt;= p &lt;= regra["ToPort"]:
+                    achados.append((nome, p))
+    return sorted(achados)
+
+print(portas_perigosas(template))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/09-infraestrutura-como-codigo-e-ci-cd-ex4" data-titulo="Exercício 4 · Referências quebradas">
+  <p class="py-enunciado">Um erro clássico: escrever <code>!Ref TabelaTarefa</code> quando o recurso se chama <code>TabelaTarefas</code>. Escreva <code>refs_quebradas(template)</code> que procura, em <b>qualquer profundidade</b> do template, todos os <code>{"Ref": "X"}</code> e <code>{"Fn::GetAtt": ["X", "Atributo"]}</code> e devolve a lista ordenada (sem repetir) dos <code>X</code> que não existem nem em <code>Resources</code> nem em <code>Parameters</code>. Nomes que começam com <code>AWS::</code> (como <code>AWS::Region</code>) são da própria AWS e valem.</p>
+  <textarea class="py-codigo">import json
+
+template = json.loads("""
+{
+  "Parameters": {"Ambiente": {"Type": "String"}},
+  "Resources": {
+    "TabelaTarefas": {"Type": "AWS::DynamoDB::Table"},
+    "Funcao": {"Type": "AWS::Lambda::Function", "Properties": {
+        "Role": {"Fn::GetAtt": ["PapelFuncao", "Arn"]},
+        "Environment": {"Variables": {
+            "TABELA": {"Ref": "TabelaTarefa"},
+            "AMBIENTE": {"Ref": "Ambiente"},
+            "REGIAO": {"Ref": "AWS::Region"}}}}}
+  },
+  "Outputs": {"Tabela": {"Value": {"Ref": "TabelaTarefas"}},
+              "Fila":   {"Value": {"Fn::GetAtt": ["FilaPedidos", "Arn"]}}}
+}
+""")
+
+def encontrar_nomes(no, achados):
+    # percorra dicionários e listas; ao achar "Ref" ou "Fn::GetAtt", guarde o nome
+    pass
+
+def refs_quebradas(template):
+    achados = set()
+    encontrar_nomes(template, achados)
+    # tire os que existem e os que começam com AWS::
+    pass
+
+print(refs_quebradas(template))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert refs_quebradas(template) == ["FilaPedidos", "PapelFuncao", "TabelaTarefa"], f"Esperava ['FilaPedidos', 'PapelFuncao', 'TabelaTarefa']. Veio: {refs_quebradas(template)}"
+ok = {"Parameters": {"P": {}}, "Resources": {"R": {"Properties": {"A": [{"Ref": "P"}, {"x": {"Fn::GetAtt": ["R", "Arn"]}}]}}}}
+assert refs_quebradas(ok) == [], "Template certo: lista vazia."
+fundo = {"Resources": {"R": {"Properties": {"a": [[{"b": [{"Ref": "Sumido"}]}]]}}}}
+assert refs_quebradas(fundo) == ["Sumido"], "Procure em qualquer profundidade, inclusive listas dentro de listas."
+assert refs_quebradas({"Resources": {"R": {"Properties": {"X": {"Ref": "AWS::AccountId"}}}}}) == [], "AWS::... são pseudoparâmetros válidos."
+  </script>
+  <details><summary>Dica</summary><p>Use <b>recursão</b>: se <code>no</code> for <code>dict</code>, verifique <code>"Ref"</code> e <code>"Fn::GetAtt"</code> (o nome é <code>no["Fn::GetAtt"][0]</code>) e chame <code>encontrar_nomes</code> em cada valor; se for <code>list</code>, chame em cada elemento. Os nomes válidos são <code>set(template.get("Resources", {})) | set(template.get("Parameters", {}))</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import json
+
+template = json.loads("""
+{
+  "Parameters": {"Ambiente": {"Type": "String"}},
+  "Resources": {
+    "TabelaTarefas": {"Type": "AWS::DynamoDB::Table"},
+    "Funcao": {"Type": "AWS::Lambda::Function", "Properties": {
+        "Role": {"Fn::GetAtt": ["PapelFuncao", "Arn"]},
+        "Environment": {"Variables": {
+            "TABELA": {"Ref": "TabelaTarefa"},
+            "AMBIENTE": {"Ref": "Ambiente"},
+            "REGIAO": {"Ref": "AWS::Region"}}}}}
+  },
+  "Outputs": {"Tabela": {"Value": {"Ref": "TabelaTarefas"}},
+              "Fila":   {"Value": {"Fn::GetAtt": ["FilaPedidos", "Arn"]}}}
+}
+""")
+
+def encontrar_nomes(no, achados):
+    if isinstance(no, dict):
+        if isinstance(no.get("Ref"), str):
+            achados.add(no["Ref"])
+        if isinstance(no.get("Fn::GetAtt"), list):
+            achados.add(no["Fn::GetAtt"][0])
+        for valor in no.values():
+            encontrar_nomes(valor, achados)
+    elif isinstance(no, list):
+        for item in no:
+            encontrar_nomes(item, achados)
+
+def refs_quebradas(template):
+    achados = set()
+    encontrar_nomes(template, achados)
+    validos = set(template.get("Resources", {})) | set(template.get("Parameters", {}))
+    return sorted(n for n in achados if n not in validos and not n.startswith("AWS::"))
+
+print(refs_quebradas(template))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/09-infraestrutura-como-codigo-e-ci-cd-ex5" data-titulo="Exercício 5 · Revisando a política de confiança do OIDC">
+  <p class="py-enunciado">Escreva <code>problemas_oidc(politica)</code> que revisa a política de confiança de um papel para o GitHub Actions e devolve a <b>lista de problemas</b> (vazia se estiver tudo certo), olhando o <b>primeiro</b> item de <code>Statement</code>:<br>
+  • <code>"Action"</code> diferente de <code>"sts:AssumeRoleWithWebIdentity"</code> → <code>"action"</code><br>
+  • sem <code>token.actions.githubusercontent.com:aud</code> igual a <code>"sts.amazonaws.com"</code> dentro de <code>Condition.StringEquals</code> → <code>"aud"</code><br>
+  • sem <code>token.actions.githubusercontent.com:sub</code> em <code>StringEquals</code>, ou com <code>*</code> no valor → <code>"sub"</code><br>
+  Devolva os problemas nesta ordem: <code>action</code>, <code>aud</code>, <code>sub</code>.</p>
+  <textarea class="py-codigo">AUD = "token.actions.githubusercontent.com:aud"
+SUB = "token.actions.githubusercontent.com:sub"
+
+boa = {
+    "Version": "2012-10-17",
+    "Statement": [{
+        "Effect": "Allow",
+        "Principal": {"Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"},
+        "Action": "sts:AssumeRoleWithWebIdentity",
+        "Condition": {"StringEquals": {
+            AUD: "sts.amazonaws.com",
+            SUB: "repo:aluno-exemplo@1001/lista-tarefas@2002:ref:refs/heads/main",
+        }},
+    }],
+}
+
+def problemas_oidc(politica):
+    regra = politica["Statement"][0]
+    iguais = regra.get("Condition", {}).get("StringEquals", {})
+    problemas = []
+    # complete
+    return problemas
+
+print(problemas_oidc(boa))</textarea>
+  <script type="text/x-python" class="py-testes">
+import copy
+assert problemas_oidc(boa) == [], f"A política boa não tem problemas. Veio: {problemas_oidc(boa)}"
+p = copy.deepcopy(boa); p["Statement"][0]["Condition"]["StringEquals"][SUB] = "repo:*"
+assert problemas_oidc(p) == ["sub"], "sub com * deixa qualquer repositório usar o papel."
+p = copy.deepcopy(boa); del p["Statement"][0]["Condition"]["StringEquals"][AUD]
+assert problemas_oidc(p) == ["aud"], "Sem aud: problema 'aud'."
+p = copy.deepcopy(boa); p["Statement"][0]["Condition"]["StringEquals"][AUD] = "outra-coisa"
+assert problemas_oidc(p) == ["aud"], "aud diferente de sts.amazonaws.com: problema 'aud'."
+p = copy.deepcopy(boa); p["Statement"][0]["Action"] = "sts:AssumeRole"; del p["Statement"][0]["Condition"]
+assert problemas_oidc(p) == ["action", "aud", "sub"], f"Sem Condition e com Action errada: os três problemas, em ordem. Veio: {problemas_oidc(p)}"
+  </script>
+  <details><summary>Dica</summary><p>Três <code>if</code> em sequência: <code>if regra.get("Action") != "sts:AssumeRoleWithWebIdentity"</code>; <code>if iguais.get(AUD) != "sts.amazonaws.com"</code>; <code>sub = iguais.get(SUB)</code> e <code>if not sub or "*" in sub</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>AUD = "token.actions.githubusercontent.com:aud"
+SUB = "token.actions.githubusercontent.com:sub"
+
+boa = {
+    "Version": "2012-10-17",
+    "Statement": [{
+        "Effect": "Allow",
+        "Principal": {"Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"},
+        "Action": "sts:AssumeRoleWithWebIdentity",
+        "Condition": {"StringEquals": {
+            AUD: "sts.amazonaws.com",
+            SUB: "repo:aluno-exemplo@1001/lista-tarefas@2002:ref:refs/heads/main",
+        }},
+    }],
+}
+
+def problemas_oidc(politica):
+    regra = politica["Statement"][0]
+    iguais = regra.get("Condition", {}).get("StringEquals", {})
+    problemas = []
+    if regra.get("Action") != "sts:AssumeRoleWithWebIdentity":
+        problemas.append("action")
+    if iguais.get(AUD) != "sts.amazonaws.com":
+        problemas.append("aud")
+    sub = iguais.get(SUB)
+    if not sub or "*" in sub:
+        problemas.append("sub")
+    return problemas
+
+print(problemas_oidc(boa))</code></pre></details>
+</div>
+
+<h2 id="lab">9. Laboratório no seu computador</h2>
+<p>Você vai validar um template, criar uma pilha no <b>Moto</b> (o imitador das aulas anteriores, que também imita o CloudFormation), alterá-la e apagá-la. Depois vai montar a integração contínua de verdade no GitHub, que é gratuita para repositórios públicos.</p>
+
+<div class="atividade" data-id="aws-cloud/09-infraestrutura-como-codigo-e-ci-cd-at1"><b>Atividade 1 · Valide o template antes do deploy</b>
+<p>Crie uma pasta <code>infra-aula9</code> e, dentro dela, um arquivo <code>template.yaml</code> com o template da seção 4. Com o ambiente do laboratório ativado, instale o <b>cfn-lint</b>, o verificador de templates mantido pela AWS, e rode:</p>
+<pre><code>pip install cfn-lint
+cfn-lint template.yaml
+echo "saida=$?"</code></pre>
+<pre><code>saida=0</code></pre>
+<p>Sem mensagens e saída 0 quer dizer “nenhum problema”. Agora crie uma cópia com um erro de digitação proposital e valide:</p>
+<pre><code>sed 's/BillingMode/BilingMode/' template.yaml &gt; com-erro.yaml
+cfn-lint com-erro.yaml
+echo "saida=$?"</code></pre>
+<pre><code>E3639 'ProvisionedThroughput' is a required property
+com-erro.yaml:23:5
+
+E3002 Additional properties are not allowed ('BilingMode' was unexpected. Did you mean 'BillingMode'?)
+com-erro.yaml:25:7
+
+saida=2</code></pre>
+<b>Resultado esperado:</b> o cfn-lint aponta a linha e até sugere a correção. Repare no efeito dominó: como o <code>BillingMode</code> “sumiu”, a tabela voltou a precisar de <code>ProvisionedThroughput</code>. Essa é uma verificação que vale a pena rodar no CI, antes de qualquer deploy.</div>
+
+<div class="atividade" data-id="aws-cloud/09-infraestrutura-como-codigo-e-ci-cd-at2"><b>Atividade 2 · Crie, altere e apague uma pilha (no Moto)</b>
+<p>Com o <code>moto_server -p 5000</code> ligado e as chaves de mentira configuradas (aula 7, atividade 1), crie a pilha:</p>
+<pre><code>aws --endpoint-url http://localhost:5000 cloudformation deploy \
+  --stack-name lab-aula9 --template-file template.yaml</code></pre>
+<pre><code>Waiting for changeset to be created..
+Waiting for stack create/update to complete
+Successfully created/updated stack - lab-aula9</code></pre>
+<p>Veja o que a pilha criou e confira nos próprios serviços:</p>
+<pre><code>aws --endpoint-url http://localhost:5000 cloudformation describe-stack-resources --stack-name lab-aula9 \
+  --query "StackResources[].[LogicalResourceId,ResourceType,ResourceStatus]" --output table
+aws --endpoint-url http://localhost:5000 s3 ls
+aws --endpoint-url http://localhost:5000 dynamodb list-tables</code></pre>
+<pre><code>---------------------------------------------------------------
+|                   DescribeStackResources                    |
++----------------+------------------------+-------------------+
+|  BucketArquivos|  AWS::S3::Bucket       |  CREATE_COMPLETE  |
+|  TabelaTarefas |  AWS::DynamoDB::Table  |  CREATE_COMPLETE  |
++----------------+------------------------+-------------------+
+2026-12-07 13:02:46 arquivos-dev-aula9-treino
+{
+    "TableNames": [
+        "tarefas-dev"
+    ]
+}</code></pre>
+<p>Agora <b>altere o template</b>: acrescente uma segunda tabela antes de <code>Outputs:</code> (cuidado com os dois espaços de recuo) e rode de novo o mesmo <code>deploy</code> e o mesmo <code>describe-stack-resources</code>:</p>
+<pre><code>  TabelaComentarios:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "comentarios-${Ambiente}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: tarefa_id
+          AttributeType: S
+        - AttributeName: criado_em
+          AttributeType: S
+      KeySchema:
+        - AttributeName: tarefa_id
+          KeyType: HASH
+        - AttributeName: criado_em
+          KeyType: RANGE</code></pre>
+<pre><code>------------------------------------------------------------------
+|                     DescribeStackResources                     |
++-------------------+------------------------+-------------------+
+|  BucketArquivos   |  AWS::S3::Bucket       |  UPDATE_COMPLETE  |
+|  TabelaTarefas    |  AWS::DynamoDB::Table  |  UPDATE_COMPLETE  |
+|  TabelaComentarios|  AWS::DynamoDB::Table  |  UPDATE_COMPLETE  |
++-------------------+------------------------+-------------------+</code></pre>
+<p>Por fim, apague a pilha inteira e confira que <b>tudo</b> sumiu junto:</p>
+<pre><code>aws --endpoint-url http://localhost:5000 cloudformation delete-stack --stack-name lab-aula9
+aws --endpoint-url http://localhost:5000 cloudformation wait stack-delete-complete --stack-name lab-aula9
+aws --endpoint-url http://localhost:5000 dynamodb list-tables
+aws --endpoint-url http://localhost:5000 s3 ls</code></pre>
+<pre><code>{
+    "TableNames": []
+}</code></pre>
+<b>Resultado esperado:</b> duas tabelas e um bucket depois da atualização e nada depois do <code>delete-stack</code> (o <code>s3 ls</code> não mostra nenhuma linha). Diferença do imitador: no Moto, todos os recursos aparecem como <code>UPDATE_COMPLETE</code> depois da atualização; na AWS real, os que não mudaram continuam como estavam. Na AWS de verdade, os mesmos comandos funcionam sem o <code>--endpoint-url</code> (e lembre: bucket com arquivos precisa ser esvaziado antes de apagar a pilha).</div>
+
+<div class="atividade" data-id="aws-cloud/09-infraestrutura-como-codigo-e-ci-cd-at3"><b>Atividade 3 · Integração contínua no GitHub</b>
+<p>Use a pasta <code>ola-lambda</code> da aula 8 (com <code>ola.py</code>, <code>evento.json</code> e <code>test_ola.py</code>). Crie o arquivo <code>.github/workflows/testes.yml</code> com o workflow da seção 6. Depois, crie um repositório <b>público</b> no GitHub e envie (troque <code>SEU-USUARIO</code>):</p>
+<pre><code>git init -b main
+git add .
+git commit -m "Lambda de exemplo com testes e CI"
+git remote add origin https://github.com/SEU-USUARIO/ola-lambda.git
+git push -u origin main</code></pre>
+<b>Resultado esperado:</b> na aba <b>Actions</b> do repositório aparece a execução <code>testes</code>; ao abrir, o passo <code>python -m pytest -v</code> mostra os 3 testes passando e a execução fica com um sinal de ok verde. Depois, quebre um teste de propósito, faça commit e push, e veja a execução ficar vermelha com o erro no log. Desfaça no fim. Nenhuma credencial da AWS foi usada aqui: só testes.</div>
+
+<div class="atividade" data-id="aws-cloud/09-infraestrutura-como-codigo-e-ci-cd-at4"><b>Atividade 4 · Descubra o “sub” do seu repositório</b>
+<p>Para a política de confiança do OIDC você precisa do nome e dos números de identificação do dono e do repositório. A API pública do GitHub mostra os dois. Teste com um repositório de exemplo do próprio GitHub e depois com o seu:</p>
+<pre><code>curl -s https://api.github.com/repos/octocat/Hello-World | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['owner']['login'], d['owner']['id'], d['name'], d['id'])"</code></pre>
+<pre><code>octocat 583231 Hello-World 1296269</code></pre>
+<p>Com esses números, o <code>sub</code> no formato com identificadores ficaria <code>repo:octocat@583231/Hello-World@1296269:ref:refs/heads/main</code>.</p>
+<b>Resultado esperado:</b> uma linha com usuário, número do usuário, repositório e número do repositório. Troque <code>octocat/Hello-World</code> pelo seu repositório da atividade 3 e anote o seu <code>sub</code>: você vai usá-lo no projeto da aula 11. Se o repositório for anterior a 15/07/2026, o formato sem os números também vale. Sem login, a API do GitHub aceita poucas consultas por hora; se aparecer <code>API rate limit exceeded</code>, espere um pouco.</div>
+
+<h2 id="videos">10. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=0EAjJe8aPkc" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/0EAjJe8aPkc/hqdefault.jpg" alt="" loading="lazy"><span>Terraform em 10 Minutos // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=AZtTd3pFVTY" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/AZtTd3pFVTY/hqdefault.jpg" alt="" loading="lazy"><span>Pipeline (CD/CI) // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=F51HlrEeedw" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/F51HlrEeedw/hqdefault.jpg" alt="" loading="lazy"><span>Criando um Workflow AUTOMATIZADO de CI com o Github Actions<small>Fernanda Kipper · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.aws.amazon.com/pt_br/AWSCloudFormation/latest/UserGuide/Welcome.html" target="_blank" rel="noopener">O que é o CloudFormation?</a>: templates, pilhas e conjuntos de alterações na documentação oficial.</li>
+  <li><a href="https://docs.aws.amazon.com/pt_br/prescriptive-guidance/latest/choose-iac-tool/introduction.html" target="_blank" rel="noopener">Escolhendo uma ferramenta de infraestrutura como código</a>: comparação da AWS entre CloudFormation, SAM, CDK e Terraform.</li>
+  <li><a href="https://docs.github.com/pt/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws" target="_blank" rel="noopener">GitHub Docs: configurar o OpenID Connect na Amazon Web Services</a>: o passo a passo oficial do OIDC.</li>
+</ul>
+
+<h2 id="quiz">11. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="3" data-porque="Com IaC a infraestrutura fica num arquivo versionado: dá para repetir, revisar em pull request, ver o histórico e apagar tudo junto.">
+  <div class="q">1. Qual é a principal vantagem da infraestrutura como código sobre configurar clicando no console?</div>
+  <button class="op">Os recursos criados por código ficam mais baratos na fatura</button>
+  <button class="op">O console deixa de existir para quem usa infraestrutura como código</button>
+  <button class="op">Não é mais preciso pensar em permissões do IAM</button>
+  <button class="op">Dá para repetir, revisar e versionar a infraestrutura como qualquer código</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O SAM é uma extensão do CloudFormation (a linha Transform) com atalhos para Lambda, API e tabelas. O CDK gera CloudFormation a partir de código; o Terraform é de outra empresa e usa HCL.">
+  <div class="q">2. O que é o AWS SAM?</div>
+  <button class="op">Uma extensão do CloudFormation com atalhos para aplicações serverless</button>
+  <button class="op">Um concorrente do Terraform que funciona em várias nuvens</button>
+  <button class="op">O painel do GitHub onde aparecem as execuções dos workflows</button>
+  <button class="op">Um tipo de banco de dados usado para guardar o estado das pilhas</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Apagar a pilha apaga os recursos criados por ela, inclusive tabelas com dados. Para dados importantes, use DeletionPolicy: Retain.">
+  <div class="q">3. O que acontece quando você apaga uma pilha do CloudFormation?</div>
+  <button class="op">Só o template é apagado; os recursos continuam funcionando</button>
+  <button class="op">Os recursos são desligados, mas voltam no próximo deploy com os dados</button>
+  <button class="op">Os recursos criados pela pilha são apagados junto, inclusive tabelas com dados</button>
+  <button class="op">Nada: pilhas não podem ser apagadas depois de criadas</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Com OIDC, o GitHub emite um token a cada execução e a AWS troca por credenciais temporárias. Nenhuma chave de longa duração fica guardada no repositório.">
+  <div class="q">4. Por que usar OIDC no deploy pelo GitHub Actions em vez de uma chave de acesso nos secrets?</div>
+  <button class="op">Porque o GitHub não aceita guardar secrets em repositórios públicos</button>
+  <button class="op">Porque não existe chave fixa para vazar: as credenciais são temporárias</button>
+  <button class="op">Porque o OIDC dá permissão de administrador sem precisar de papel</button>
+  <button class="op">Porque com OIDC o deploy não precisa da região da AWS</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="A condição sub diz qual repositório e qual branch podem assumir o papel. Com * no sub, qualquer repositório do GitHub poderia usá-lo.">
+  <div class="q">5. Na política de confiança do papel para o GitHub, qual é o problema de usar <code>"sub": "repo:*"</code>?</div>
+  <button class="op">O GitHub rejeita o asterisco e o workflow não consegue rodar</button>
+  <button class="op">O papel passa a valer só para pull requests, e não para push</button>
+  <button class="op">Qualquer repositório do GitHub poderia assumir o seu papel na AWS</button>
+  <button class="op">As credenciais deixam de ser temporárias e passam a durar para sempre</button>
+</div>
+
+<footer class="fim">Dúvidas? <a class="duvida" href="https://github.com/LuizH12380/pensar-antes-de-codar/issues/new">Tirar dúvida ou avisar erro no GitHub</a>.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>O que é nuvem e o que é a AWS · AWS e computação em nuvem</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">AWS e computação em nuvem · Aula 1 de 11</p>
+  <h1>O que é nuvem e o que é a AWS</h1>
+  <p class="lead">Nesta aula você vai entender o que é computação em nuvem, o que muda quando você paga pelo uso, a diferença entre IaaS, PaaS e SaaS, o que são regiões e zonas de disponibilidade e quem cuida de qual parte da segurança. No fim, você monta no seu computador um laboratório que imita a AWS, para treinar o curso inteiro sem gastar nada.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#nuvem">O que é nuvem</a></li>
+    <li><a href="#uso">Pagar pelo uso</a></li>
+    <li><a href="#modelos">IaaS, PaaS e SaaS</a></li>
+    <li><a href="#regioes">Regiões e zonas de disponibilidade</a></li>
+    <li><a href="#responsabilidade">Quem cuida de quê: responsabilidade compartilhada</a></li>
+    <li><a href="#servicos">Os serviços que você mais vai ver</a></li>
+    <li><a href="#laboratorio">Seu laboratório: uma AWS de mentira no seu computador</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="nuvem">1. O que é nuvem</h2>
+<p>Todo site e todo aplicativo rodam em algum <b>servidor</b>: um computador ligado o tempo todo, conectado à internet, esperando pedidos. Antigamente, quem queria colocar um sistema no ar precisava comprar esses computadores, achar um lugar para eles (com energia, refrigeração e internet boa) e cuidar de tudo quando um disco quebrava.</p>
+<p><b>Computação em nuvem</b> é alugar esses recursos pela internet, na hora em que você precisa, de uma empresa que já tem milhares de servidores prontos. Você pede uma máquina, um espaço para guardar arquivos ou um banco de dados, e recebe em minutos. Quando não precisa mais, devolve.</p>
+<p>A <b>AWS</b> (Amazon Web Services) é a empresa de nuvem da Amazon. Existem outras grandes, como Microsoft Azure e Google Cloud. As ideias desta aula valem para todas; os nomes dos serviços é que mudam.</p>
+
+<div class="analogia"><b>Analogia</b>
+Ter servidor próprio é como ter um carro: você paga tudo antes, cuida da manutenção e ele fica parado na garagem boa parte do tempo. A nuvem é como alugar um carro por hora: você usa quando precisa, devolve quando termina e paga só o tempo de uso. Mas atenção: se esquecer o carro alugado ligado na rua, o relógio continua correndo.</div>
+
+<h2 id="uso">2. Pagar pelo uso</h2>
+<p>Na nuvem, quase tudo é cobrado pelo <b>uso</b>: horas (ou segundos) em que uma máquina fica ligada, gigabytes guardados por mês, quantidade de pedidos atendidos. Isso traz três vantagens:</p>
+<ul>
+  <li><b>Começar barato</b>: não é preciso comprar servidor para testar uma ideia.</li>
+  <li><b>Elasticidade</b>: numa promoção, você liga mais máquinas; quando o movimento cai, desliga. Paga pelo pico só enquanto ele dura.</li>
+  <li><b>Velocidade</b>: um servidor novo fica pronto em minutos, não em semanas.</li>
+</ul>
+<p>E traz um risco que esta aula vai repetir até você enjoar: <b>recurso esquecido ligado continua cobrando</b>. Por isso a próxima aula é toda sobre deixar a conta segura e com alerta de custo.</p>
+<div class="ideia"><b>Ideia central</b>
+Na nuvem você troca “comprar antes” por “pagar pelo que usar”. É ótimo, desde que você saiba o que está ligado e apague o que não precisa mais.</div>
+
+<h2 id="modelos">3. IaaS, PaaS e SaaS</h2>
+<p>Os serviços de nuvem costumam ser separados em três tipos, conforme <b>quanto</b> você recebe pronto:</p>
+<ul>
+  <li><b>IaaS</b> (<i>Infrastructure as a Service</i>, infraestrutura como serviço): você recebe a máquina virtual e a rede. Instalar o sistema, atualizar e configurar é com você. Exemplo: <b>Amazon EC2</b>, as máquinas virtuais da AWS (aula 6).</li>
+  <li><b>PaaS</b> (<i>Platform as a Service</i>, plataforma como serviço): você entrega o código e a plataforma cuida de servidor, sistema e atualizações. Exemplo: <b>AWS Elastic Beanstalk</b>. As funções do <b>AWS Lambda</b> (aula 8) seguem a mesma ideia, ainda mais longe: você nem pensa em servidor.</li>
+  <li><b>SaaS</b> (<i>Software as a Service</i>, software como serviço): o programa já vem pronto e você só usa pelo navegador. Exemplos do dia a dia: e-mail na web, editores de texto e planilhas online.</li>
+</ul>
+<figure>
+  <img src="assets/01-modelos.svg" alt="Tabela com cinco camadas (código e dados, linguagem e bibliotecas, sistema operacional, servidor, hardware e prédio) e quatro colunas. Servidor próprio: você cuida de tudo. IaaS: você cuida de código, linguagem e sistema operacional; o provedor cuida de servidor e hardware. PaaS: você cuida só do código e dos dados. SaaS: o provedor cuida de tudo e você só usa.">
+  <figcaption>Quanto mais à direita, mais o provedor faz por você e menos você controla.</figcaption>
+</figure>
+
+<h2 id="regioes">4. Regiões e zonas de disponibilidade</h2>
+<p>A nuvem não é etérea: são prédios cheios de servidores, espalhados pelo mundo. A AWS organiza esses prédios assim:</p>
+<ul>
+  <li><b>Região</b>: uma área geográfica com vários data centers. Cada região tem um código. Exemplos: <code>sa-east-1</code> (São Paulo) e <code>us-east-1</code> (Norte da Virgínia, nos EUA).</li>
+  <li><b>Zona de disponibilidade</b> (AZ, de <i>Availability Zone</i>): um ou mais data centers dentro de uma região, com energia e rede próprias, separados fisicamente das outras zonas, mas ligados a elas por uma rede rápida. O nome é o da região mais uma letra: <code>sa-east-1a</code>, <code>sa-east-1b</code>…</li>
+</ul>
+<figure>
+  <img src="assets/01-regioes.svg" alt="Diagrama da região sa-east-1 com três zonas de disponibilidade (sa-east-1a, 1b e 1c), cada uma com um ou mais data centers, ligadas por rede rápida e privada. Os usuários acessam a região. Uma seta tracejada indica que você pode escolher copiar dados para outra região, como us-east-1.">
+  <figcaption>Uma região tem várias zonas. Se uma zona tiver problema, as outras continuam de pé.</figcaption>
+</figure>
+<p>Por que isso importa para você:</p>
+<ul>
+  <li><b>Alta disponibilidade</b>: colocar duas cópias do seu sistema em zonas diferentes evita que um incêndio ou uma queda de energia num prédio derrube tudo.</li>
+  <li><b>Escolher a região</b>: pense em <b>distância</b> dos usuários (quanto mais perto, menor a demora, chamada <b>latência</b>), <b>preço</b> (varia de região para região), <b>regras</b> sobre onde os dados podem ficar e <b>serviços disponíveis</b> (nem todo serviço novo chega a todas as regiões ao mesmo tempo).</li>
+  <li><b>Recursos pertencem a uma região</b>: uma máquina criada em São Paulo não aparece quando o console está mostrando a Virgínia. Muita gente “perde” recursos assim, e eles continuam cobrando.</li>
+</ul>
+<div class="armadilha"><b>Armadilha clássica</b>
+“Apaguei tudo, mas a fatura veio.” Muitas vezes o recurso estava em <b>outra região</b>. Antes de dizer que apagou tudo, confira a região selecionada no canto do console ou use <code>--region</code> na linha de comando (aula 4).</div>
+
+<h2 id="responsabilidade">5. Quem cuida de quê: responsabilidade compartilhada</h2>
+<p>Na nuvem, a segurança é dividida. A AWS chama isso de <b>modelo de responsabilidade compartilhada</b>:</p>
+<ul>
+  <li>A AWS cuida da segurança <b>da</b> nuvem: prédios, guardas, hardware, cabos, a rede física e o software que cria as máquinas virtuais.</li>
+  <li>Você cuida da segurança <b>na</b> nuvem: quem tem acesso à sua conta, as permissões, os seus dados, as regras de rede que você abre e, no caso de máquinas virtuais, o sistema operacional e os programas instalados nelas.</li>
+</ul>
+<table>
+  <thead><tr><th>Situação</th><th>Quem resolve</th></tr></thead>
+  <tbody>
+    <tr><td>Um disco quebra dentro do data center</td><td>AWS</td></tr>
+    <tr><td>Alguém de fora entra no prédio</td><td>AWS</td></tr>
+    <tr><td>O sistema da sua máquina EC2 está sem atualização de segurança</td><td>Você</td></tr>
+    <tr><td>Você deixou um bucket com arquivos privados aberto para a internet</td><td>Você</td></tr>
+    <tr><td>Sua senha da conta vazou e não tinha MFA</td><td>Você</td></tr>
+  </tbody>
+</table>
+<p>A divisão muda conforme o tipo de serviço. Numa máquina EC2 (IaaS), o sistema operacional é seu. Num serviço gerenciado como o Lambda, a AWS cuida do sistema e você fica com o código, os dados e as permissões.</p>
+<div class="ideia"><b>Ideia central</b>
+A AWS entrega um prédio com fechadura boa. Se você deixar a porta do seu apartamento aberta, a culpa não é do prédio.</div>
+
+<h2 id="servicos">6. Os serviços que você mais vai ver</h2>
+<p>A AWS tem centenas de serviços, mas um conjunto pequeno aparece em quase todo projeto. Este curso cobre esses:</p>
+<table>
+  <thead><tr><th>Serviço</th><th>Para que serve</th><th>Aula</th></tr></thead>
+  <tbody>
+    <tr><td><b>IAM</b></td><td>Quem pode fazer o quê na conta (usuários, papéis, permissões)</td><td>3</td></tr>
+    <tr><td><b>AWS CLI</b></td><td>Usar a AWS pelo terminal</td><td>4</td></tr>
+    <tr><td><b>S3</b></td><td>Guardar arquivos; hospedar sites estáticos</td><td>5</td></tr>
+    <tr><td><b>EC2</b> e <b>VPC</b></td><td>Máquinas virtuais e a rede privada onde elas ficam</td><td>6</td></tr>
+    <tr><td><b>RDS</b> e <b>DynamoDB</b></td><td>Bancos de dados gerenciados (relacional e chave-valor)</td><td>7</td></tr>
+    <tr><td><b>Lambda</b> e <b>API Gateway</b></td><td>Rodar código sem servidor e criar APIs</td><td>8</td></tr>
+    <tr><td><b>CloudFormation</b></td><td>Descrever a infraestrutura em arquivos (infraestrutura como código)</td><td>9</td></tr>
+    <tr><td><b>CloudWatch</b></td><td>Métricas, logs e alarmes</td><td>10</td></tr>
+  </tbody>
+</table>
+
+<h2 id="laboratorio">7. Seu laboratório: uma AWS de mentira no seu computador</h2>
+<p>Usar a AWS de verdade exige cartão de crédito e um pouco de cuidado para não gerar cobrança. Para treinar sem medo, este curso usa o <b>Moto</b>: um programa gratuito, de código aberto, que <b>imita</b> a AWS no seu computador. Você manda os mesmos comandos que mandaria para a AWS, e o Moto responde no mesmo formato, guardando tudo na memória.</p>
+<div class="armadilha"><b>Importante: o Moto é um imitador</b>
+<ul style="margin:.3rem 0 0">
+  <li>Nada do que você cria no Moto existe na AWS. Não há cobrança, não há internet envolvida, e tudo some quando você fecha o programa.</li>
+  <li>Para falar com o Moto, os comandos levam <code>--endpoint-url http://localhost:5000</code>, que manda o pedido para o seu computador. <b>Na AWS de verdade não se usa <code>--endpoint-url</code></b>: sem ele, a CLI fala com a AWS.</li>
+  <li>As chaves que você vai usar (<code>teste</code>) são de mentira. Chaves de verdade nunca vão para arquivos do projeto (aula 4).</li>
+  <li>O Moto imita bem, mas não é perfeito. Quando ele se comportar diferente da AWS, a aula avisa.</li>
+</ul></div>
+
+<h3>Baixe a pasta do laboratório</h3>
+<p>A pasta tem os arquivos que as aulas usam (políticas JSON, um site de exemplo, um orçamento) e o <code>requirements.txt</code> com o que instalar. Você precisa do Python 3 instalado. No Windows, use o terminal <b>Git Bash</b> (vem com o Git) para os comandos deste curso funcionarem igual.</p>
+<div class="projeto-repo" data-pasta="cursos/aws-cloud/lab/aws-local" data-titulo="Laboratório AWS local (Moto + AWS CLI)" data-preparar="python3 -m venv .venv
+source .venv/bin/activate   # no Windows (Git Bash): source .venv/Scripts/activate
+pip install -r requirements.txt" data-rodar="moto_server -p 5000   # deixe este terminal aberto"></div>
+<p>O <code>requirements.txt</code> instala dois programas: o <code>moto[server]</code> (o imitador) e o <code>awscli</code> (a linha de comando da AWS, que você vai estudar na aula 4). Ao rodar o último comando, a saída é parecida com esta, e o terminal fica “preso”, esperando pedidos:</p>
+<pre><code>WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:5000
+Press CTRL+C to quit</code></pre>
+<p>Para desligar o Moto, aperte <b>Ctrl+C</b> nesse terminal. Tudo o que você criou some.</p>
+<p><b>Prefere Docker?</b> Se você já usa Docker, pode trocar o último passo por <code>docker run --rm -p 5000:5000 motoserver/moto</code>. Você ainda precisa do <code>awscli</code> do <code>pip</code> para mandar os comandos.</p>
+<div class="armadilha"><b>Se a porta 5000 estiver ocupada</b>
+Em alguns computadores (por exemplo, macOS com o Receptor AirPlay ligado) a porta 5000 já está em uso. Rode <code>moto_server -p 5001</code> e troque <code>5000</code> por <code>5001</code> em todos os comandos.</div>
+
+<h2 id="praticar">8. Pratique</h2>
+
+<div class="atividade" data-id="aws-cloud/01-o-que-e-nuvem-e-aws-at1"><b>Atividade 1 · Primeiros comandos no laboratório</b>
+Com o Moto rodando no primeiro terminal, abra um <b>segundo terminal</b>, entre na pasta do laboratório e ative o ambiente (<code>source .venv/bin/activate</code>).
+<ol>
+  <li>Configure chaves de mentira só para esta janela do terminal:
+<pre><code>export AWS_ACCESS_KEY_ID=teste
+export AWS_SECRET_ACCESS_KEY=teste
+export AWS_DEFAULT_REGION=us-east-1</code></pre></li>
+  <li>Pergunte “quem sou eu?” para a AWS de mentira:
+<pre><code>aws --endpoint-url http://localhost:5000 sts get-caller-identity</code></pre>
+  A resposta mostra uma conta de exemplo:
+<pre><code>{
+    "UserId": "AKIAIOSFODNN7EXAMPLE",
+    "Account": "123456789012",
+    "Arn": "arn:aws:sts::123456789012:user/moto"
+}</code></pre></li>
+  <li>Veja as zonas de disponibilidade da região de São Paulo:
+<pre><code>aws --endpoint-url http://localhost:5000 ec2 describe-availability-zones --region sa-east-1 --query "AvailabilityZones[].ZoneName"</code></pre>
+  Saída:
+<pre><code>[
+    "sa-east-1a",
+    "sa-east-1b",
+    "sa-east-1c"
+]</code></pre></li>
+  <li>Crie um bucket (um “balde” de arquivos do S3, aula 5) e liste os buckets:
+<pre><code>aws --endpoint-url http://localhost:5000 s3 mb s3://meu-primeiro-bucket-lab
+aws --endpoint-url http://localhost:5000 s3 ls</code></pre>
+  Saída (a data e a hora serão as suas):
+<pre><code>make_bucket: meu-primeiro-bucket-lab
+2026-12-07 12:35:50 meu-primeiro-bucket-lab</code></pre></li>
+  <li>Desligue o Moto com Ctrl+C, ligue de novo e rode o <code>s3 ls</code> outra vez.</li>
+</ol>
+<b>Resultado esperado:</b> nos passos 2 a 4 você vê as saídas acima. No passo 5, a lista vem vazia: o Moto guarda tudo só na memória. Se aparecer <code>Could not connect to the endpoint URL</code>, o Moto não está rodando ou a porta está diferente.</div>
+
+<div class="py" data-id="aws-cloud/01-o-que-e-nuvem-e-aws-ex1" data-titulo="Exercício 1 · Quanto custa deixar ligado?">
+  <p class="py-enunciado">Uma máquina custa <code>preco_hora</code> dólares por hora (o preço do exercício é <b>inventado</b>; os preços reais ficam na página de preços de cada serviço). Escreva <code>custo(preco_hora, horas_por_dia, dias)</code> que devolve o custo total, arredondado com <code>round(valor, 2)</code>.</p>
+  <textarea class="py-codigo">def custo(preco_hora, horas_por_dia, dias):
+    pass
+
+# Preço inventado: 0.05 dólar por hora
+print("Ligada só no horário de aula (4 h por dia, 30 dias):", custo(0.05, 4, 30))
+print("Esquecida ligada o mês todo (24 h por dia, 30 dias):", custo(0.05, 24, 30))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert custo(0.05, 4, 30) == 6.0, f"custo(0.05, 4, 30) deveria ser 6.0, deu {custo(0.05, 4, 30)}."
+assert custo(0.05, 24, 30) == 36.0, f"custo(0.05, 24, 30) deveria ser 36.0, deu {custo(0.05, 24, 30)}."
+assert custo(0.0116, 24, 31) == 8.63, "Lembre de arredondar com round(valor, 2)."
+assert custo(1, 0, 30) == 0, "Zero horas por dia custa zero."
+  </script>
+  <details><summary>Dica</summary><p>Multiplique as três coisas: <code>preco_hora * horas_por_dia * dias</code>, e devolva com <code>return round(..., 2)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def custo(preco_hora, horas_por_dia, dias):
+    return round(preco_hora * horas_por_dia * dias, 2)
+
+print("Ligada só no horário de aula (4 h por dia, 30 dias):", custo(0.05, 4, 30))
+print("Esquecida ligada o mês todo (24 h por dia, 30 dias):", custo(0.05, 24, 30))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/01-o-que-e-nuvem-e-aws-ex2" data-titulo="Exercício 2 · Quem resolve?">
+  <p class="py-enunciado">Use o modelo de responsabilidade compartilhada. Escreva <code>quem_resolve(situacao)</code> que devolve <code>"AWS"</code> se a situação estiver em <code>DA_NUVEM</code> e <code>"você"</code> se estiver em <code>NA_NUVEM</code>. Se não estiver em nenhuma, devolva <code>"não sei"</code>. Depois, preencha as duas listas movendo cada item de <code>SITUACOES</code> para a lista certa.</p>
+  <textarea class="py-codigo">SITUACOES = [
+    "trocar um disco quebrado no data center",
+    "atualizar o sistema operacional da máquina EC2",
+    "controlar a entrada de pessoas no prédio",
+    "escolher quem pode apagar arquivos do bucket",
+    "ativar a MFA da conta",
+    "manter a rede física entre as zonas",
+]
+
+DA_NUVEM = []   # responsabilidade da AWS
+NA_NUVEM = []   # responsabilidade sua
+
+def quem_resolve(situacao):
+    pass
+
+for s in SITUACOES:
+    print(quem_resolve(s), "->", s)</textarea>
+  <script type="text/x-python" class="py-testes">
+aws = {"trocar um disco quebrado no data center", "controlar a entrada de pessoas no prédio", "manter a rede física entre as zonas"}
+voce = {"atualizar o sistema operacional da máquina EC2", "escolher quem pode apagar arquivos do bucket", "ativar a MFA da conta"}
+assert set(DA_NUVEM) == aws, "DA_NUVEM deve ter as 3 situações do prédio, do hardware e da rede física."
+assert set(NA_NUVEM) == voce, "NA_NUVEM deve ter as 3 situações de sistema operacional, permissões e MFA."
+for s in aws:
+    assert quem_resolve(s) == "AWS", f"quem_resolve({s!r}) deveria ser 'AWS'."
+for s in voce:
+    assert quem_resolve(s) == "você", f"quem_resolve({s!r}) deveria ser 'você'."
+assert quem_resolve("pedir pizza") == "não sei", "Para situações fora das listas, devolva 'não sei'."
+  </script>
+  <details><summary>Dica</summary><p>Hardware, prédio e rede física são segurança <b>da</b> nuvem (AWS). Sistema da sua máquina, permissões e MFA são segurança <b>na</b> nuvem (você). Na função: <code>if situacao in DA_NUVEM: return "AWS"</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>SITUACOES = [
+    "trocar um disco quebrado no data center",
+    "atualizar o sistema operacional da máquina EC2",
+    "controlar a entrada de pessoas no prédio",
+    "escolher quem pode apagar arquivos do bucket",
+    "ativar a MFA da conta",
+    "manter a rede física entre as zonas",
+]
+
+DA_NUVEM = [
+    "trocar um disco quebrado no data center",
+    "controlar a entrada de pessoas no prédio",
+    "manter a rede física entre as zonas",
+]
+NA_NUVEM = [
+    "atualizar o sistema operacional da máquina EC2",
+    "escolher quem pode apagar arquivos do bucket",
+    "ativar a MFA da conta",
+]
+
+def quem_resolve(situacao):
+    if situacao in DA_NUVEM:
+        return "AWS"
+    if situacao in NA_NUVEM:
+        return "você"
+    return "não sei"
+
+for s in SITUACOES:
+    print(quem_resolve(s), "->", s)</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/01-o-que-e-nuvem-e-aws-ex3" data-titulo="Exercício 3 · De qual região é esta zona?">
+  <p class="py-enunciado">O nome de uma zona de disponibilidade é o código da região seguido de <b>uma letra</b>. Escreva <code>regiao_da_zona(zona)</code> que devolve o código da região (ex.: <code>"sa-east-1a"</code> → <code>"sa-east-1"</code>). Depois escreva <code>zonas_por_regiao(zonas)</code> que recebe uma lista de zonas e devolve um dicionário <code>{regiao: quantidade_de_zonas}</code>.</p>
+  <textarea class="py-codigo">def regiao_da_zona(zona):
+    pass
+
+def zonas_por_regiao(zonas):
+    contagem = {}
+    # para cada zona, descubra a região e some 1
+    return contagem
+
+print(regiao_da_zona("sa-east-1a"))
+print(zonas_por_regiao(["sa-east-1a", "sa-east-1b", "us-east-1a", "sa-east-1c"]))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert regiao_da_zona("sa-east-1a") == "sa-east-1", "regiao_da_zona('sa-east-1a') deveria ser 'sa-east-1'."
+assert regiao_da_zona("us-east-1f") == "us-east-1", "Tire só a última letra."
+assert regiao_da_zona("ap-southeast-2b") == "ap-southeast-2", "Funciona para qualquer região: tire a última letra."
+r = zonas_por_regiao(["sa-east-1a", "sa-east-1b", "us-east-1a", "sa-east-1c"])
+assert r == {"sa-east-1": 3, "us-east-1": 1}, f"Esperado {{'sa-east-1': 3, 'us-east-1': 1}}, veio {r}."
+assert zonas_por_regiao([]) == {}, "Lista vazia deve dar dicionário vazio."
+  </script>
+  <details><summary>Dica</summary><p>Fatiamento: <code>zona[:-1]</code> é o texto sem o último caractere. Para contar: <code>contagem[r] = contagem.get(r, 0) + 1</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def regiao_da_zona(zona):
+    return zona[:-1]
+
+def zonas_por_regiao(zonas):
+    contagem = {}
+    for z in zonas:
+        r = regiao_da_zona(z)
+        contagem[r] = contagem.get(r, 0) + 1
+    return contagem
+
+print(regiao_da_zona("sa-east-1a"))
+print(zonas_por_regiao(["sa-east-1a", "sa-east-1b", "us-east-1a", "sa-east-1c"]))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/01-o-que-e-nuvem-e-aws-ex4" data-titulo="Exercício 4 · Espalhe entre as zonas">
+  <p class="py-enunciado">Para um sistema aguentar a queda de uma zona, as máquinas são distribuídas entre zonas diferentes, em rodízio: a 1ª vai para a 1ª zona, a 2ª para a 2ª, e assim por diante, voltando ao começo quando as zonas acabam. Escreva <code>espalhar(maquinas, zonas)</code> que devolve um dicionário <code>{zona: [máquinas]}</code>, com <b>todas</b> as zonas como chave (mesmo as que ficarem vazias).</p>
+  <textarea class="py-codigo">def espalhar(maquinas, zonas):
+    resultado = {z: [] for z in zonas}
+    # use enumerate e o resto da divisão (%) para escolher a zona
+    return resultado
+
+print(espalhar(["web1", "web2", "web3", "web4", "web5"], ["sa-east-1a", "sa-east-1b", "sa-east-1c"]))</textarea>
+  <script type="text/x-python" class="py-testes">
+r = espalhar(["web1", "web2", "web3", "web4", "web5"], ["sa-east-1a", "sa-east-1b", "sa-east-1c"])
+assert r == {"sa-east-1a": ["web1", "web4"], "sa-east-1b": ["web2", "web5"], "sa-east-1c": ["web3"]}, f"Distribuição errada: {r}"
+r2 = espalhar(["a"], ["z1", "z2"])
+assert r2 == {"z1": ["a"], "z2": []}, "Zonas sem máquina também aparecem, com lista vazia."
+assert espalhar([], ["z1"]) == {"z1": []}, "Sem máquinas, cada zona fica com lista vazia."
+  </script>
+  <details><summary>Dica</summary><p><code>for i, m in enumerate(maquinas):</code> dá a posição <code>i</code> de cada máquina. A zona é <code>zonas[i % len(zonas)]</code>: o <code>%</code> faz a conta “dar a volta”.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def espalhar(maquinas, zonas):
+    resultado = {z: [] for z in zonas}
+    for i, m in enumerate(maquinas):
+        zona = zonas[i % len(zonas)]
+        resultado[zona].append(m)
+    return resultado
+
+print(espalhar(["web1", "web2", "web3", "web4", "web5"], ["sa-east-1a", "sa-east-1b", "sa-east-1c"]))</code></pre></details>
+</div>
+
+<div class="atividade" data-id="aws-cloud/01-o-que-e-nuvem-e-aws-at2"><b>Atividade 2 · IaaS, PaaS ou SaaS? (no papel)</b>
+Pense em cinco serviços que você usa ou já ouviu falar (e-mail na web, armazenamento de fotos, uma máquina virtual, uma plataforma onde você só envia o código do site, um editor de planilhas online). Para cada um, escreva: é IaaS, PaaS ou SaaS? O que <b>você</b> precisa cuidar nele, e o que fica com o provedor?
+<br><b>Resultado esperado:</b> uma tabela de 5 linhas. Se em algum item você respondeu “eu cuido do sistema operacional”, ele é IaaS.</div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=97l0Ahu2efE" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/97l0Ahu2efE/hqdefault.jpg" alt="" loading="lazy"><span>Cloud Computing (Computação em Nuvem) // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=8JI9wQ8sUdQ" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/8JI9wQ8sUdQ/hqdefault.jpg" alt="" loading="lazy"><span>O que é a AWS?<small>AWS Developers LATAM · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=5czsMlRc7Wk" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/5czsMlRc7Wk/hqdefault.jpg" alt="" loading="lazy"><span>IaaS, PaaS e SaaS na Computação em Nuvem<small>Dicionário de Informática · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.aws.amazon.com/pt_br/whitepapers/latest/aws-overview/what-is-cloud-computing.html" target="_blank" rel="noopener">O que é computação em nuvem?</a> e <a href="https://docs.aws.amazon.com/pt_br/whitepapers/latest/aws-overview/types-of-cloud-computing.html" target="_blank" rel="noopener">Tipos de computação em nuvem</a>, na visão geral oficial da AWS (em português).</li>
+  <li><a href="https://aws.amazon.com/pt/compliance/shared-responsibility-model/" target="_blank" rel="noopener">Modelo de responsabilidade compartilhada</a> (AWS, em português).</li>
+  <li><a href="https://docs.aws.amazon.com/pt_br/global-infrastructure/latest/regions/aws-regions.html" target="_blank" rel="noopener">Regiões da AWS</a>: a lista oficial de códigos de região.</li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="Na nuvem você aluga recursos pela internet quando precisa e paga pelo uso, em vez de comprar servidores antes.">
+  <div class="q">1. O que melhor descreve computação em nuvem?</div>
+  <button class="op">Guardar arquivos só no celular, sem usar computador</button>
+  <button class="op">Comprar servidores e instalar na própria empresa</button>
+  <button class="op">Alugar recursos de computação pela internet e pagar pelo uso</button>
+  <button class="op">Usar a internet sem fio em vez da internet a cabo</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="No IaaS, como o EC2, você recebe a máquina virtual e cuida do sistema operacional e dos programas.">
+  <div class="q">2. Em qual modelo você é responsável pelo sistema operacional da máquina?</div>
+  <button class="op">IaaS, como as máquinas virtuais do EC2</button>
+  <button class="op">SaaS, como um e-mail usado pelo navegador</button>
+  <button class="op">PaaS, onde você envia só o código do sistema</button>
+  <button class="op">Em nenhum deles, o provedor sempre cuida disso</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Uma zona de disponibilidade é um ou mais data centers dentro de uma região, isolados das outras zonas.">
+  <div class="q">3. O que é uma zona de disponibilidade?</div>
+  <button class="op">Um país inteiro onde a AWS vende os seus serviços</button>
+  <button class="op">O horário do dia em que a AWS cobra mais barato</button>
+  <button class="op">Uma lista dos serviços que estão disponíveis na conta</button>
+  <button class="op">Um ou mais data centers isolados dentro de uma região</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Permissões de acesso aos seus dados são segurança NA nuvem, responsabilidade do cliente.">
+  <div class="q">4. Pelo modelo de responsabilidade compartilhada, quem deve impedir que um bucket privado fique aberto para a internet?</div>
+  <button class="op">A AWS, que cuida de toda a segurança da conta</button>
+  <button class="op">Você, porque configurar o acesso aos dados é seu</button>
+  <button class="op">O provedor de internet que você usa em casa</button>
+  <button class="op">Ninguém, porque buckets são sempre públicos</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O --endpoint-url manda os pedidos para o imitador local. Na AWS de verdade não se usa essa opção.">
+  <div class="q">5. Para que serve o <code>--endpoint-url http://localhost:5000</code> nos comandos do laboratório?</div>
+  <button class="op">Para criar uma conta nova na AWS de verdade</button>
+  <button class="op">Para deixar o comando mais rápido na AWS real</button>
+  <button class="op">Para mandar o comando ao Moto, que imita a AWS</button>
+  <button class="op">Para escolher a região de São Paulo automaticamente</button>
+</div>
+
+<footer class="fim">Dúvidas? <a class="duvida" href="https://github.com/LuizH12380/pensar-antes-de-codar/issues/new">Tirar dúvida ou avisar erro no GitHub</a>.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

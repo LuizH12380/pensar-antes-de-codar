@@ -1,0 +1,68 @@
+# Testa a cada push e pull request. Faz deploy na AWS só em push para a main.
+# Antes do primeiro deploy, siga o README (pilha infra/github-oidc.yaml e
+# variáveis AWS_ROLE_ARN e AWS_REGION no GitHub). Sem a variável AWS_ROLE_ARN,
+# o job de deploy é pulado e só os testes rodam.
+name: testar-e-publicar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -v
+
+  deploy:
+    needs: testes
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # necessário para o OIDC: o GitHub emite um token de curta duração
+      contents: read
+    env:
+      PILHA: tarefas-serverless
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: aws-actions/setup-sam@v3
+        with:
+          use-installer: true
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Quem sou eu na AWS? (confere o OIDC)
+        run: aws sts get-caller-identity
+
+      - name: Build e deploy da infraestrutura (SAM)
+        run: |
+          sam build
+          sam deploy --stack-name "$PILHA" --resolve-s3 \
+            --capabilities CAPABILITY_IAM \
+            --no-confirm-changeset --no-fail-on-empty-changeset
+
+      - name: Publicar o site no S3 apontando para a API
+        run: |
+          saida() {
+            aws cloudformation describe-stacks --stack-name "$PILHA" \
+              --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
+          }
+          URL_API=$(saida UrlApi)
+          BUCKET=$(saida BucketSite)
+          echo "window.API_URL = \"$URL_API\";" > site/config.js
+          aws s3 sync site/ "s3://$BUCKET/" --delete
+          echo "Site publicado em: $(saida UrlSite)"

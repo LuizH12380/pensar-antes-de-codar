@@ -1,8 +1,85 @@
 window.CATALOGO = {
  "titulo": "Do Zero ao Dev",
  "subtitulo": "Plataforma de estudos",
- "descricao": "Cursos gratuitos em português para começar na programação: lógica com Python, terminal e Git, web e redes, segurança, e uma trilha avançada para programar com IA.",
+ "descricao": "Cursos gratuitos em português para começar na programação: lógica com Python, terminal e Git, web e redes, segurança, PHP, AWS e uma trilha avançada para programar com IA.",
  "cursos": [
+  {
+   "id": "aws-cloud",
+   "titulo": "AWS e computação em nuvem",
+   "nivel": "Para quem está começando",
+   "ordem": 6,
+   "cor": "#FBBF24",
+   "descricao": "Entenda a nuvem e use os serviços mais pedidos da AWS: IAM, S3, EC2, Lambda, bancos de dados e deploy automático, sem levar susto na fatura.",
+   "extra": "laboratório local que imita a AWS, sem gastar nada",
+   "aulas": [
+    {
+     "id": "01-o-que-e-nuvem-e-aws",
+     "titulo": "O que é nuvem e o que é a AWS",
+     "arquivo": "cursos/aws-cloud/01-o-que-e-nuvem-e-aws.html",
+     "minutos": 25
+    },
+    {
+     "id": "02-conta-segura-e-custos",
+     "titulo": "Conta segura e controle de custos",
+     "arquivo": "cursos/aws-cloud/02-conta-segura-e-custos.html",
+     "minutos": 25
+    },
+    {
+     "id": "03-iam-usuarios-papeis-e-politicas",
+     "titulo": "IAM: usuários, papéis e políticas",
+     "arquivo": "cursos/aws-cloud/03-iam-usuarios-papeis-e-politicas.html",
+     "minutos": 35
+    },
+    {
+     "id": "04-aws-cli",
+     "titulo": "AWS CLI: a AWS pelo terminal",
+     "arquivo": "cursos/aws-cloud/04-aws-cli.html",
+     "minutos": 30
+    },
+    {
+     "id": "05-s3-armazenamento-e-site-estatico",
+     "titulo": "S3: armazenamento e site estático",
+     "arquivo": "cursos/aws-cloud/05-s3-armazenamento-e-site-estatico.html",
+     "minutos": 30
+    },
+    {
+     "id": "06-ec2-e-redes-vpc",
+     "titulo": "EC2 e redes: VPC, sub-redes e security groups",
+     "arquivo": "cursos/aws-cloud/06-ec2-e-redes-vpc.html",
+     "minutos": 35
+    },
+    {
+     "id": "07-bancos-rds-e-dynamodb",
+     "titulo": "Bancos de dados: RDS e DynamoDB",
+     "arquivo": "cursos/aws-cloud/07-bancos-rds-e-dynamodb.html",
+     "minutos": 30
+    },
+    {
+     "id": "08-serverless-lambda-e-api-gateway",
+     "titulo": "Serverless: Lambda e API Gateway",
+     "arquivo": "cursos/aws-cloud/08-serverless-lambda-e-api-gateway.html",
+     "minutos": 35
+    },
+    {
+     "id": "09-infraestrutura-como-codigo-e-ci-cd",
+     "titulo": "Infraestrutura como código e deploy com GitHub Actions",
+     "arquivo": "cursos/aws-cloud/09-infraestrutura-como-codigo-e-ci-cd.html",
+     "minutos": 35
+    },
+    {
+     "id": "10-monitoramento-e-boas-praticas",
+     "titulo": "Monitoramento, boas práticas e certificação",
+     "arquivo": "cursos/aws-cloud/10-monitoramento-e-boas-praticas.html",
+     "minutos": 30
+    },
+    {
+     "id": "11-projeto-api-serverless",
+     "titulo": "Projeto: API serverless com site no S3",
+     "arquivo": "cursos/aws-cloud/11-projeto-api-serverless.html",
+     "minutos": 45
+    }
+   ]
+  },
   {
    "id": "git-github",
    "titulo": "Terminal, Git e GitHub",

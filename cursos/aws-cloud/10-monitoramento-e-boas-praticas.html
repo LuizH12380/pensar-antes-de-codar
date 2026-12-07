@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monitoramento, boas práticas e certificação · AWS e computação em nuvem</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+  .checklist li { margin: .3rem 0; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">AWS e computação em nuvem · Aula 10 de 11</p>
+  <h1>Monitoramento, boas práticas e certificação</h1>
+  <p class="lead">Colocar no ar é metade do trabalho. A outra metade é <b>saber o que está acontecendo</b>: se a API está com erro, quem mudou uma configuração, quanto a conta vai custar. Nesta aula você vai usar o <b>Amazon CloudWatch</b> (métricas, logs e alarmes) e o <b>AWS CloudTrail</b> (quem fez o quê), conhecer os 6 pilares do <b>AWS Well-Architected</b>, sair com um checklist de custos e segurança e entender o caminho das certificações da AWS.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#porque">Por que monitorar</a></li>
+    <li><a href="#cloudwatch">CloudWatch: métricas, logs e alarmes</a></li>
+    <li><a href="#cloudtrail">CloudTrail: quem fez o quê</a></li>
+    <li><a href="#wa">AWS Well-Architected: os 6 pilares</a></li>
+    <li><a href="#checklist">Checklist de custos e segurança</a></li>
+    <li><a href="#certificacao">Caminho de certificação</a></li>
+    <li><a href="#praticar">Pratique no navegador</a></li>
+    <li><a href="#lab">Laboratório no seu computador</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="porque">1. Por que monitorar</h2>
+<p>Sem monitoramento, você descobre que a API caiu quando um usuário reclama, e descobre o bucket público quando alguém já baixou os arquivos. Monitorar é fazer o sistema <b>contar</b> o que está acontecendo, de três jeitos complementares:</p>
+<ul>
+  <li><b>Métricas</b>: números ao longo do tempo (“12 erros nos últimos 5 minutos”).</li>
+  <li><b>Logs</b>: o texto detalhado de cada acontecimento (“erro na linha 42: tabela não encontrada”).</li>
+  <li><b>Trilha de auditoria</b>: quem fez cada mudança na conta (“o usuário X apagou a tabela às 14h03”).</li>
+</ul>
+<div class="analogia"><b>Analogia</b>
+Pense num carro. O <b>painel</b> mostra números o tempo todo (velocidade, temperatura): são as métricas. A <b>luz de alerta</b> que acende quando o motor esquenta é o alarme. O <b>relatório da oficina</b> explica em detalhe o que houve: são os logs. E o <b>registro de quem pegou a chave</b> do carro e quando é a trilha de auditoria.</div>
+
+<figure>
+  <img src="assets/10-observabilidade.svg" alt="Diagrama: Lambda, API Gateway e DynamoDB enviam números a cada minuto, como Invocations, Errors e Duration, para as métricas do CloudWatch. A Lambda envia o que imprime e os erros para o CloudWatch Logs. Um alarme confere se Errors foi maior que zero em 5 minutos; se sim, entra em ALARM e avisa por e-mail pelo SNS. Pessoas, scripts e o GitHub Actions fazem chamadas de API que o CloudTrail registra: quem, o quê, quando e de onde." style="max-width:820px;margin:0 auto">
+  <figcaption>CloudWatch olha <b>como os recursos estão</b>. CloudTrail olha <b>o que as pessoas e programas fizeram</b> na conta.</figcaption>
+</figure>
+
+<h2 id="cloudwatch">2. CloudWatch: métricas, logs e alarmes</h2>
+<h3>Métricas</h3>
+<p>Muitos serviços enviam métricas ao <b>Amazon CloudWatch</b> sozinhos. Cada métrica tem um <b>namespace</b> (o “sobrenome” do serviço, como <code>AWS/Lambda</code>), um <b>nome</b> e <b>dimensões</b> (qual recurso). Algumas da Lambda, por exemplo:</p>
+<ul>
+  <li><code>Invocations</code>: quantas vezes a função foi chamada.</li>
+  <li><code>Errors</code>: quantas chamadas terminaram com erro.</li>
+  <li><code>Duration</code>: quanto tempo cada execução levou.</li>
+  <li><code>Throttles</code>: quantas chamadas foram recusadas por excesso de pedidos ao mesmo tempo.</li>
+</ul>
+<p>Você olha as métricas por <b>período</b> (por exemplo, de 5 em 5 minutos) e com uma <b>estatística</b>: soma, média, máximo…</p>
+
+<h3>Logs</h3>
+<p>O <b>CloudWatch Logs</b> guarda texto. Os logs ficam em <b>grupos</b> (um por função Lambda, por exemplo <code>/aws/lambda/tarefas</code>), e cada grupo tem <b>fluxos</b> (<i>streams</i>). Dois cuidados:</p>
+<ul>
+  <li><b>Retenção</b>: por padrão, os logs são guardados para sempre, e você paga pelo armazenamento. Defina por quantos dias guardar (no projeto da aula 11 são 14).</li>
+  <li><b>Conteúdo</b>: nada de senha, token ou dado pessoal completo no log (aula 8).</li>
+</ul>
+<p>Para pesquisar, existe o <b>CloudWatch Logs Insights</b>, que tem uma linguagem de consulta própria para filtrar e contar linhas de log.</p>
+
+<h3>Alarmes</h3>
+<p>Um <b>alarme</b> observa uma métrica e muda de <b>estado</b> quando uma regra é atingida:</p>
+<table>
+  <thead><tr><th>Estado</th><th>Significa</th></tr></thead>
+  <tbody>
+    <tr><td><code>OK</code></td><td>A métrica está dentro do limite.</td></tr>
+    <tr><td><code>ALARM</code></td><td>A métrica passou do limite pelo número de períodos configurado.</td></tr>
+    <tr><td><code>INSUFFICIENT_DATA</code></td><td>Ainda não há dados suficientes para decidir (comum logo depois de criar o alarme).</td></tr>
+  </tbody>
+</table>
+<p>Exemplo de regra: “se a <b>soma</b> de <code>Errors</code> for <b>maior que 0</b> em <b>1 período de 5 minutos</b>, entre em ALARM”. Ao entrar em ALARM, o alarme pode avisar alguém, normalmente por um tópico do <b>Amazon SNS</b> (serviço de notificações) que manda e-mail. O alerta de orçamento que você criou na aula 2 segue a mesma ideia, mas olhando custos.</p>
+<div class="armadilha"><b>Armadilhas</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Alarme que toca toda hora</b> vira ruído, e ruído é ignorado. Comece com poucos alarmes que importam (erros da API, custo).</li>
+  <li><b>Esquecer que falta de dados é informação.</b> Uma função que parou de ser chamada não gera erro nenhum. Decida o que o alarme faz quando não há dados (opção <code>--treat-missing-data</code>).</li>
+  <li><b>Logs sem retenção</b> crescem para sempre e aparecem na fatura meses depois.</li>
+</ul></div>
+
+<h2 id="cloudtrail">3. CloudTrail: quem fez o quê</h2>
+<p>Toda ação na AWS, seja um clique no console, um comando da CLI ou o deploy do GitHub Actions, é uma <b>chamada de API</b>. O <b>AWS CloudTrail</b> registra essas chamadas: <b>quem</b> (usuário ou papel), <b>o quê</b> (por exemplo <code>DeleteTable</code>), <b>quando</b>, <b>de onde</b> (endereço IP) e se deu certo.</p>
+<p>Segundo a documentação, o CloudTrail já vem ativado em toda conta: o <b>histórico de eventos</b> mostra os <b>últimos 90 dias</b> de eventos de gerenciamento de cada região, e não há cobrança do CloudTrail para visualizá-lo. Para guardar por mais tempo, você cria uma <b>trilha</b> (<i>trail</i>) que grava os eventos num bucket do S3.</p>
+<p>Exemplos do que procurar:</p>
+<ul>
+  <li>Uso da conta <b>root</b> (aula 2: ela só deveria ser usada em casos raros).</li>
+  <li>Logins no console que <b>falharam</b> várias vezes.</li>
+  <li>Alguém tentando <b>desligar a auditoria</b> (<code>StopLogging</code>, <code>DeleteTrail</code>).</li>
+  <li>Mudanças de permissão (<code>AttachRolePolicy</code>, <code>PutBucketPolicy</code>).</li>
+</ul>
+<div class="ideia"><b>Ideia central</b>
+<b>CloudWatch</b> responde “como está o sistema?” (métricas, logs, alarmes). <b>CloudTrail</b> responde “quem mexeu na conta?” (auditoria). Você precisa dos dois.</div>
+
+<h2 id="wa">4. AWS Well-Architected: os 6 pilares</h2>
+<p>O <b>AWS Well-Architected Framework</b> é um guia da AWS com boas práticas para projetar sistemas na nuvem, organizado em <b>seis pilares</b>. Os nomes abaixo são os da documentação em português:</p>
+<table>
+  <thead><tr><th>Pilar</th><th>Pergunta que ele faz</th><th>No nosso curso</th></tr></thead>
+  <tbody>
+    <tr><td><b>Excelência operacional</b></td><td>Você consegue operar, observar e melhorar o sistema?</td><td>IaC (aula 9), logs e alarmes (esta aula)</td></tr>
+    <tr><td><b>Segurança</b></td><td>Os dados e o acesso estão protegidos?</td><td>IAM e menor privilégio (aula 3), banco privado (aula 7), OIDC (aula 9)</td></tr>
+    <tr><td><b>Confiabilidade</b></td><td>O sistema continua funcionando quando algo falha?</td><td>Multi-AZ e backups (aula 7)</td></tr>
+    <tr><td><b>Eficiência de performance</b></td><td>Você usa o recurso certo, do tamanho certo?</td><td>Escolher entre EC2, Lambda, RDS e DynamoDB (aulas 6 a 8)</td></tr>
+    <tr><td><b>Otimização de custos</b></td><td>Você paga só pelo que precisa?</td><td>Alertas de orçamento (aula 2), serverless e apagar o que não usa</td></tr>
+    <tr><td><b>Sustentabilidade</b></td><td>Você reduz o desperdício de energia e recursos?</td><td>Não deixar máquinas ociosas, usar serviços gerenciados</td></tr>
+  </tbody>
+</table>
+<p>A AWS também oferece no console a ferramenta <b>AWS Well-Architected Tool</b>, com perguntas para revisar uma carga de trabalho pilar por pilar.</p>
+
+<h2 id="checklist">5. Checklist de custos e segurança</h2>
+<p>Use esta lista em toda conta de estudos e em todo projeto, antes e depois de mexer:</p>
+<p><b>Custos</b></p>
+<ul class="checklist">
+  <li>☐ Alerta de orçamento (AWS Budgets) configurado e enviando e-mail (aula 2).</li>
+  <li>☐ Toda instância EC2 e todo banco RDS ligado tem um motivo; os de estudo são <b>apagados</b> no mesmo dia.</li>
+  <li>☐ Snapshots e volumes órfãos (de máquinas que já não existem) foram apagados.</li>
+  <li>☐ Grupos de logs com retenção definida.</li>
+  <li>☐ Recursos com a tag <code>projeto</code>, para saber de quem é cada custo.</li>
+  <li>☐ Projeto em IaC: um comando apaga tudo (aula 9).</li>
+  <li>☐ Conferiu a página de preços e o que o nível gratuito cobre <b>antes</b> de criar algo novo.</li>
+</ul>
+<p><b>Segurança</b></p>
+<ul class="checklist">
+  <li>☐ Conta root com MFA e sem chaves de acesso; uso só em casos raros (aula 2).</li>
+  <li>☐ No dia a dia, usuários e papéis com <b>menor privilégio</b> (aula 3).</li>
+  <li>☐ Nenhuma chave de acesso no código ou no GitHub; deploy com OIDC (aula 9).</li>
+  <li>☐ Buckets com bloqueio de acesso público, exceto o do site, e só com leitura (aula 5).</li>
+  <li>☐ Security groups sem SSH (22) ou RDP (3389) abertos para <code>0.0.0.0/0</code> (aula 6).</li>
+  <li>☐ Bancos sem acesso público, com backup e criptografia (aula 7).</li>
+  <li>☐ CloudTrail consultado de vez em quando; trilha criada se for um projeto sério.</li>
+</ul>
+
+<h2 id="certificacao">6. Caminho de certificação</h2>
+<p>Certificações da AWS são provas que comprovam conhecimento. Não substituem projetos no portfólio, mas ajudam a organizar o estudo e aparecem em vagas. Um caminho comum para quem está começando é este:</p>
+<ol>
+  <li><b>AWS Certified Cloud Practitioner</b>: nível fundamental (<i>Foundational</i>). Cobre conceitos de nuvem, segurança, os principais serviços e cobrança. O guia do exame diz que ele <b>não</b> cobra programação nem projeto de arquitetura. Este curso cobre boa parte do conteúdo.</li>
+  <li><b>AWS Certified Solutions Architect – Associate</b>: nível associado. Cobra <b>projetar</b> soluções seguras, resilientes, de alto desempenho e com custo otimizado, com base no Well-Architected. O guia recomenda pelo menos um ano de experiência prática.</li>
+</ol>
+<p>Dados conferidos nas páginas oficiais da AWS Certification e nos guias dos exames em <b>07/12/2026</b> (podem mudar; confira antes de agendar):</p>
+<table>
+  <thead><tr><th></th><th>Cloud Practitioner</th><th>Solutions Architect – Associate</th></tr></thead>
+  <tbody>
+    <tr><td><b>Código da versão atual</b></td><td>CLF-C02</td><td>SAA-C03</td></tr>
+    <tr><td><b>Questões</b></td><td>65 (50 valem nota e 15 não pontuadas)</td><td>65 (50 valem nota e 15 não pontuadas)</td></tr>
+    <tr><td><b>Tipo</b></td><td>Múltipla escolha ou múltipla resposta</td><td>Múltipla escolha ou múltipla resposta</td></tr>
+    <tr><td><b>Duração</b></td><td>90 minutos</td><td>130 minutos</td></tr>
+    <tr><td><b>Nota para passar</b></td><td>700, numa escala de 100 a 1.000</td><td>720, numa escala de 100 a 1.000</td></tr>
+    <tr><td><b>Valor</b></td><td>US$ 100</td><td>US$ 150</td></tr>
+    <tr><td><b>Em português (Brasil)?</b></td><td>Sim</td><td>Sim</td></tr>
+    <tr><td><b>Validade</b></td><td>3 anos</td><td>3 anos</td></tr>
+    <tr><td><b>Domínios e pesos</b></td><td>Conceitos da nuvem 24%, Segurança e conformidade 30%, Tecnologia e serviços 34%, Cobrança, preços e suporte 12%</td><td>Arquiteturas seguras 30%, resilientes 26%, de alto desempenho 24%, com custo otimizado 20%</td></tr>
+  </tbody>
+</table>
+<p>A página do Cloud Practitioner informa ainda que a prova pode ser feita num centro de testes da Pearson VUE ou on-line, com supervisão, e que o valor pode variar com o câmbio e impostos. Fontes: <a href="https://aws.amazon.com/pt/certification/certified-cloud-practitioner/" target="_blank" rel="noopener">página do Cloud Practitioner</a>, <a href="https://docs.aws.amazon.com/pt_br/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html" target="_blank" rel="noopener">guia do exame CLF-C02</a>, <a href="https://aws.amazon.com/pt/certification/certified-solutions-architect-associate/" target="_blank" rel="noopener">página do Solutions Architect – Associate</a> e <a href="https://docs.aws.amazon.com/pt_br/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html" target="_blank" rel="noopener">guia do exame SAA-C03</a>.</p>
+<div class="armadilha"><b>Cuidado com atalhos</b>
+Decorar simulados “vazados” viola as regras do programa de certificação e não ensina nada. Estude pelo guia do exame, faça os laboratórios (como os deste curso) e use simulados apenas para descobrir o que ainda falta estudar.</div>
+
+<h2 id="praticar">7. Pratique no navegador</h2>
+
+<div class="py" data-id="aws-cloud/10-monitoramento-e-boas-praticas-ex1" data-titulo="Exercício 1 · Pense como um alarme">
+  <p class="py-enunciado">Escreva <code>estado_alarme(valores, limite, periodos)</code>. <code>valores</code> é a lista de valores da métrica, um por período, do mais antigo ao mais recente. Regras:<br>
+  • menos valores do que <code>periodos</code> → <code>"INSUFFICIENT_DATA"</code>;<br>
+  • os <b>últimos</b> <code>periodos</code> valores <b>todos maiores</b> que <code>limite</code> → <code>"ALARM"</code>;<br>
+  • senão → <code>"OK"</code>.</p>
+  <textarea class="py-codigo">def estado_alarme(valores, limite, periodos):
+    pass
+
+erros_por_5min = [0, 0, 1, 0, 4, 7]
+print(estado_alarme(erros_por_5min, limite=0, periodos=2))   # os dois últimos (4 e 7) passam de 0
+print(estado_alarme(erros_por_5min, limite=5, periodos=2))   # 4 não passa de 5</textarea>
+  <script type="text/x-python" class="py-testes">
+assert estado_alarme([0, 0, 1, 0, 4, 7], 0, 2) == "ALARM", "Os 2 últimos (4 e 7) são > 0: ALARM."
+assert estado_alarme([0, 0, 1, 0, 4, 7], 5, 2) == "OK", "4 não é > 5: OK."
+assert estado_alarme([3], 0, 3) == "INSUFFICIENT_DATA", "Só 1 valor e 3 períodos exigidos: INSUFFICIENT_DATA."
+assert estado_alarme([], 0, 1) == "INSUFFICIENT_DATA", "Sem dados: INSUFFICIENT_DATA."
+assert estado_alarme([9, 9, 0], 0, 1) == "OK", "Só o último conta quando periodos=1."
+assert estado_alarme([5, 5, 5], 5, 3) == "OK", "Igual ao limite não é maior: OK."
+  </script>
+  <details><summary>Dica</summary><p><code>ultimos = valores[-periodos:]</code> pega os últimos. Antes, confira <code>if len(valores) &lt; periodos</code>. Para “todos maiores”: <code>all(v &gt; limite for v in ultimos)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def estado_alarme(valores, limite, periodos):
+    if len(valores) &lt; periodos:
+        return "INSUFFICIENT_DATA"
+    ultimos = valores[-periodos:]
+    if all(v &gt; limite for v in ultimos):
+        return "ALARM"
+    return "OK"
+
+erros_por_5min = [0, 0, 1, 0, 4, 7]
+print(estado_alarme(erros_por_5min, limite=0, periodos=2))
+print(estado_alarme(erros_por_5min, limite=5, periodos=2))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/10-monitoramento-e-boas-praticas-ex2" data-titulo="Exercício 2 · Lendo as linhas REPORT da Lambda">
+  <p class="py-enunciado">As linhas abaixo têm o formato real das linhas <code>REPORT</code> que você viu na aula 8 (campos separados por tabulação, <code>\t</code>). Escreva <code>resumo(linhas)</code> que devolve um dicionário com:<br>
+  • <code>"chamadas"</code>: quantas linhas começam com <code>REPORT</code> (ignore as outras);<br>
+  • <code>"cold_starts"</code>: quantas delas têm <code>Init Duration</code>;<br>
+  • <code>"media_ms"</code>: a média do campo <code>Duration</code> (não o <code>Billed</code>, nem o <code>Init</code>), arredondada com <code>round(x, 2)</code>; <code>0</code> se não houver chamadas.</p>
+  <textarea class="py-codigo">linhas = [
+    "START RequestId: a1 Version: $LATEST",
+    "REPORT RequestId: a1\tInit Duration: 403.10 ms\tDuration: 4.04 ms\tBilled Duration: 5 ms\tMemory Size: 128 MB\tMax Memory Used: 26 MB\t",
+    "REPORT RequestId: b2\tDuration: 2.50 ms\tBilled Duration: 3 ms\tMemory Size: 128 MB\tMax Memory Used: 26 MB\t",
+    "REPORT RequestId: c3\tDuration: 3.46 ms\tBilled Duration: 4 ms\tMemory Size: 128 MB\tMax Memory Used: 27 MB\t",
+    "END RequestId: c3",
+]
+
+def resumo(linhas):
+    pass
+
+print(resumo(linhas))</textarea>
+  <script type="text/x-python" class="py-testes">
+r = resumo(linhas)
+assert isinstance(r, dict), "resumo deve devolver um dicionário."
+assert r.get("chamadas") == 3, f"São 3 linhas REPORT. Veio: {r.get('chamadas')}"
+assert r.get("cold_starts") == 1, f"Só a primeira tem Init Duration. Veio: {r.get('cold_starts')}"
+assert r.get("media_ms") == 3.33, f"Média de 4.04, 2.50 e 3.46 = 3.33. Veio: {r.get('media_ms')} (cuidado para não pegar o Billed Duration nem o Init Duration)"
+assert resumo(["START x", "END x"]) == {"chamadas": 0, "cold_starts": 0, "media_ms": 0}, "Sem REPORT: zeros."
+  </script>
+  <details><summary>Dica</summary><p>Para cada linha REPORT, faça <code>campos = linha.split("\t")</code>. O campo certo é aquele que <b>começa com</b> <code>"Duration: "</code> (os outros começam com <code>"Init Duration"</code> e <code>"Billed Duration"</code>). Pegue o número com <code>float(campo.split()[1])</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>linhas = [
+    "START RequestId: a1 Version: $LATEST",
+    "REPORT RequestId: a1\tInit Duration: 403.10 ms\tDuration: 4.04 ms\tBilled Duration: 5 ms\tMemory Size: 128 MB\tMax Memory Used: 26 MB\t",
+    "REPORT RequestId: b2\tDuration: 2.50 ms\tBilled Duration: 3 ms\tMemory Size: 128 MB\tMax Memory Used: 26 MB\t",
+    "REPORT RequestId: c3\tDuration: 3.46 ms\tBilled Duration: 4 ms\tMemory Size: 128 MB\tMax Memory Used: 27 MB\t",
+    "END RequestId: c3",
+]
+
+def resumo(linhas):
+    duracoes = []
+    frias = 0
+    for linha in linhas:
+        if not linha.startswith("REPORT"):
+            continue
+        for campo in linha.split("\t"):
+            if campo.startswith("Init Duration"):
+                frias += 1
+            elif campo.startswith("Duration: "):
+                duracoes.append(float(campo.split()[1]))
+    media = round(sum(duracoes) / len(duracoes), 2) if duracoes else 0
+    return {"chamadas": len(duracoes), "cold_starts": frias, "media_ms": media}
+
+print(resumo(linhas))</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/10-monitoramento-e-boas-praticas-ex3" data-titulo="Exercício 3 · Caçando eventos suspeitos no CloudTrail">
+  <p class="py-enunciado">Os eventos abaixo imitam (de forma simplificada) registros do CloudTrail de uma conta de estudos. Escreva <code>alertas(eventos)</code> que devolve uma lista de textos, na ordem dos eventos:<br>
+  • <code>userIdentity.type</code> igual a <code>"Root"</code> → <code>"HORA: uso da conta root (NOME_DO_EVENTO)"</code>;<br>
+  • <code>ConsoleLogin</code> com <code>responseElements.ConsoleLogin</code> igual a <code>"Failure"</code> → <code>"HORA: login no console falhou (IP)"</code>;<br>
+  • <code>StopLogging</code> ou <code>DeleteTrail</code> → <code>"HORA: tentativa de desligar a auditoria (NOME_DO_EVENTO)"</code>.<br>
+  HORA é o <code>eventTime</code>; IP é o <code>sourceIPAddress</code>. Um evento pode gerar mais de um alerta (na ordem das regras acima).</p>
+  <textarea class="py-codigo">eventos = [
+    {"eventTime": "2026-12-01T09:00:00Z", "eventName": "PutItem",
+     "userIdentity": {"type": "AssumedRole"}, "sourceIPAddress": "dynamodb.amazonaws.com"},
+    {"eventTime": "2026-12-01T09:05:00Z", "eventName": "ConsoleLogin",
+     "userIdentity": {"type": "IAMUser"}, "sourceIPAddress": "198.51.100.7",
+     "responseElements": {"ConsoleLogin": "Failure"}},
+    {"eventTime": "2026-12-01T09:06:00Z", "eventName": "ConsoleLogin",
+     "userIdentity": {"type": "IAMUser"}, "sourceIPAddress": "198.51.100.7",
+     "responseElements": {"ConsoleLogin": "Success"}},
+    {"eventTime": "2026-12-01T09:10:00Z", "eventName": "StopLogging",
+     "userIdentity": {"type": "Root"}, "sourceIPAddress": "203.0.113.50"},
+]
+
+def alertas(eventos):
+    saida = []
+    for e in eventos:
+        hora = e["eventTime"]
+        # suas regras aqui
+    return saida
+
+for a in alertas(eventos):
+    print(a)</textarea>
+  <script type="text/x-python" class="py-testes">
+esperado = [
+    "2026-12-01T09:05:00Z: login no console falhou (198.51.100.7)",
+    "2026-12-01T09:10:00Z: uso da conta root (StopLogging)",
+    "2026-12-01T09:10:00Z: tentativa de desligar a auditoria (StopLogging)",
+]
+r = alertas(eventos)
+assert r == esperado, f"Esperava:\n{esperado}\nVeio:\n{r}"
+assert alertas([]) == [], "Sem eventos: sem alertas."
+assert alertas([{"eventTime": "t", "eventName": "DeleteTrail", "userIdentity": {"type": "IAMUser"}, "sourceIPAddress": "x"}]) == ["t: tentativa de desligar a auditoria (DeleteTrail)"]
+assert alertas([{"eventTime": "t", "eventName": "ListBuckets", "userIdentity": {"type": "IAMUser"}, "sourceIPAddress": "x"}]) == [], "Eventos sem responseElements não podem dar erro."
+  </script>
+  <details><summary>Dica</summary><p>Use <code>e.get("userIdentity", {}).get("type")</code> e <code>(e.get("responseElements") or {}).get("ConsoleLogin")</code> para não dar <code>KeyError</code>. Três <code>if</code> separados (não <code>elif</code>), porque um evento pode gerar dois alertas.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>eventos = [
+    {"eventTime": "2026-12-01T09:00:00Z", "eventName": "PutItem",
+     "userIdentity": {"type": "AssumedRole"}, "sourceIPAddress": "dynamodb.amazonaws.com"},
+    {"eventTime": "2026-12-01T09:05:00Z", "eventName": "ConsoleLogin",
+     "userIdentity": {"type": "IAMUser"}, "sourceIPAddress": "198.51.100.7",
+     "responseElements": {"ConsoleLogin": "Failure"}},
+    {"eventTime": "2026-12-01T09:06:00Z", "eventName": "ConsoleLogin",
+     "userIdentity": {"type": "IAMUser"}, "sourceIPAddress": "198.51.100.7",
+     "responseElements": {"ConsoleLogin": "Success"}},
+    {"eventTime": "2026-12-01T09:10:00Z", "eventName": "StopLogging",
+     "userIdentity": {"type": "Root"}, "sourceIPAddress": "203.0.113.50"},
+]
+
+def alertas(eventos):
+    saida = []
+    for e in eventos:
+        hora = e["eventTime"]
+        nome = e["eventName"]
+        if e.get("userIdentity", {}).get("type") == "Root":
+            saida.append(f"{hora}: uso da conta root ({nome})")
+        resposta = e.get("responseElements") or {}
+        if nome == "ConsoleLogin" and resposta.get("ConsoleLogin") == "Failure":
+            saida.append(f"{hora}: login no console falhou ({e['sourceIPAddress']})")
+        if nome in ("StopLogging", "DeleteTrail"):
+            saida.append(f"{hora}: tentativa de desligar a auditoria ({nome})")
+    return saida
+
+for a in alertas(eventos):
+    print(a)</code></pre></details>
+</div>
+
+<div class="py" data-id="aws-cloud/10-monitoramento-e-boas-praticas-ex4" data-titulo="Exercício 4 · Checklist de custos automático">
+  <p class="py-enunciado">Você exportou um inventário (fictício) dos recursos de uma conta de estudos. Escreva <code>revisar(recursos)</code> que devolve um dicionário com três listas de <code>id</code>, cada uma em ordem alfabética:<br>
+  • <code>"sem_tag"</code>: recursos sem a tag <code>projeto</code> (ou com ela vazia);<br>
+  • <code>"ligados"</code>: recursos do tipo <code>"ec2"</code> ou <code>"rds"</code> com <code>estado</code> igual a <code>"running"</code> (eles cobram por hora);<br>
+  • <code>"snapshots_orfaos"</code>: recursos do tipo <code>"snapshot"</code> cuja <code>origem</code> não é o <code>id</code> de nenhum recurso do inventário.</p>
+  <textarea class="py-codigo">recursos = [
+    {"id": "i-web", "tipo": "ec2", "estado": "running", "tags": {"projeto": "site"}},
+    {"id": "i-teste", "tipo": "ec2", "estado": "stopped", "tags": {}},
+    {"id": "db-loja", "tipo": "rds", "estado": "running", "tags": {"projeto": "loja"}},
+    {"id": "snap-1", "tipo": "snapshot", "origem": "db-loja", "tags": {"projeto": "loja"}},
+    {"id": "snap-2", "tipo": "snapshot", "origem": "db-antigo", "tags": {"projeto": ""}},
+    {"id": "tabela-tarefas", "tipo": "dynamodb", "tags": {"projeto": "tarefas"}},
+]
+
+def revisar(recursos):
+    pass
+
+print(revisar(recursos))</textarea>
+  <script type="text/x-python" class="py-testes">
+r = revisar(recursos)
+assert isinstance(r, dict), "revisar deve devolver um dicionário."
+assert r.get("sem_tag") == ["i-teste", "snap-2"], f"sem_tag esperado ['i-teste', 'snap-2'] (tag vazia também conta). Veio: {r.get('sem_tag')}"
+assert r.get("ligados") == ["db-loja", "i-web"], f"ligados esperado ['db-loja', 'i-web']. Veio: {r.get('ligados')}"
+assert r.get("snapshots_orfaos") == ["snap-2"], f"snap-2 vem de db-antigo, que não existe mais. Veio: {r.get('snapshots_orfaos')}"
+assert revisar([]) == {"sem_tag": [], "ligados": [], "snapshots_orfaos": []}, "Inventário vazio: três listas vazias."
+assert revisar([{"id": "x", "tipo": "ec2", "estado": "running"}])["sem_tag"] == ["x"], "Recurso sem a chave tags também está sem tag (sem KeyError)."
+  </script>
+  <details><summary>Dica</summary><p>Monte primeiro <code>ids = {r["id"] for r in recursos}</code>. Para a tag: <code>not r.get("tags", {}).get("projeto")</code> pega ausente e vazia. Use <code>sorted(...)</code> em cada lista.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>recursos = [
+    {"id": "i-web", "tipo": "ec2", "estado": "running", "tags": {"projeto": "site"}},
+    {"id": "i-teste", "tipo": "ec2", "estado": "stopped", "tags": {}},
+    {"id": "db-loja", "tipo": "rds", "estado": "running", "tags": {"projeto": "loja"}},
+    {"id": "snap-1", "tipo": "snapshot", "origem": "db-loja", "tags": {"projeto": "loja"}},
+    {"id": "snap-2", "tipo": "snapshot", "origem": "db-antigo", "tags": {"projeto": ""}},
+    {"id": "tabela-tarefas", "tipo": "dynamodb", "tags": {"projeto": "tarefas"}},
+]
+
+def revisar(recursos):
+    ids = {r["id"] for r in recursos}
+    sem_tag = [r["id"] for r in recursos if not r.get("tags", {}).get("projeto")]
+    ligados = [r["id"] for r in recursos
+               if r["tipo"] in ("ec2", "rds") and r.get("estado") == "running"]
+    orfaos = [r["id"] for r in recursos
+              if r["tipo"] == "snapshot" and r.get("origem") not in ids]
+    return {"sem_tag": sorted(sem_tag), "ligados": sorted(ligados), "snapshots_orfaos": sorted(orfaos)}
+
+print(revisar(recursos))</code></pre></details>
+</div>
+
+<h2 id="lab">8. Laboratório no seu computador</h2>
+<p>De novo com o <b>Moto</b> (o imitador da AWS) ligado na porta 5000 e as chaves de mentira configuradas (aula 7, atividade 1). Lembre que é um simulador: ele guarda alarmes e trilhas, mas não avalia alarmes sozinho nem registra eventos de verdade.</p>
+
+<div class="atividade" data-id="aws-cloud/10-monitoramento-e-boas-praticas-at1"><b>Atividade 1 · Logs com retenção e um alarme de erros</b>
+<p>Crie o grupo de logs da função e defina 14 dias de retenção:</p>
+<pre><code>aws --endpoint-url http://localhost:5000 logs create-log-group --log-group-name /aws/lambda/tarefas
+aws --endpoint-url http://localhost:5000 logs put-retention-policy --log-group-name /aws/lambda/tarefas --retention-in-days 14
+aws --endpoint-url http://localhost:5000 logs describe-log-groups \
+  --query "logGroups[].[logGroupName,retentionInDays]" --output table</code></pre>
+<pre><code>---------------------------------
+|       DescribeLogGroups       |
++----------------------+--------+
+|  /aws/lambda/tarefas |  14    |
++----------------------+--------+</code></pre>
+<p>Crie o alarme “mais de 0 erros em 5 minutos” (sem dados conta como “sem problema”):</p>
+<pre><code>aws --endpoint-url http://localhost:5000 cloudwatch put-metric-alarm --alarm-name erros-na-api \
+  --namespace AWS/Lambda --metric-name Errors --dimensions Name=FunctionName,Value=tarefas \
+  --statistic Sum --period 300 --evaluation-periods 1 --threshold 0 \
+  --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching
+aws --endpoint-url http://localhost:5000 cloudwatch describe-alarms \
+  --query "MetricAlarms[].[AlarmName,StateValue,MetricName,Threshold]" --output table</code></pre>
+<pre><code>-----------------------------------------
+|            DescribeAlarms             |
++---------------+-----+----------+------+
+|  erros-na-api |  OK |  Errors  |  0.0 |
++---------------+-----+----------+------+</code></pre>
+<p>Envie um dado para a métrica (3 erros) e confira que ela existe:</p>
+<pre><code>aws --endpoint-url http://localhost:5000 cloudwatch put-metric-data --namespace AWS/Lambda \
+  --metric-name Errors --dimensions FunctionName=tarefas --value 3 --unit Count
+aws --endpoint-url http://localhost:5000 cloudwatch list-metrics --namespace AWS/Lambda \
+  --query "Metrics[].[MetricName,Dimensions[0].Value]" --output text</code></pre>
+<pre><code>Errors	tarefas</code></pre>
+<p>O Moto não avalia alarmes sozinho. Para treinar o que acontece quando ele dispara, force o estado (isso também existe na AWS real, para testar se o aviso chega):</p>
+<pre><code>aws --endpoint-url http://localhost:5000 cloudwatch set-alarm-state --alarm-name erros-na-api \
+  --state-value ALARM --state-reason "Teste manual do alarme"
+aws --endpoint-url http://localhost:5000 cloudwatch describe-alarms \
+  --query "MetricAlarms[].[AlarmName,StateValue,StateReason]" --output table</code></pre>
+<pre><code>-----------------------------------------------------
+|                  DescribeAlarms                   |
++---------------+--------+--------------------------+
+|  erros-na-api |  ALARM |  Teste manual do alarme  |
++---------------+--------+--------------------------+</code></pre>
+<b>Resultado esperado:</b> retenção 14, o alarme criado e depois em <code>ALARM</code>. Diferença do imitador: na AWS real, um alarme recém-criado costuma começar em <code>INSUFFICIENT_DATA</code> até receber dados; no Moto ele já aparece como <code>OK</code>. Na AWS real você também acrescentaria <code>--alarm-actions</code> com o ARN de um tópico do SNS para receber o e-mail.</div>
+
+<div class="atividade" data-id="aws-cloud/10-monitoramento-e-boas-praticas-at2"><b>Atividade 2 · Uma trilha do CloudTrail guardando no S3</b>
+<pre><code>aws --endpoint-url http://localhost:5000 s3 mb s3://trilha-auditoria-treino
+aws --endpoint-url http://localhost:5000 cloudtrail create-trail --name trilha-treino \
+  --s3-bucket-name trilha-auditoria-treino --query "[Name,S3BucketName]" --output text
+aws --endpoint-url http://localhost:5000 cloudtrail start-logging --name trilha-treino
+aws --endpoint-url http://localhost:5000 cloudtrail get-trail-status --name trilha-treino --query IsLogging</code></pre>
+<pre><code>make_bucket: trilha-auditoria-treino
+trilha-treino	trilha-auditoria-treino
+true</code></pre>
+<b>Resultado esperado:</b> a trilha criada e <code>IsLogging</code> igual a <code>true</code>. Limites do imitador: o Moto não grava eventos de verdade no bucket nem responde ao <code>lookup-events</code> (no nosso teste, deu erro 500). Na AWS real, o bucket da trilha precisa de uma política que permita ao CloudTrail gravar nele; o console cria essa política quando você cria a trilha por lá. Para treinar a <b>leitura</b> dos eventos, use o exercício 3.</div>
+
+<div class="atividade" data-id="aws-cloud/10-monitoramento-e-boas-praticas-at3"><b>Atividade 3 (opcional, AWS real, só leitura) · Olhe o histórico de eventos da sua conta</b>
+<p>Se você tem uma conta AWS (aula 2), use as credenciais do seu usuário do dia a dia (não a root) e rode, <b>sem</b> <code>--endpoint-url</code>:</p>
+<pre><code>aws cloudtrail lookup-events --max-results 10 \
+  --query "Events[].[EventTime,EventName,Username]" --output table</code></pre>
+<b>Resultado esperado:</b> uma tabela com as últimas ações da conta na região configurada, como os <code>ConsoleLogin</code> e os comandos das aulas anteriores. É uma consulta de leitura: não cria nada. Segundo a documentação do CloudTrail, a visualização do histórico de eventos não é cobrada. Se aparecer <code>AccessDenied</code>, seu usuário não tem permissão de leitura no CloudTrail (aula 3). Não testamos este comando numa conta real ao escrever a aula; as colunas podem vir vazias para alguns eventos.</div>
+
+<div class="atividade" data-id="aws-cloud/10-monitoramento-e-boas-praticas-at4"><b>Atividade 4 · Monte seu plano para o Cloud Practitioner</b>
+<p>Abra o <a href="https://docs.aws.amazon.com/pt_br/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html" target="_blank" rel="noopener">guia do exame CLF-C02</a>. Para cada um dos 4 domínios, entre nas declarações de tarefa e marque numa folha (ou num arquivo no seu GitHub): ✔ “vi neste curso”, ~ “vi por cima” ou ✘ “ainda não vi”. Depois, coloque datas de estudo para os itens ~ e ✘, começando pelo domínio de maior peso.</p>
+<b>Resultado esperado:</b> um plano com os 4 domínios, os pesos (24%, 30%, 34%, 12%) e datas. Não agende a prova antes de ter estudado os itens ✘.</div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=VeJxXbIsSls" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/VeJxXbIsSls/hqdefault.jpg" alt="" loading="lazy"><span>Monitoração, cloudwatch, cloudtrail e aws config - Vídeo do minicurso de "Aprenda AWS"<small>Douglas Mugnos · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=EtejeN2V6Eg" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/EtejeN2V6Eg/hqdefault.jpg" alt="" loading="lazy"><span>AWS CAF e WAF: Tudo Sobre os Pilares para Passar na Certificação!<small>Jean Diogo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=SQaIDGAGS2w" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/SQaIDGAGS2w/hqdefault.jpg" alt="" loading="lazy"><span>Como tirar as certificações AWS? | Aprenda aqui o passo a passo<small>Rapha Moura - Simplify AWS · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.aws.amazon.com/pt_br/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html" target="_blank" rel="noopener">Usar alarmes do Amazon CloudWatch</a>: estados, períodos e ações, na documentação oficial.</li>
+  <li><a href="https://docs.aws.amazon.com/pt_br/awscloudtrail/latest/userguide/view-cloudtrail-events.html" target="_blank" rel="noopener">Trabalhando com o histórico de eventos do CloudTrail</a>: os 90 dias e como consultar.</li>
+  <li><a href="https://docs.aws.amazon.com/pt_br/wellarchitected/latest/framework/the-pillars-of-the-framework.html" target="_blank" rel="noopener">Os pilares do AWS Well-Architected Framework</a>.</li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="O CloudTrail registra as chamadas de API: quem fez, o quê, quando e de onde. O CloudWatch cuida de métricas, logs e alarmes dos recursos.">
+  <div class="q">1. Uma tabela do DynamoDB sumiu. Qual serviço mostra quem a apagou e quando?</div>
+  <button class="op">CloudWatch Metrics, pela métrica de itens da tabela</button>
+  <button class="op">AWS Budgets, pelo alerta de custo da conta</button>
+  <button class="op">AWS CloudTrail, pelo evento DeleteTable</button>
+  <button class="op">CloudWatch Logs Insights, pelo grupo da Lambda</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="INSUFFICIENT_DATA significa que ainda não há dados suficientes para avaliar a regra, comum logo depois de criar o alarme.">
+  <div class="q">2. O que significa um alarme do CloudWatch no estado <code>INSUFFICIENT_DATA</code>?</div>
+  <button class="op">Ainda não há dados suficientes para decidir entre OK e ALARM</button>
+  <button class="op">A métrica passou do limite e o aviso já foi enviado</button>
+  <button class="op">O alarme foi apagado e não pode mais ser usado</button>
+  <button class="op">A conta atingiu o limite de alarmes do nível gratuito</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Por padrão os logs do CloudWatch são guardados indefinidamente e o armazenamento é cobrado. Definir a retenção evita custo que cresce sem ninguém perceber.">
+  <div class="q">3. Por que definir a retenção dos grupos de logs?</div>
+  <button class="op">Porque sem retenção a Lambda não consegue escrever logs</button>
+  <button class="op">Porque a retenção deixa os logs criptografados automaticamente</button>
+  <button class="op">Porque sem retenção os logs são apagados depois de um dia</button>
+  <button class="op">Porque, por padrão, os logs ficam guardados para sempre e geram custo</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Os seis pilares são excelência operacional, segurança, confiabilidade, eficiência de performance, otimização de custos e sustentabilidade. Portabilidade não é um deles.">
+  <div class="q">4. Qual destes <b>não</b> é um pilar do AWS Well-Architected?</div>
+  <button class="op">Confiabilidade</button>
+  <button class="op">Portabilidade</button>
+  <button class="op">Sustentabilidade</button>
+  <button class="op">Otimização de custos</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O Cloud Practitioner (CLF-C02) é a certificação de nível fundamental. O guia diz que programação e projeto de arquitetura estão fora do escopo; arquitetura é o foco do Solutions Architect – Associate.">
+  <div class="q">5. Sobre o AWS Certified Cloud Practitioner, o que é verdade (conferido em 07/12/2026)?</div>
+  <button class="op">É uma prova prática em que você programa uma Lambda ao vivo</button>
+  <button class="op">Exige ter o Solutions Architect – Associate antes</button>
+  <button class="op">É de nível fundamental e não cobra programação nem projeto de arquitetura</button>
+  <button class="op">Só existe em inglês e vale para sempre depois de aprovado</button>
+</div>
+
+<footer class="fim">Dúvidas? <a class="duvida" href="https://github.com/LuizH12380/pensar-antes-de-codar/issues/new">Tirar dúvida ou avisar erro no GitHub</a>.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

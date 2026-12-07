@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projeto: API serverless com site no S3 · AWS e computação em nuvem</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+  .checklist li { margin: .3rem 0; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">AWS e computação em nuvem · Aula 11 de 11</p>
+  <h1>Projeto: API serverless com site no S3</h1>
+  <p class="lead">Hora de juntar tudo num projeto de portfólio: uma <b>lista de tarefas</b> com API em <b>Lambda + API Gateway + DynamoDB</b>, um <b>site estático no S3</b> que conversa com a API, a infraestrutura descrita com <b>AWS SAM</b> e o <b>deploy automático pelo GitHub Actions com OIDC</b>. Você vai escrever o coração da API aqui no navegador, em quatro etapas corrigidas automaticamente, e depois rodar o projeto completo no seu computador, sem gastar nada.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#projeto">O projeto</a></li>
+    <li><a href="#requisitos">Requisitos: o que precisa funcionar</a></li>
+    <li><a href="#arquitetura">Arquitetura e pastas</a></li>
+    <li><a href="#etapa1">Etapa 1 · Ler e validar o pedido</a></li>
+    <li><a href="#etapa2">Etapa 2 · Uma tabela de mentira</a></li>
+    <li><a href="#etapa3">Etapa 3 · Alterar e apagar tarefas</a></li>
+    <li><a href="#etapa4">Etapa 4 · O handler e as rotas</a></li>
+    <li><a href="#local">Etapa 5 · No seu computador: testes, API e site</a></li>
+    <li><a href="#iac">Etapa 6 · A infraestrutura em código</a></li>
+    <li><a href="#github">Etapa 7 · Publicar no GitHub e deploy automático</a></li>
+    <li><a href="#pronto">Critérios de pronto</a></li>
+    <li><a href="#alem">Ideias para ir além</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="projeto">1. O projeto</h2>
+<p>Você vai construir uma <b>lista de tarefas</b> que funciona na nuvem: a pessoa abre um site, escreve “Estudar DynamoDB”, marca como feita, apaga. Por trás, nada de servidor ligado o tempo todo: só uma função Lambda que acorda quando chega um pedido.</p>
+<p>Nada aqui é novo. Você vai usar o DynamoDB e a modelagem por chave (aula 7), handlers e eventos do API Gateway (aula 8), um template do SAM e GitHub Actions com OIDC (aula 9), logs com retenção e limites de custo (aula 10), o site estático no S3 (aula 5) e as permissões mínimas do IAM (aula 3). A novidade é fazer tudo conversar, como num sistema de verdade, e deixar publicado no GitHub como portfólio.</p>
+
+<div class="analogia"><b>Analogia</b>
+Pense num restaurante só de delivery. O <b>cardápio impresso</b> que fica com o cliente é o site no S3: estático, igual para todo mundo. O <b>atendente do telefone</b> é o API Gateway: recebe o pedido e passa para a cozinha. A <b>cozinha</b> é a Lambda: só trabalha quando chega pedido. A <b>despensa</b> é o DynamoDB. E o <b>manual da franquia</b>, que permite abrir uma loja igual em outra cidade, é o template do SAM.</div>
+
+<h2 id="requisitos">2. Requisitos: o que precisa funcionar</h2>
+<table>
+  <thead><tr><th>Método</th><th>Caminho</th><th>Corpo</th><th>Sucesso</th><th>Erros</th></tr></thead>
+  <tbody>
+    <tr><td>GET</td><td><code>/tarefas</code></td><td>nenhum</td><td>200 + lista em ordem de criação</td><td>500</td></tr>
+    <tr><td>POST</td><td><code>/tarefas</code></td><td><code>{"titulo": "Estudar AWS"}</code></td><td>201 + tarefa criada</td><td>400</td></tr>
+    <tr><td>PATCH</td><td><code>/tarefas/{id}</code></td><td><code>{"feita": true}</code> e/ou <code>{"titulo": "..."}</code></td><td>200 + tarefa alterada</td><td>400, 404</td></tr>
+    <tr><td>DELETE</td><td><code>/tarefas/{id}</code></td><td>nenhum</td><td>204, sem corpo</td><td>404</td></tr>
+  </tbody>
+</table>
+<p><b>Regras</b>:</p>
+<ul>
+  <li><code>titulo</code>: texto obrigatório, sem espaços nas pontas, com no máximo 100 caracteres.</li>
+  <li><code>feita</code>: só <code>true</code> ou <code>false</code>.</li>
+  <li>Corpo que não é JSON, ou JSON que não é um objeto: 400.</li>
+  <li>Rota desconhecida: 404. Erro inesperado: 500 com mensagem genérica (o detalhe vai só para o log).</li>
+</ul>
+<p>Uma tarefa tem este formato (o <code>id</code> é gerado com <code>uuid4</code> e a data é em UTC):</p>
+<pre><code>{"id": "bcc3b180-59bd-4878-8f50-5118ce88c1f5", "titulo": "Estudar Lambda", "feita": false, "criada_em": "2026-12-07T16:17:25+00:00"}</code></pre>
+<p>Toda resposta de erro tem o formato <code>{"erro": "mensagem"}</code>.</p>
+
+<div class="ideia"><b>Ideia central</b>
+Primeiro o <b>contrato</b> (rotas, dados, respostas); depois o código. Com o contrato claro, cada linha da tabela vira pelo menos um teste, e o site pode ser feito ao mesmo tempo que a API.</div>
+
+<h2 id="arquitetura">3. Arquitetura e pastas</h2>
+<figure>
+  <img src="assets/11-arquitetura.svg" alt="Arquitetura do projeto: o navegador abre o site estático no S3 (index.html, app.js e config.js) e, pelo fetch, chama GET, POST, PATCH e DELETE em /tarefas no API Gateway (HTTP API, com CORS e limite de pedidos). O API Gateway envia o evento para a Lambda src/app.py, que faz scan, put, get e delete na tabela de tarefas do DynamoDB e escreve logs no CloudWatch Logs. S3, API Gateway, Lambda e DynamoDB estão descritos em template.yaml (AWS SAM). O GitHub Actions roda os testes e faz o deploy com OIDC, usando sam deploy e s3 sync." style="max-width:760px;margin:0 auto">
+  <figcaption>Quatro serviços, um arquivo de infraestrutura e um robô de deploy.</figcaption>
+</figure>
+<p>O esqueleto completo do projeto está no repositório da plataforma. Ele já funciona: você vai reconstruir as partes principais nas etapas abaixo para entender cada linha e depois usar a pasta como base do <b>seu</b> repositório.</p>
+<div class="projeto-repo" data-pasta="cursos/aws-cloud/lab/projeto-api-serverless" data-titulo="Lista de tarefas serverless (Lambda + API Gateway + DynamoDB + S3)" data-preparar="python3 -m venv .venv
+source .venv/bin/activate   # no Windows (Git Bash): source .venv/Scripts/activate
+pip install -r requirements-dev.txt" data-rodar="python -m pytest -v
+python servidor_local.py   # depois abra http://localhost:8000"></div>
+<pre><code>projeto-api-serverless/
+├── src/app.py                  ← a Lambda: toda a lógica da API
+├── tests/conftest.py           ← prepara o Moto (DynamoDB de mentira) para os testes
+├── tests/test_app.py           ← 13 testes com pytest
+├── eventos/                    ← eventos de exemplo do API Gateway (criar.json, listar.json)
+├── site/                       ← index.html, app.js e config.js (vão para o S3)
+├── servidor_local.py           ← API + site no seu computador, sem AWS
+├── template.yaml               ← a infraestrutura (AWS SAM)
+├── infra/github-oidc.yaml      ← o papel do IAM para o GitHub Actions (criar uma vez)
+├── .github/workflows/deploy.yml← testes em todo push; deploy na main
+├── requirements-dev.txt        ← boto3, moto e pytest (só para desenvolver)
+└── README.md</code></pre>
+<p>Nas etapas abaixo, como o navegador não tem o <code>boto3</code>, a tabela do DynamoDB é trocada por uma <b>tabela de mentira</b> com os mesmos métodos. Cada etapa traz <b>prontas</b> as peças das anteriores; você escreve só a parte marcada como <b>SUA PARTE</b>. O código final é o mesmo do <code>src/app.py</code> (lá a tabela de verdade vem do <code>boto3</code>, e o <code>ler_corpo</code> também entende corpo em base64).</p>
+
+<h2 id="etapa1">4. Etapa 1 · Ler e validar o pedido</h2>
+<p>Primeiro, as funções que todas as rotas usam. Em vez de devolver respostas de erro de dentro delas, usamos uma <b>exceção própria</b>, <code>ErroDeEntrada</code>: quem detectar um problema levanta a exceção, e o handler (etapa 4) transforma em 400 num lugar só.</p>
+<div class="py" data-id="aws-cloud/11-projeto-api-serverless-ex1" data-titulo="Etapa 1 · ler_corpo e validar_titulo">
+  <p class="py-enunciado">Complete <code>ler_corpo(event)</code> e <code>validar_titulo(valor)</code> seguindo os comentários e as regras da seção 2. Os testes conferem corpo ausente, vazio, JSON quebrado, JSON que é lista, título com espaços, vazio, que não é texto e com mais de 100 caracteres.</p>
+  <textarea class="py-codigo">import json
+
+TAMANHO_MAXIMO_TITULO = 100
+
+
+class ErroDeEntrada(Exception):
+    """Pedido com dados errados. Vira uma resposta 400."""
+
+
+def ler_corpo(event):
+    """Transforma o body (texto) em dicionário. Corpo vazio vira {}."""
+    # 1. pegue o texto de event["body"] (pode não existir ou ser None)
+    # 2. texto vazio (ou só espaços) -&gt; devolva {}
+    # 3. json.loads; se der json.JSONDecodeError -&gt; raise ErroDeEntrada("O corpo precisa ser um JSON válido.")
+    # 4. se não for dict -&gt; raise ErroDeEntrada("O corpo precisa ser um objeto JSON, como {\"titulo\": \"...\"}.")
+    pass
+
+
+def validar_titulo(valor):
+    # texto não vazio, sem espaços nas pontas, até TAMANHO_MAXIMO_TITULO caracteres
+    pass
+
+
+print(ler_corpo({"body": '{"titulo": "  Estudar AWS "}'}))
+print(validar_titulo("  Estudar AWS "))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert ler_corpo({"body": '{"titulo": "x"}'}) == {"titulo": "x"}, "Um JSON válido vira dicionário."
+assert ler_corpo({}) == {}, "Sem body: {}."
+assert ler_corpo({"body": None}) == {}, "body None: {}."
+assert ler_corpo({"body": "   "}) == {}, "body só com espaços: {}."
+for ruim, palavra in [("isto não é json", "JSON válido"), ("[1, 2]", "objeto JSON")]:
+    try:
+        ler_corpo({"body": ruim})
+        assert False, f"ler_corpo deveria levantar ErroDeEntrada para {ruim!r}."
+    except ErroDeEntrada as e:
+        assert palavra in str(e), f"Para {ruim!r}, a mensagem deveria falar em '{palavra}'. Veio: {e}"
+assert validar_titulo("  Estudar AWS ") == "Estudar AWS", "Tire os espaços das pontas."
+assert validar_titulo("x" * 100) == "x" * 100, "100 caracteres ainda pode."
+for ruim in [None, "", "   ", 42, "x" * 101]:
+    try:
+        validar_titulo(ruim)
+        assert False, f"validar_titulo({ruim!r}) deveria levantar ErroDeEntrada."
+    except ErroDeEntrada:
+        pass
+  </script>
+  <details><summary>Dica</summary><p>Em <code>ler_corpo</code>: <code>texto = event.get("body") or ""</code> resolve “não existe” e “None”. Depois <code>if not texto.strip(): return {}</code>. Em <code>validar_titulo</code>: <code>if not isinstance(valor, str) or not valor.strip(): raise ErroDeEntrada(...)</code>; depois compare <code>len(titulo)</code> com <code>TAMANHO_MAXIMO_TITULO</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import json
+
+TAMANHO_MAXIMO_TITULO = 100
+
+
+class ErroDeEntrada(Exception):
+    """Pedido com dados errados. Vira uma resposta 400."""
+
+
+def ler_corpo(event):
+    """Transforma o body (texto) em dicionário. Corpo vazio vira {}."""
+    texto = event.get("body") or ""
+    if not texto.strip():
+        return {}
+    try:
+        dados = json.loads(texto)
+    except json.JSONDecodeError:
+        raise ErroDeEntrada("O corpo precisa ser um JSON válido.")
+    if not isinstance(dados, dict):
+        raise ErroDeEntrada("O corpo precisa ser um objeto JSON, como {\"titulo\": \"...\"}.")
+    return dados
+
+
+def validar_titulo(valor):
+    if not isinstance(valor, str) or not valor.strip():
+        raise ErroDeEntrada("O campo 'titulo' é obrigatório.")
+    titulo = valor.strip()
+    if len(titulo) &gt; TAMANHO_MAXIMO_TITULO:
+        raise ErroDeEntrada(f"O título pode ter no máximo {TAMANHO_MAXIMO_TITULO} caracteres.")
+    return titulo
+
+
+print(ler_corpo({"body": '{"titulo": "  Estudar AWS "}'}))
+print(validar_titulo("  Estudar AWS "))</code></pre></details>
+</div>
+
+<h2 id="etapa2">5. Etapa 2 · Uma tabela de mentira</h2>
+<p>No <code>src/app.py</code>, a tabela vem do <code>boto3</code>: <code>boto3.resource("dynamodb").Table(nome)</code>. Ela tem métodos como <code>put_item(Item=...)</code>, <code>get_item(Key=...)</code>, <code>scan()</code> e <code>delete_item(Key=..., ReturnValues="ALL_OLD")</code>, que devolvem dicionários num formato bem definido. Para testar no navegador, vamos imitar esses métodos com um dicionário, respeitando o <b>mesmo formato de resposta</b>. É a mesma ideia do Moto, em miniatura.</p>
+<div class="py" data-id="aws-cloud/11-projeto-api-serverless-ex2" data-titulo="Etapa 2 · TabelaFalsa">
+  <p class="py-enunciado">Complete a classe <code>TabelaFalsa</code>. Formatos do boto3 que ela precisa imitar: <code>get_item</code> devolve <code>{"Item": {...}}</code> ou <code>{}</code> (sem a chave <code>Item</code>) se não achar; <code>scan</code> devolve <code>{"Items": [...]}</code>; <code>delete_item</code> com <code>ReturnValues="ALL_OLD"</code> devolve <code>{"Attributes": {...}}</code> se o item existia. Guarde e devolva <b>cópias</b> (<code>dict(item)</code>), como um banco de verdade: mudar um dicionário no seu programa não muda o que está gravado.</p>
+  <textarea class="py-codigo">class TabelaFalsa:
+    """Imita os métodos da tabela do boto3 que o projeto usa."""
+
+    def __init__(self):
+        self.itens = {}          # chave: o "id" da tarefa; valor: o item
+
+    def put_item(self, Item):
+        # grave uma CÓPIA do item (dict(Item)) e devolva {}
+        pass
+
+    def get_item(self, Key):
+        # Key é {"id": "..."}; devolva {"Item": cópia} ou {} se não existir
+        pass
+
+    def scan(self):
+        # devolva {"Items": [cópias de todos os itens]}
+        pass
+
+    def delete_item(self, Key, ReturnValues="NONE"):
+        # apague; se existia e ReturnValues == "ALL_OLD", devolva {"Attributes": item_antigo}
+        # senão, devolva {}
+        pass
+
+
+t = TabelaFalsa()
+t.put_item(Item={"id": "a1", "titulo": "Estudar", "feita": False})
+print(t.get_item(Key={"id": "a1"}))
+print(t.get_item(Key={"id": "zz"}))
+print(t.scan())
+print(t.delete_item(Key={"id": "a1"}, ReturnValues="ALL_OLD"))</textarea>
+  <script type="text/x-python" class="py-testes">
+t = TabelaFalsa()
+assert t.put_item(Item={"id": "a1", "titulo": "Estudar"}) == {}, "put_item devolve {}."
+assert t.get_item(Key={"id": "a1"}) == {"Item": {"id": "a1", "titulo": "Estudar"}}, "get_item de item existente: {'Item': ...}."
+assert t.get_item(Key={"id": "zz"}) == {}, "get_item de item que não existe: {} (sem a chave Item), como no boto3."
+original = {"id": "b2", "titulo": "Original"}
+t.put_item(Item=original)
+original["titulo"] = "mudei depois"
+assert t.get_item(Key={"id": "b2"})["Item"]["titulo"] == "Original", "Guarde uma CÓPIA: mudar o dicionário depois não pode mudar a tabela."
+lido = t.get_item(Key={"id": "b2"})["Item"]; lido["titulo"] = "x"
+assert t.get_item(Key={"id": "b2"})["Item"]["titulo"] == "Original", "Devolva uma CÓPIA no get_item também."
+r = t.scan()
+assert isinstance(r, dict) and sorted(i["id"] for i in r["Items"]) == ["a1", "b2"], "scan devolve {'Items': [...]} com todos."
+t.put_item(Item={"id": "a1", "titulo": "Trocado"})
+assert len(t.scan()["Items"]) == 2 and t.get_item(Key={"id": "a1"})["Item"]["titulo"] == "Trocado", "put_item com o mesmo id substitui."
+assert t.delete_item(Key={"id": "a1"}, ReturnValues="ALL_OLD") == {"Attributes": {"id": "a1", "titulo": "Trocado"}}, "delete_item com ALL_OLD devolve o item apagado."
+assert t.get_item(Key={"id": "a1"}) == {}, "Depois de apagar, o item some."
+assert t.delete_item(Key={"id": "a1"}, ReturnValues="ALL_OLD") == {}, "Apagar o que não existe: {}."
+assert t.delete_item(Key={"id": "b2"}) == {} and t.scan()["Items"] == [], "Sem ReturnValues: apaga e devolve {}."
+  </script>
+  <details><summary>Dica</summary><p><code>put_item</code>: <code>self.itens[Item["id"]] = dict(Item)</code>. <code>get_item</code>: <code>item = self.itens.get(Key["id"])</code>. <code>delete_item</code>: <code>antigo = self.itens.pop(Key["id"], None)</code> apaga e devolve o antigo (ou <code>None</code>) de uma vez.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>class TabelaFalsa:
+    """Imita os métodos da tabela do boto3 que o projeto usa."""
+
+    def __init__(self):
+        self.itens = {}
+
+    def put_item(self, Item):
+        self.itens[Item["id"]] = dict(Item)
+        return {}
+
+    def get_item(self, Key):
+        item = self.itens.get(Key["id"])
+        if item is None:
+            return {}
+        return {"Item": dict(item)}
+
+    def scan(self):
+        return {"Items": [dict(i) for i in self.itens.values()]}
+
+    def delete_item(self, Key, ReturnValues="NONE"):
+        antigo = self.itens.pop(Key["id"], None)
+        if antigo is not None and ReturnValues == "ALL_OLD":
+            return {"Attributes": antigo}
+        return {}
+
+
+t = TabelaFalsa()
+t.put_item(Item={"id": "a1", "titulo": "Estudar", "feita": False})
+print(t.get_item(Key={"id": "a1"}))
+print(t.get_item(Key={"id": "zz"}))
+print(t.scan())
+print(t.delete_item(Key={"id": "a1"}, ReturnValues="ALL_OLD"))</code></pre></details>
+</div>
+
+<h2 id="etapa3">6. Etapa 3 · Alterar e apagar tarefas</h2>
+<p>Agora as ações. <code>listar</code> e <code>criar</code> já vêm prontas: leia-as com calma, porque <code>alterar</code> e <code>apagar</code> seguem o mesmo jeito. Repare em dois detalhes do <code>src/app.py</code> que aparecem aqui:</p>
+<ul>
+  <li><code>tabela()</code> é uma função, e não uma variável. No projeto real, ela cria o recurso do <code>boto3</code> na primeira chamada e o reaproveita nas seguintes (lembra da partida a quente da aula 8?). Isso também deixa os testes trocarem a tabela real pela do Moto.</li>
+  <li><code>listar</code> usa <code>scan</code>, que lê a tabela inteira (aula 7). Para uma lista de tarefas pessoal é aceitável; nas ideias para ir além há um jeito melhor.</li>
+</ul>
+<div class="py" data-id="aws-cloud/11-projeto-api-serverless-ex3" data-titulo="Etapa 3 · alterar e apagar">
+  <p class="py-enunciado">Escreva <code>alterar(event)</code> e <code>apagar(event)</code> no fim do código, seguindo os comentários e a tabela de requisitos. Problemas nos dados <b>levantam</b> <code>ErroDeEntrada</code> (não devolva 400 aqui: isso é trabalho do handler, na etapa 4). Tarefa inexistente devolve <code>erro(404, "Tarefa não encontrada.")</code>.</p>
+  <textarea class="py-codigo"># ======== peças prontas da etapa 1 (não precisa mexer) ========
+import json
+
+TAMANHO_MAXIMO_TITULO = 100
+
+
+class ErroDeEntrada(Exception):
+    """Pedido com dados errados. Vira uma resposta 400."""
+
+
+def ler_corpo(event):
+    """Transforma o body (texto) em dicionário. Corpo vazio vira {}."""
+    texto = event.get("body") or ""
+    if not texto.strip():
+        return {}
+    try:
+        dados = json.loads(texto)
+    except json.JSONDecodeError:
+        raise ErroDeEntrada("O corpo precisa ser um JSON válido.")
+    if not isinstance(dados, dict):
+        raise ErroDeEntrada("O corpo precisa ser um objeto JSON, como {\"titulo\": \"...\"}.")
+    return dados
+
+
+def validar_titulo(valor):
+    if not isinstance(valor, str) or not valor.strip():
+        raise ErroDeEntrada("O campo 'titulo' é obrigatório.")
+    titulo = valor.strip()
+    if len(titulo) &gt; TAMANHO_MAXIMO_TITULO:
+        raise ErroDeEntrada(f"O título pode ter no máximo {TAMANHO_MAXIMO_TITULO} caracteres.")
+    return titulo
+
+
+# ======== peças prontas da etapa 2 ========
+class TabelaFalsa:
+    """Imita os métodos da tabela do boto3 que o projeto usa."""
+
+    def __init__(self):
+        self.itens = {}
+
+    def put_item(self, Item):
+        self.itens[Item["id"]] = dict(Item)
+        return {}
+
+    def get_item(self, Key):
+        item = self.itens.get(Key["id"])
+        if item is None:
+            return {}
+        return {"Item": dict(item)}
+
+    def scan(self):
+        return {"Items": [dict(i) for i in self.itens.values()]}
+
+    def delete_item(self, Key, ReturnValues="NONE"):
+        antigo = self.itens.pop(Key["id"], None)
+        if antigo is not None and ReturnValues == "ALL_OLD":
+            return {"Attributes": antigo}
+        return {}
+
+
+# ======== peças prontas da etapa 3: tabela, respostas, listar e criar ========
+import traceback
+import uuid
+from datetime import datetime, timezone
+
+_tabela = TabelaFalsa()
+
+
+def tabela():
+    return _tabela
+
+
+def resposta(status, corpo=None):
+    r = {"statusCode": status, "headers": {"Content-Type": "application/json"}}
+    if corpo is not None:
+        r["body"] = json.dumps(corpo, ensure_ascii=False)
+    return r
+
+
+def erro(status, mensagem):
+    return resposta(status, {"erro": mensagem})
+
+
+def listar(event):
+    itens = tabela().scan().get("Items", [])
+    itens.sort(key=lambda t: t["criada_em"])
+    return resposta(200, itens)
+
+
+def criar(event):
+    dados = ler_corpo(event)
+    tarefa = {
+        "id": str(uuid.uuid4()),
+        "titulo": validar_titulo(dados.get("titulo")),
+        "feita": False,
+        "criada_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    tabela().put_item(Item=tarefa)
+    return resposta(201, tarefa)
+
+
+# ======== SUA PARTE ========
+def alterar(event):
+    id_tarefa = event["pathParameters"]["id"]
+    dados = ler_corpo(event)
+    mudancas = {}
+    # 1. se "titulo" veio: mudancas["titulo"] = validar_titulo(...)
+    # 2. se "feita" veio: precisa ser bool (True/False), senão ErroDeEntrada("O campo 'feita' precisa ser true ou false.")
+    # 3. nada para mudar -&gt; ErroDeEntrada("Envie 'titulo' e/ou 'feita' para alterar.")
+    # 4. busque a tarefa; não existe -&gt; erro(404, "Tarefa não encontrada.")
+    # 5. aplique as mudanças, grave com put_item e devolva resposta(200, tarefa)
+    pass
+
+
+def apagar(event):
+    id_tarefa = event["pathParameters"]["id"]
+    # use delete_item com ReturnValues="ALL_OLD"
+    # não existia -&gt; erro(404, "Tarefa não encontrada.");  existia -&gt; resposta(204), sem corpo
+    pass
+
+
+nova = json.loads(criar({"body": '{"titulo": "Lavar a louça"}'})["body"])
+print(alterar({"pathParameters": {"id": nova["id"]}, "body": '{"feita": true}'}))
+print(apagar({"pathParameters": {"id": nova["id"]}}))
+print(apagar({"pathParameters": {"id": nova["id"]}}))</textarea>
+  <script type="text/x-python" class="py-testes">
+import json as _j
+def _ev(metodo, rota, corpo=None, id=None):
+    return {"routeKey": f"{metodo} {rota}", "pathParameters": {"id": id} if id else None,
+            "body": _j.dumps(corpo) if corpo is not None else None}
+globals()["_tabela"] = TabelaFalsa()
+nova = _j.loads(criar(_ev("POST", "/tarefas", {"titulo": "Lavar a louça"}))["body"])
+r = alterar(_ev("PATCH", "/tarefas/{id}", {"feita": True}, nova["id"]))
+assert r is not None and r["statusCode"] == 200, f"PATCH válido: 200. Veio: {r}"
+assert _j.loads(r["body"])["feita"] is True and tabela().get_item(Key={"id": nova["id"]})["Item"]["feita"] is True, "A tarefa precisa ficar feita na tabela."
+r = alterar(_ev("PATCH", "/tarefas/{id}", {"titulo": "  Louça e panelas "}, nova["id"]))
+assert _j.loads(r["body"])["titulo"] == "Louça e panelas", "Trocar o título também vale (validado)."
+assert alterar(_ev("PATCH", "/tarefas/{id}", {"feita": True}, "nao-existe"))["statusCode"] == 404, "Tarefa que não existe: 404."
+for corpo in [{"feita": "sim"}, {}, {"titulo": ""}]:
+    try:
+        alterar(_ev("PATCH", "/tarefas/{id}", corpo, nova["id"]))
+        assert False, f"alterar com {corpo} deveria levantar ErroDeEntrada (o handler da etapa 4 transforma em 400)."
+    except ErroDeEntrada:
+        pass
+r = apagar(_ev("DELETE", "/tarefas/{id}", id=nova["id"]))
+assert r is not None and r["statusCode"] == 204 and "body" not in r, f"Apagar: 204 sem body. Veio: {r}"
+assert tabela().get_item(Key={"id": nova["id"]}) == {}, "Depois do DELETE a tarefa some da tabela."
+assert apagar(_ev("DELETE", "/tarefas/{id}", id=nova["id"]))["statusCode"] == 404, "Apagar de novo: 404."
+  </script>
+  <details><summary>Dica</summary><p>Em <code>alterar</code>: para <code>feita</code>, teste <code>isinstance(dados["feita"], bool)</code>. Para buscar: <code>atual = tabela().get_item(Key={"id": id_tarefa}).get("Item")</code>; depois <code>atual.update(mudancas)</code> e <code>tabela().put_item(Item=atual)</code>. Em <code>apagar</code>: <code>antigo = tabela().delete_item(Key={"id": id_tarefa}, ReturnValues="ALL_OLD")</code> e confira <code>"Attributes" in antigo</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code># ======== peças prontas da etapa 1 (não precisa mexer) ========
+import json
+
+TAMANHO_MAXIMO_TITULO = 100
+
+
+class ErroDeEntrada(Exception):
+    """Pedido com dados errados. Vira uma resposta 400."""
+
+
+def ler_corpo(event):
+    """Transforma o body (texto) em dicionário. Corpo vazio vira {}."""
+    texto = event.get("body") or ""
+    if not texto.strip():
+        return {}
+    try:
+        dados = json.loads(texto)
+    except json.JSONDecodeError:
+        raise ErroDeEntrada("O corpo precisa ser um JSON válido.")
+    if not isinstance(dados, dict):
+        raise ErroDeEntrada("O corpo precisa ser um objeto JSON, como {\"titulo\": \"...\"}.")
+    return dados
+
+
+def validar_titulo(valor):
+    if not isinstance(valor, str) or not valor.strip():
+        raise ErroDeEntrada("O campo 'titulo' é obrigatório.")
+    titulo = valor.strip()
+    if len(titulo) &gt; TAMANHO_MAXIMO_TITULO:
+        raise ErroDeEntrada(f"O título pode ter no máximo {TAMANHO_MAXIMO_TITULO} caracteres.")
+    return titulo
+
+
+# ======== peças prontas da etapa 2 ========
+class TabelaFalsa:
+    """Imita os métodos da tabela do boto3 que o projeto usa."""
+
+    def __init__(self):
+        self.itens = {}
+
+    def put_item(self, Item):
+        self.itens[Item["id"]] = dict(Item)
+        return {}
+
+    def get_item(self, Key):
+        item = self.itens.get(Key["id"])
+        if item is None:
+            return {}
+        return {"Item": dict(item)}
+
+    def scan(self):
+        return {"Items": [dict(i) for i in self.itens.values()]}
+
+    def delete_item(self, Key, ReturnValues="NONE"):
+        antigo = self.itens.pop(Key["id"], None)
+        if antigo is not None and ReturnValues == "ALL_OLD":
+            return {"Attributes": antigo}
+        return {}
+
+
+# ======== peças prontas da etapa 3: tabela, respostas, listar e criar ========
+import traceback
+import uuid
+from datetime import datetime, timezone
+
+_tabela = TabelaFalsa()
+
+
+def tabela():
+    return _tabela
+
+
+def resposta(status, corpo=None):
+    r = {"statusCode": status, "headers": {"Content-Type": "application/json"}}
+    if corpo is not None:
+        r["body"] = json.dumps(corpo, ensure_ascii=False)
+    return r
+
+
+def erro(status, mensagem):
+    return resposta(status, {"erro": mensagem})
+
+
+def listar(event):
+    itens = tabela().scan().get("Items", [])
+    itens.sort(key=lambda t: t["criada_em"])
+    return resposta(200, itens)
+
+
+def criar(event):
+    dados = ler_corpo(event)
+    tarefa = {
+        "id": str(uuid.uuid4()),
+        "titulo": validar_titulo(dados.get("titulo")),
+        "feita": False,
+        "criada_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    tabela().put_item(Item=tarefa)
+    return resposta(201, tarefa)
+
+
+# ======== SUA PARTE ========
+def alterar(event):
+    id_tarefa = event["pathParameters"]["id"]
+    dados = ler_corpo(event)
+    mudancas = {}
+    if "titulo" in dados:
+        mudancas["titulo"] = validar_titulo(dados["titulo"])
+    if "feita" in dados:
+        if not isinstance(dados["feita"], bool):
+            raise ErroDeEntrada("O campo 'feita' precisa ser true ou false.")
+        mudancas["feita"] = dados["feita"]
+    if not mudancas:
+        raise ErroDeEntrada("Envie 'titulo' e/ou 'feita' para alterar.")
+
+    atual = tabela().get_item(Key={"id": id_tarefa}).get("Item")
+    if atual is None:
+        return erro(404, "Tarefa não encontrada.")
+    atual.update(mudancas)
+    tabela().put_item(Item=atual)
+    return resposta(200, atual)
+
+
+def apagar(event):
+    id_tarefa = event["pathParameters"]["id"]
+    antigo = tabela().delete_item(Key={"id": id_tarefa}, ReturnValues="ALL_OLD")
+    if "Attributes" not in antigo:
+        return erro(404, "Tarefa não encontrada.")
+    return resposta(204)
+
+
+nova = json.loads(criar({"body": '{"titulo": "Lavar a louça"}'})["body"])
+print(alterar({"pathParameters": {"id": nova["id"]}, "body": '{"feita": true}'}))
+print(apagar({"pathParameters": {"id": nova["id"]}}))
+print(apagar({"pathParameters": {"id": nova["id"]}}))</code></pre></details>
+</div>
+
+<h2 id="etapa4">7. Etapa 4 · O handler e as rotas</h2>
+<p>Por último, a porta de entrada: o <code>handler</code> escolhe a ação pelo <code>routeKey</code> do evento (como no exercício 5 da aula 8) e é o <b>único</b> lugar que transforma exceções em respostas. Assim nenhuma ação precisa se preocupar com isso.</p>
+<div class="py" data-id="aws-cloud/11-projeto-api-serverless-ex4" data-titulo="Etapa 4 · handler">
+  <p class="py-enunciado">Complete <code>ROTAS</code> com as quatro rotas e escreva o <code>handler</code>: rota desconhecida → 404; <code>ErroDeEntrada</code> → 400 com a mensagem da exceção; qualquer outro erro → <code>traceback.print_exc()</code> (vai para o log) e 500 com <code>"Erro interno. Tente de novo mais tarde."</code>. Os testes simulam um banco fora do ar para conferir que o detalhe do erro <b>não</b> vaza na resposta.</p>
+  <textarea class="py-codigo"># ======== peças prontas da etapa 1 (não precisa mexer) ========
+import json
+
+TAMANHO_MAXIMO_TITULO = 100
+
+
+class ErroDeEntrada(Exception):
+    """Pedido com dados errados. Vira uma resposta 400."""
+
+
+def ler_corpo(event):
+    """Transforma o body (texto) em dicionário. Corpo vazio vira {}."""
+    texto = event.get("body") or ""
+    if not texto.strip():
+        return {}
+    try:
+        dados = json.loads(texto)
+    except json.JSONDecodeError:
+        raise ErroDeEntrada("O corpo precisa ser um JSON válido.")
+    if not isinstance(dados, dict):
+        raise ErroDeEntrada("O corpo precisa ser um objeto JSON, como {\"titulo\": \"...\"}.")
+    return dados
+
+
+def validar_titulo(valor):
+    if not isinstance(valor, str) or not valor.strip():
+        raise ErroDeEntrada("O campo 'titulo' é obrigatório.")
+    titulo = valor.strip()
+    if len(titulo) &gt; TAMANHO_MAXIMO_TITULO:
+        raise ErroDeEntrada(f"O título pode ter no máximo {TAMANHO_MAXIMO_TITULO} caracteres.")
+    return titulo
+
+
+# ======== peças prontas da etapa 2 ========
+class TabelaFalsa:
+    """Imita os métodos da tabela do boto3 que o projeto usa."""
+
+    def __init__(self):
+        self.itens = {}
+
+    def put_item(self, Item):
+        self.itens[Item["id"]] = dict(Item)
+        return {}
+
+    def get_item(self, Key):
+        item = self.itens.get(Key["id"])
+        if item is None:
+            return {}
+        return {"Item": dict(item)}
+
+    def scan(self):
+        return {"Items": [dict(i) for i in self.itens.values()]}
+
+    def delete_item(self, Key, ReturnValues="NONE"):
+        antigo = self.itens.pop(Key["id"], None)
+        if antigo is not None and ReturnValues == "ALL_OLD":
+            return {"Attributes": antigo}
+        return {}
+
+
+# ======== peças prontas da etapa 3: tabela, respostas, listar e criar ========
+import traceback
+import uuid
+from datetime import datetime, timezone
+
+_tabela = TabelaFalsa()
+
+
+def tabela():
+    return _tabela
+
+
+def resposta(status, corpo=None):
+    r = {"statusCode": status, "headers": {"Content-Type": "application/json"}}
+    if corpo is not None:
+        r["body"] = json.dumps(corpo, ensure_ascii=False)
+    return r
+
+
+def erro(status, mensagem):
+    return resposta(status, {"erro": mensagem})
+
+
+def listar(event):
+    itens = tabela().scan().get("Items", [])
+    itens.sort(key=lambda t: t["criada_em"])
+    return resposta(200, itens)
+
+
+def criar(event):
+    dados = ler_corpo(event)
+    tarefa = {
+        "id": str(uuid.uuid4()),
+        "titulo": validar_titulo(dados.get("titulo")),
+        "feita": False,
+        "criada_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    tabela().put_item(Item=tarefa)
+    return resposta(201, tarefa)
+
+
+# ======== peças prontas da etapa 3: alterar e apagar ========
+def alterar(event):
+    id_tarefa = event["pathParameters"]["id"]
+    dados = ler_corpo(event)
+    mudancas = {}
+    if "titulo" in dados:
+        mudancas["titulo"] = validar_titulo(dados["titulo"])
+    if "feita" in dados:
+        if not isinstance(dados["feita"], bool):
+            raise ErroDeEntrada("O campo 'feita' precisa ser true ou false.")
+        mudancas["feita"] = dados["feita"]
+    if not mudancas:
+        raise ErroDeEntrada("Envie 'titulo' e/ou 'feita' para alterar.")
+
+    atual = tabela().get_item(Key={"id": id_tarefa}).get("Item")
+    if atual is None:
+        return erro(404, "Tarefa não encontrada.")
+    atual.update(mudancas)
+    tabela().put_item(Item=atual)
+    return resposta(200, atual)
+
+
+def apagar(event):
+    id_tarefa = event["pathParameters"]["id"]
+    antigo = tabela().delete_item(Key={"id": id_tarefa}, ReturnValues="ALL_OLD")
+    if "Attributes" not in antigo:
+        return erro(404, "Tarefa não encontrada.")
+    return resposta(204)
+
+
+# ======== SUA PARTE ========
+ROTAS = {
+    "GET /tarefas": listar,
+    # complete com as outras três rotas
+}
+
+
+def handler(event, context):
+    """Ponto de entrada da Lambda (app.handler no template)."""
+    # 1. ache a ação pelo routeKey; rota desconhecida -&gt; erro(404, "Rota não encontrada.")
+    # 2. rode a ação dentro de try:
+    #      ErroDeEntrada -&gt; erro(400, str(e))
+    #      qualquer outro erro -&gt; traceback.print_exc() e erro(500, "Erro interno. Tente de novo mais tarde.")
+    pass
+
+
+evento = {"routeKey": "POST /tarefas", "body": '{"titulo": "Publicar o projeto"}'}
+print(handler(evento, None))
+print(handler({"routeKey": "GET /tarefas"}, None))</textarea>
+  <script type="text/x-python" class="py-testes">
+import json as _j
+globals()["_tabela"] = TabelaFalsa()
+def _h(metodo, rota, corpo=None, id=None, cru=None):
+    ev = {"routeKey": f"{metodo} {rota}", "pathParameters": {"id": id} if id else None,
+          "body": cru if cru is not None else (_j.dumps(corpo) if corpo is not None else None)}
+    r = handler(ev, None)
+    assert isinstance(r, dict) and "statusCode" in r, f"O handler deve devolver a resposta pronta. Veio: {r}"
+    return r["statusCode"], (_j.loads(r["body"]) if "body" in r else None)
+s, t = _h("POST", "/tarefas", {"titulo": "Primeira"})
+assert s == 201, f"POST /tarefas: 201. Veio {s} {t}"
+_h("POST", "/tarefas", {"titulo": "Segunda"})
+s, lista = _h("GET", "/tarefas")
+assert s == 200 and {x["titulo"] for x in lista} == {"Primeira", "Segunda"}, "GET /tarefas lista as duas."
+assert _h("PATCH", "/tarefas/{id}", {"feita": True}, t["id"])[1]["feita"] is True, "PATCH marca como feita."
+assert _h("DELETE", "/tarefas/{id}", id=t["id"]) == (204, None), "DELETE: 204 sem corpo."
+assert _h("PUT", "/tarefas") == (404, {"erro": "Rota não encontrada."}), "Rota desconhecida: 404."
+s, c = _h("POST", "/tarefas", cru="isto não é json")
+assert s == 400 and "JSON" in c["erro"], "JSON quebrado: 400 (ErroDeEntrada vira 400)."
+assert _h("PATCH", "/tarefas/{id}", {"feita": "sim"}, "x")[0] == 400, "feita inválido: 400."
+class _Quebrada(TabelaFalsa):
+    def scan(self):
+        raise RuntimeError("o banco caiu (simulado)")
+globals()["_tabela"] = _Quebrada()
+assert _h("GET", "/tarefas") == (500, {"erro": "Erro interno. Tente de novo mais tarde."}), "Erro inesperado: 500 com mensagem genérica (sem mostrar o detalhe)."
+assert "o banco caiu" not in str(handler({"routeKey": "GET /tarefas"}, None)), "O detalhe do erro não pode ir para a resposta."
+globals()["_tabela"] = TabelaFalsa()
+  </script>
+  <details><summary>Dica</summary><p><code>acao = ROTAS.get(event.get("routeKey"))</code>. Depois: <code>try: return acao(event)</code>, com <code>except ErroDeEntrada as e:</code> antes de <code>except Exception:</code> (a ordem importa: o mais específico primeiro).</p></details>
+  <details><summary>Ver uma solução</summary><pre><code># ======== peças prontas da etapa 1 (não precisa mexer) ========
+import json
+
+TAMANHO_MAXIMO_TITULO = 100
+
+
+class ErroDeEntrada(Exception):
+    """Pedido com dados errados. Vira uma resposta 400."""
+
+
+def ler_corpo(event):
+    """Transforma o body (texto) em dicionário. Corpo vazio vira {}."""
+    texto = event.get("body") or ""
+    if not texto.strip():
+        return {}
+    try:
+        dados = json.loads(texto)
+    except json.JSONDecodeError:
+        raise ErroDeEntrada("O corpo precisa ser um JSON válido.")
+    if not isinstance(dados, dict):
+        raise ErroDeEntrada("O corpo precisa ser um objeto JSON, como {\"titulo\": \"...\"}.")
+    return dados
+
+
+def validar_titulo(valor):
+    if not isinstance(valor, str) or not valor.strip():
+        raise ErroDeEntrada("O campo 'titulo' é obrigatório.")
+    titulo = valor.strip()
+    if len(titulo) &gt; TAMANHO_MAXIMO_TITULO:
+        raise ErroDeEntrada(f"O título pode ter no máximo {TAMANHO_MAXIMO_TITULO} caracteres.")
+    return titulo
+
+
+# ======== peças prontas da etapa 2 ========
+class TabelaFalsa:
+    """Imita os métodos da tabela do boto3 que o projeto usa."""
+
+    def __init__(self):
+        self.itens = {}
+
+    def put_item(self, Item):
+        self.itens[Item["id"]] = dict(Item)
+        return {}
+
+    def get_item(self, Key):
+        item = self.itens.get(Key["id"])
+        if item is None:
+            return {}
+        return {"Item": dict(item)}
+
+    def scan(self):
+        return {"Items": [dict(i) for i in self.itens.values()]}
+
+    def delete_item(self, Key, ReturnValues="NONE"):
+        antigo = self.itens.pop(Key["id"], None)
+        if antigo is not None and ReturnValues == "ALL_OLD":
+            return {"Attributes": antigo}
+        return {}
+
+
+# ======== peças prontas da etapa 3: tabela, respostas, listar e criar ========
+import traceback
+import uuid
+from datetime import datetime, timezone
+
+_tabela = TabelaFalsa()
+
+
+def tabela():
+    return _tabela
+
+
+def resposta(status, corpo=None):
+    r = {"statusCode": status, "headers": {"Content-Type": "application/json"}}
+    if corpo is not None:
+        r["body"] = json.dumps(corpo, ensure_ascii=False)
+    return r
+
+
+def erro(status, mensagem):
+    return resposta(status, {"erro": mensagem})
+
+
+def listar(event):
+    itens = tabela().scan().get("Items", [])
+    itens.sort(key=lambda t: t["criada_em"])
+    return resposta(200, itens)
+
+
+def criar(event):
+    dados = ler_corpo(event)
+    tarefa = {
+        "id": str(uuid.uuid4()),
+        "titulo": validar_titulo(dados.get("titulo")),
+        "feita": False,
+        "criada_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    tabela().put_item(Item=tarefa)
+    return resposta(201, tarefa)
+
+
+# ======== peças prontas da etapa 3: alterar e apagar ========
+def alterar(event):
+    id_tarefa = event["pathParameters"]["id"]
+    dados = ler_corpo(event)
+    mudancas = {}
+    if "titulo" in dados:
+        mudancas["titulo"] = validar_titulo(dados["titulo"])
+    if "feita" in dados:
+        if not isinstance(dados["feita"], bool):
+            raise ErroDeEntrada("O campo 'feita' precisa ser true ou false.")
+        mudancas["feita"] = dados["feita"]
+    if not mudancas:
+        raise ErroDeEntrada("Envie 'titulo' e/ou 'feita' para alterar.")
+
+    atual = tabela().get_item(Key={"id": id_tarefa}).get("Item")
+    if atual is None:
+        return erro(404, "Tarefa não encontrada.")
+    atual.update(mudancas)
+    tabela().put_item(Item=atual)
+    return resposta(200, atual)
+
+
+def apagar(event):
+    id_tarefa = event["pathParameters"]["id"]
+    antigo = tabela().delete_item(Key={"id": id_tarefa}, ReturnValues="ALL_OLD")
+    if "Attributes" not in antigo:
+        return erro(404, "Tarefa não encontrada.")
+    return resposta(204)
+
+
+# ======== SUA PARTE ========
+ROTAS = {
+    "GET /tarefas": listar,
+    "POST /tarefas": criar,
+    "PATCH /tarefas/{id}": alterar,
+    "DELETE /tarefas/{id}": apagar,
+}
+
+
+def handler(event, context):
+    """Ponto de entrada da Lambda (app.handler no template)."""
+    acao = ROTAS.get(event.get("routeKey"))
+    if acao is None:
+        return erro(404, "Rota não encontrada.")
+    try:
+        return acao(event)
+    except ErroDeEntrada as e:
+        return erro(400, str(e))
+    except Exception:
+        # O detalhe vai para o log (CloudWatch); quem chamou recebe uma mensagem genérica.
+        traceback.print_exc()
+        return erro(500, "Erro interno. Tente de novo mais tarde.")
+
+
+evento = {"routeKey": "POST /tarefas", "body": '{"titulo": "Publicar o projeto"}'}
+print(handler(evento, None))
+print(handler({"routeKey": "GET /tarefas"}, None))</code></pre></details>
+</div>
+<div class="armadilha"><b>Por que não mostrar o erro de verdade para o usuário?</b>
+Mensagens como <code>ResourceNotFoundException: Requested resource not found: Table: tarefas-xyz</code> revelam nomes internos e ajudam quem quer atacar o sistema. O detalhe vai para o log (CloudWatch), onde só você vê; quem chamou recebe uma mensagem genérica.</div>
+
+<h2 id="local">8. Etapa 5 · No seu computador: testes, API e site</h2>
+<div class="atividade" data-id="aws-cloud/11-projeto-api-serverless-at1"><b>Atividade 1 · Baixe o projeto e rode os testes</b>
+<p>Use o cartão da seção 3 para baixar a pasta, criar o ambiente e instalar as dependências (o <code>requirements-dev.txt</code> instala <code>boto3</code>, <code>moto[dynamodb]</code> e <code>pytest</code>). Depois rode os testes:</p>
+<pre><code>python -m pytest -v</code></pre>
+<pre><code>tests/test_app.py::test_criar_tarefa_devolve_201_com_id PASSED           [  7%]
+tests/test_app.py::test_criar_sem_titulo_da_400 PASSED                   [ 15%]
+tests/test_app.py::test_criar_com_titulo_longo_demais_da_400 PASSED      [ 23%]
+tests/test_app.py::test_corpo_que_nao_e_json_da_400 PASSED               [ 30%]
+tests/test_app.py::test_listar_comeca_vazia PASSED                       [ 38%]
+tests/test_app.py::test_listar_mostra_as_tarefas_criadas PASSED          [ 46%]
+tests/test_app.py::test_marcar_como_feita PASSED                         [ 53%]
+tests/test_app.py::test_alterar_tarefa_que_nao_existe_da_404 PASSED      [ 61%]
+tests/test_app.py::test_feita_precisa_ser_booleano PASSED                [ 69%]
+tests/test_app.py::test_apagar_tarefa PASSED                             [ 76%]
+tests/test_app.py::test_apagar_tarefa_que_nao_existe_da_404 PASSED       [ 84%]
+tests/test_app.py::test_rota_desconhecida_da_404 PASSED                  [ 92%]
+tests/test_app.py::test_respostas_sao_json PASSED                        [100%]
+
+============================== 13 passed in 2.41s ==============================</code></pre>
+<p>Abra o <code>tests/conftest.py</code>: ele usa o <code>mock_aws</code> do Moto, que imita o DynamoDB <b>dentro do próprio Python</b> (sem precisar do <code>moto_server</code>), cria uma tabela vazia para cada teste e monta eventos no formato do API Gateway. Os testes chamam <code>app.handler(evento, None)</code> exatamente como a Lambda faria.</p>
+<b>Resultado esperado:</b> <code>13 passed</code>. Agora mude o <code>TAMANHO_MAXIMO_TITULO</code> do <code>src/app.py</code> para 200 e rode de novo: o teste <code>test_criar_com_titulo_longo_demais_da_400</code> deve falhar. Desfaça a mudança.</div>
+
+<div class="atividade" data-id="aws-cloud/11-projeto-api-serverless-at2"><b>Atividade 2 · A API e o site rodando juntos, sem AWS</b>
+<p>O arquivo <code>servidor_local.py</code> faz o papel do API Gateway: para cada pedido em <code>/tarefas</code>, monta um evento no formato 2.0 e chama <code>app.handler</code>; os outros caminhos servem os arquivos da pasta <code>site/</code>. O DynamoDB é imitado pelo Moto, na memória.</p>
+<pre><code>python servidor_local.py</code></pre>
+<pre><code>Abra http://localhost:8000 no navegador (Ctrl+C para parar).</code></pre>
+<p>Em <b>outro terminal</b>, converse com a API usando o <code>curl</code> (curso de Redes e web):</p>
+<pre><code>curl -i -X POST localhost:8000/tarefas -H 'Content-Type: application/json' -d '{"titulo":"Estudar Lambda"}'
+curl localhost:8000/tarefas
+curl -X POST localhost:8000/tarefas -d '{}'</code></pre>
+<pre><code>HTTP/1.0 201 Created
+Server: SimpleHTTP/0.6 Python/3.13.14
+Date: Mon, 07 Dec 2026 16:17:25 GMT
+Content-Type: application/json
+Content-Length: 132
+
+{"id": "bcc3b180-59bd-4878-8f50-5118ce88c1f5", "titulo": "Estudar Lambda", "feita": false, "criada_em": "2026-12-07T16:17:25+00:00"}
+[{"id": "bcc3b180-59bd-4878-8f50-5118ce88c1f5", "titulo": "Estudar Lambda", "feita": false, "criada_em": "2026-12-07T16:17:25+00:00"}]
+{"erro": "O campo 'titulo' é obrigatório."}</code></pre>
+<p>Agora abra <code>http://localhost:8000</code> no navegador: adicione tarefas, marque uma como feita, apague outra. Tente adicionar o título <code>&lt;b&gt;teste&lt;/b&gt;</code>: ele aparece como texto, sem virar negrito, porque o <code>site/app.js</code> usa <code>textContent</code> (curso de Segurança básica).</p>
+<b>Resultado esperado:</b> o site lista, cria, marca e apaga tarefas; o terminal do servidor mostra uma linha por pedido (<code>"POST /tarefas HTTP/1.1" 201</code>, <code>"GET /tarefas HTTP/1.1" 200</code>…). O <code>id</code> e as datas serão outros. Ao parar com Ctrl+C, as tarefas somem (estavam no imitador).</div>
+
+<h2 id="iac">9. Etapa 6 · A infraestrutura em código</h2>
+<p>Abra o <code>template.yaml</code>. Ele usa o AWS SAM (aula 9) e descreve tudo o que vai para a AWS. Os pontos principais:</p>
+<ul>
+  <li><b><code>TabelaTarefas</code></b>: DynamoDB com chave de partição <code>id</code> e cobrança sob demanda (<code>PAY_PER_REQUEST</code>).</li>
+  <li><b><code>FuncaoTarefas</code></b>: a Lambda com <code>Handler: app.handler</code>, runtime <code>python3.13</code>, 128 MB e 10 segundos de tempo limite. O nome da tabela chega pela variável de ambiente <code>TABELA_TAREFAS</code>. A permissão vem de <code>DynamoDBCrudPolicy</code>: ler e gravar <b>só nesta tabela</b> (menor privilégio, aula 3).</li>
+  <li><b><code>Api</code></b>: a HTTP API com as quatro rotas, <b>limite de pedidos</b> (<code>ThrottlingRateLimit: 5</code> por segundo, com picos de até 10) para proteger a sua fatura, e <b>CORS</b> liberado só para o endereço do site.</li>
+  <li><b><code>LogsFuncao</code></b>: os logs da Lambda guardados por 14 dias (aula 10).</li>
+  <li><b><code>BucketSite</code></b> e <b><code>PoliticaBucketSite</code></b>: o bucket do site, o <b>único</b> recurso público do projeto, e só para leitura (<code>s3:GetObject</code>), como na aula 5.</li>
+  <li><b><code>Outputs</code></b>: devolve <code>UrlApi</code>, <code>UrlSite</code> e <code>BucketSite</code>, que o workflow usa para publicar o site.</li>
+</ul>
+<p><b>CORS</b> (<i>Cross-Origin Resource Sharing</i>) é a regra do navegador que impede um site de chamar uma API de <b>outro endereço</b> sem permissão. Como o site fica no S3 e a API no API Gateway, os endereços são diferentes, e a API precisa dizer “aceito pedidos vindos deste site”. No <code>servidor_local.py</code> não há esse problema, porque site e API saem do mesmo endereço.</p>
+
+<div class="atividade" data-id="aws-cloud/11-projeto-api-serverless-at3"><b>Atividade 3 · Valide o template</b>
+<p>No ambiente do projeto, instale o <code>cfn-lint</code> (o mesmo da aula 9, que também entende os recursos do SAM) e valide:</p>
+<pre><code>pip install cfn-lint
+cfn-lint template.yaml
+echo "saida=$?"</code></pre>
+<pre><code>saida=0</code></pre>
+<p>Agora estrague de propósito uma cópia e valide de novo:</p>
+<pre><code>sed 's/Handler: app.handler/Handlr: app.handler/' template.yaml &gt; com-erro.yaml
+cfn-lint com-erro.yaml
+echo "saida=$?"</code></pre>
+<pre><code>W2533 Properties ['Handler'] missing for zip file deployment at Resources/FuncaoTarefas/Properties
+com-erro.yaml:42:7
+
+E3002 Additional properties are not allowed ('Handlr' was unexpected. Did you mean 'Handler'?)
+com-erro.yaml:43:7
+
+saida=6</code></pre>
+<b>Resultado esperado:</b> <code>saida=0</code> no template certo e os dois avisos no estragado. Apague o <code>com-erro.yaml</code> no fim. Se você instalar a <a href="https://docs.aws.amazon.com/pt_br/serverless-application-model/latest/developerguide/install-sam-cli.html" target="_blank" rel="noopener">AWS SAM CLI</a>, também pode rodar <code>sam validate --lint</code> e <code>sam build</code>, que funcionam sem conta AWS. O Moto não consegue imitar os atalhos do SAM, então o deploy da infraestrutura só acontece na AWS de verdade (etapa 7).</div>
+
+<h2 id="github">10. Etapa 7 · Publicar no GitHub e deploy automático</h2>
+<div class="atividade" data-id="aws-cloud/11-projeto-api-serverless-at4"><b>Atividade 4 · Seu repositório de portfólio (grátis)</b>
+<p>Copie a pasta do projeto para fora do repositório da plataforma, com outro nome, e comece um repositório seu:</p>
+<pre><code>cp -r projeto-api-serverless ~/lista-tarefas-serverless
+cd ~/lista-tarefas-serverless
+rm -rf .venv .pytest_cache
+git init -b main
+git add .
+git status --short</code></pre>
+<p>Confira que <b>não</b> aparecem <code>.venv/</code>, <code>__pycache__/</code> nem <code>.aws-sam/</code> (o <code>.gitignore</code> cuida disso). Edite o <code>README.md</code> com o seu nome no lugar de “Projeto final do curso…” e escreva, com as suas palavras, o que você aprendeu. Depois:</p>
+<pre><code>git commit -m "Lista de tarefas serverless: Lambda, API Gateway, DynamoDB e S3"
+git remote add origin https://github.com/SEU-USUARIO/lista-tarefas-serverless.git
+git push -u origin main</code></pre>
+<b>Resultado esperado:</b> na aba <b>Actions</b>, o workflow <code>testar-e-publicar</code> roda o job <code>testes</code> (13 testes passando) e <b>pula</b> o job <code>deploy</code>, porque você ainda não configurou a variável <code>AWS_ROLE_ARN</code>. Assim o repositório já é um portfólio com CI funcionando, sem nenhuma conta AWS.</div>
+
+<div class="atividade" data-id="aws-cloud/11-projeto-api-serverless-at5"><b>Atividade 5 (opcional, AWS real) · Deploy automático com OIDC, e depois apagar tudo</b>
+<p><b>Custos:</b> com pouco uso, Lambda, API Gateway, DynamoDB sob demanda e um site pequeno no S3 costumam ficar dentro do nível gratuito ou custar centavos, mas isso depende da sua conta e da região. Antes de começar, tenha o <b>alerta de orçamento</b> da aula 2 ligado e confira as páginas de preços. A API é pública: o limite de pedidos do template ajuda, mas não deixe o projeto no ar esquecido por meses.</p>
+<p>O passo a passo completo está no <code>README.md</code> do projeto. Em resumo:</p>
+<ol>
+  <li>Descubra o <code>sub</code> do seu repositório (aula 9, atividade 4).</li>
+  <li>Pelo seu computador, com as credenciais do seu usuário do dia a dia, crie <b>uma vez</b> a pilha do papel do GitHub:
+<pre><code>aws cloudformation deploy --stack-name github-oidc \
+  --template-file infra/github-oidc.yaml --capabilities CAPABILITY_IAM \
+  --parameter-overrides SubDoGitHub='repo:SEU-USUARIO@ID_USUARIO/SEU-REPO@ID_REPO:ref:refs/heads/main'
+aws cloudformation describe-stacks --stack-name github-oidc \
+  --query "Stacks[0].Outputs[0].OutputValue" --output text</code></pre>
+  (se a conta já tiver o provedor OIDC do GitHub, acrescente <code>CriarProvedor=nao</code> ao <code>--parameter-overrides</code>).</li>
+  <li>No GitHub, em <i>Settings → Secrets and variables → Actions → Variables</i> (os nomes podem mudar um pouco), crie <code>AWS_ROLE_ARN</code> com o ARN mostrado e <code>AWS_REGION</code> com a sua região. O ARN não é segredo, por isso vai em <b>variável</b>, e não em <i>secret</i>.</li>
+  <li>Faça um commit qualquer na <code>main</code>. O job <code>deploy</code> roda <code>aws sts get-caller-identity</code> (para conferir o OIDC), <code>sam build</code>, <code>sam deploy</code>, grava a <code>UrlApi</code> no <code>site/config.js</code>, envia o site com <code>aws s3 sync</code> e mostra o endereço do site no fim.</li>
+</ol>
+<p><b>Para apagar tudo</b> quando terminar (o bucket precisa estar vazio antes):</p>
+<pre><code>aws s3 rm s3://NOME-DO-BucketSite/ --recursive
+sam delete --stack-name tarefas-serverless
+aws cloudformation delete-stack --stack-name github-oidc</code></pre>
+<b>Resultado esperado:</b> o site no endereço <code>http://...s3-website...amazonaws.com</code> funcionando com a API de verdade, e, depois da limpeza, nenhuma pilha sobrando no CloudFormation. O <code>sam deploy</code> também cria um bucket auxiliar que começa com <code>aws-sam-cli-managed-default</code>: apague-o se não for mais usar o SAM. Não pudemos testar este deploy numa conta real ao escrever a aula: os templates foram validados com <code>cfn-lint</code>, <code>sam validate --lint</code> e <code>sam build</code>, o workflow com o <code>actionlint</code>, e a pilha do OIDC foi criada no Moto.</div>
+
+<h2 id="pronto">11. Critérios de pronto</h2>
+<p>Seu projeto está pronto quando:</p>
+<ul class="checklist">
+  <li>☐ As quatro etapas desta página mostram <b>✓ Resolvido</b>.</li>
+  <li>☐ <code>python -m pytest -v</code> termina com todos os testes passando, inclusive os que você acrescentar.</li>
+  <li>☐ Pelo <code>servidor_local.py</code>, todas as linhas da tabela da seção 2 funcionam pelo <code>curl</code>, com o status certo, e o site cria, marca e apaga tarefas.</li>
+  <li>☐ Um erro inesperado devolve 500 com mensagem genérica; o detalhe aparece só no terminal (no log, na AWS).</li>
+  <li>☐ <code>cfn-lint template.yaml</code> não mostra problemas.</li>
+  <li>☐ O repositório no GitHub tem README com o que o projeto faz e como rodar, o workflow passando na aba Actions e <b>nenhuma</b> chave de acesso em nenhum arquivo (nem no histórico).</li>
+  <li>☐ Se fez o deploy na AWS: o site funcionou, e depois você apagou tudo e conferiu no console.</li>
+</ul>
+
+<h2 id="alem">12. Ideias para ir além</h2>
+<ul>
+  <li><b>Tarefas por usuário</b>: login com o Amazon Cognito e tabela com chave de partição <code>usuario_id</code> e de ordenação <code>criada_em</code>. Assim o <code>listar</code> vira uma <b>Query</b> em vez de <b>Scan</b> (aula 7).</li>
+  <li><b>HTTPS e bucket privado</b>: servir o site pelo Amazon CloudFront, deixando o bucket sem acesso público.</li>
+  <li><b>Alarme de erros</b>: acrescente ao template um <code>AWS::CloudWatch::Alarm</code> na métrica <code>Errors</code> da função, avisando por e-mail (aula 10).</li>
+  <li><b>Editar o título pelo site</b>: a API já aceita <code>PATCH</code> com <code>titulo</code>; falta a tela.</li>
+  <li><b>Validar o template no CI</b>: um passo <code>cfn-lint template.yaml</code> no job de testes.</li>
+  <li><b>Permissões mais apertadas</b>: troque os <code>servico:*</code> do <code>infra/github-oidc.yaml</code> pelas ações que o deploy realmente usa (o CloudTrail da aula 10 mostra quais foram).</li>
+  <li><b>Ambientes</b>: uma pilha <code>tarefas-dev</code> para pull requests e <code>tarefas-prod</code> para a <code>main</code>, com papéis diferentes.</li>
+</ul>
+
+<h2 id="videos">13. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=dRndyTrbL60" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/dRndyTrbL60/hqdefault.jpg" alt="" loading="lazy"><span>Serverless (Node.js) REST API Tutorial - API Gateway, Lambda e DynamoDB<small>Cleber Gasparoto · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=df_WMXk7JxE" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/df_WMXk7JxE/hqdefault.jpg" alt="" loading="lazy"><span>TUTORIAL PIPELINE DE CI/CD com GITHUB ACTIONS | Automatize seus deploys<small>Fernanda Kipper · PT</small></span></a>
+</div>
+<p>O primeiro vídeo usa Node.js e outra ferramenta de IaC, mas a arquitetura (API Gateway, Lambda e DynamoDB) é a mesma do projeto.</p>
+<ul>
+  <li><a href="https://docs.aws.amazon.com/pt_br/serverless-application-model/latest/developerguide/what-is-sam.html" target="_blank" rel="noopener">O que é o AWS SAM?</a>: templates, <code>sam build</code> e <code>sam deploy</code>.</li>
+  <li><a href="https://docs.github.com/pt/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws" target="_blank" rel="noopener">GitHub Docs: Configurando o OpenID Connect no Amazon Web Services</a>.</li>
+  <li><a href="https://docs.getmoto.org/" target="_blank" rel="noopener">Documentação do Moto</a> (em inglês): o <code>mock_aws</code> usado nos testes e o modo servidor das aulas.</li>
+</ul>
+
+<h2 id="quiz">14. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="Site no S3 e API no API Gateway têm endereços diferentes. Por isso a API precisa liberar o endereço do site no CORS; no servidor local, os dois saem do mesmo endereço.">
+  <div class="q">1. Por que o template configura CORS na HTTP API?</div>
+  <button class="op">Para criptografar os dados que vão do site para a API</button>
+  <button class="op">Porque o site (no S3) e a API ficam em endereços diferentes</button>
+  <button class="op">Para limitar quantos pedidos por segundo a API aceita</button>
+  <button class="op">Porque a Lambda só aceita pedidos vindos do CloudFront</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="DynamoDBCrudPolicy dá à função permissão de ler e gravar só na tabela indicada: é o menor privilégio aplicado com um atalho do SAM.">
+  <div class="q">2. O que a política <code>DynamoDBCrudPolicy</code> com <code>TableName: !Ref TabelaTarefas</code> faz?</div>
+  <button class="op">Dá à função acesso de administrador a toda a conta AWS</button>
+  <button class="op">Cria uma cópia de segurança diária da tabela no S3</button>
+  <button class="op">Permite que qualquer pessoa na internet leia a tabela</button>
+  <button class="op">Deixa a função ler e gravar só na tabela do projeto</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O Moto (mock_aws) imita o DynamoDB dentro do Python, então os testes rodam no computador e no GitHub Actions sem conta e sem custo.">
+  <div class="q">3. Como os testes do projeto conseguem usar o DynamoDB sem conta AWS?</div>
+  <button class="op">O <code>mock_aws</code> do Moto imita o DynamoDB dentro do próprio Python</button>
+  <button class="op">Os testes usam uma conta AWS gratuita criada pelo pytest</button>
+  <button class="op">O pytest pula todos os testes que falam com o banco</button>
+  <button class="op">O GitHub empresta uma tabela do DynamoDB para cada repositório</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O detalhe do erro pode revelar nomes internos e ajudar ataques. Ele vai para o log (CloudWatch); o cliente recebe uma mensagem genérica com status 500.">
+  <div class="q">4. Num erro inesperado, por que o handler devolve uma mensagem genérica?</div>
+  <button class="op">Porque o API Gateway não aceita respostas com mais de uma linha</button>
+  <button class="op">Porque a Lambda não consegue ler a mensagem das exceções</button>
+  <button class="op">Para não revelar detalhes internos; o detalhe vai só para o log</button>
+  <button class="op">Para o navegador tentar o mesmo pedido de novo sozinho</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Sem a variável AWS_ROLE_ARN, a condição do job deploy é falsa e ele é pulado: o repositório roda só os testes, sem precisar de conta AWS.">
+  <div class="q">5. Você publicou o repositório sem configurar <code>AWS_ROLE_ARN</code>. O que o workflow faz num push na <code>main</code>?</div>
+  <button class="op">Falha logo no início pedindo uma chave de acesso</button>
+  <button class="op">Roda os testes e pula o job de deploy</button>
+  <button class="op">Faz o deploy usando a conta AWS do GitHub</button>
+  <button class="op">Não roda nada até a variável ser criada</button>
+</div>
+
+<footer class="fim">Dúvidas? <a class="duvida" href="https://github.com/LuizH12380/pensar-antes-de-codar/issues/new">Tirar dúvida ou avisar erro no GitHub</a>. Terminou o projeto? Ele é a prova de que você sabe usar a nuvem: coloque o link no seu currículo.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>
