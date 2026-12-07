@@ -1,0 +1,60 @@
+{
+  "id": "web-redes",
+  "titulo": "Web e redes",
+  "nivel": "Para quem está começando",
+  "ordem": 3,
+  "cor": "#2F6DB5",
+  "descricao": "Entenda o caminho de um clique até a resposta: IP, DNS, HTTP, APIs, e crie sua primeira página com HTML e CSS.",
+  "extra": "editor de HTML ao vivo",
+  "aulas": [
+    {
+      "id": "01-como-a-internet-funciona",
+      "titulo": "Como a internet funciona",
+      "arquivo": "cursos/web-redes/01-como-a-internet-funciona.html",
+      "minutos": 20
+    },
+    {
+      "id": "02-enderecos-ip-e-portas",
+      "titulo": "Endereços IP e portas",
+      "arquivo": "cursos/web-redes/02-enderecos-ip-e-portas.html",
+      "minutos": 25
+    },
+    {
+      "id": "03-dns",
+      "titulo": "DNS: os nomes da internet",
+      "arquivo": "cursos/web-redes/03-dns.html",
+      "minutos": 20
+    },
+    {
+      "id": "04-http-e-https",
+      "titulo": "HTTP e HTTPS",
+      "arquivo": "cursos/web-redes/04-http-e-https.html",
+      "minutos": 30
+    },
+    {
+      "id": "05-apis-e-json",
+      "titulo": "APIs e JSON",
+      "arquivo": "cursos/web-redes/05-apis-e-json.html",
+      "minutos": 30
+    },
+    {
+      "id": "06-html",
+      "titulo": "HTML: a estrutura da página",
+      "arquivo": "cursos/web-redes/06-html.html",
+      "minutos": 30
+    },
+    {
+      "id": "07-css",
+      "titulo": "CSS: o visual da página",
+      "arquivo": "cursos/web-redes/07-css.html",
+      "minutos": 30
+    },
+    {
+      "id": "08-projeto-pagina-no-github-pages",
+      "titulo": "Projeto: sua página no ar",
+      "arquivo": "cursos/web-redes/08-projeto-pagina-no-github-pages.html",
+      "minutos": 45,
+      "tipo": "projeto"
+    }
+  ]
+}

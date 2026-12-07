@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projeto: auditoria de segurança · Segurança básica</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Segurança básica · Aula 8 de 8</p>
+  <h1>Projeto: auditoria de segurança</h1>
+  <p class="lead">No projeto final você vai colocar em prática tudo o que viu no curso: auditar a sua segurança pessoal (senhas, MFA, vazamentos, celular) e a de um projeto seu no GitHub (segredos, varredura automática, dependências). No fim, terá contas mais protegidas, um repositório mais seguro e um relatório do que fez.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#enunciado">O projeto</a></li>
+    <li><a href="#requisitos">Requisitos</a></li>
+    <li><a href="#etapas">Passo a passo</a></li>
+    <li><a href="#auditor">Bônus em Python: um mini-auditor</a></li>
+    <li><a href="#pronto">Critérios de pronto</a></li>
+    <li><a href="#alem">Para ir além</a></li>
+    <li><a href="#publicar">Publicando no GitHub</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="enunciado">1. O projeto</h2>
+<p>Uma <b>auditoria de segurança</b> é uma revisão organizada: você olha cada item com uma lista de verificação, anota o que encontrou e corrige o que estiver fraco. Profissionais fazem isso em empresas; você vai fazer na sua vida digital e no seu código.</p>
+<p>O projeto tem duas partes:</p>
+<ul>
+  <li><b>Parte A, pessoal</b>: proteger as contas que mais importam (aulas 1, 2 e 3).</li>
+  <li><b>Parte B, projeto</b>: proteger um repositório seu no GitHub (aulas 5, 6 e 7).</li>
+</ul>
+<figure>
+  <img src="assets/projeto.svg" alt="Sete etapas em sequência: inventário de contas, gerenciador de senhas, MFA nas contas principais, vazamentos e celular, auditoria do repositório, GitHub com secret scanning e Dependabot, e relatório SEGURANCA.md.">
+  <figcaption>As sete etapas do projeto. As quatro primeiras são a parte pessoal; as três últimas, a parte do repositório.</figcaption>
+</figure>
+<div class="armadilha"><b>Duas regras antes de começar</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Audite só o que é seu.</b> Contas suas, repositórios seus (ou da sua equipe, com permissão). Nada de “auditar” sistemas de terceiros: sem autorização, é crime (art. 154-A do Código Penal, incluído pela Lei 12.737/2012).</li>
+  <li><b>O relatório pessoal é privado.</b> Não publique quais contas você tem, quais estão sem MFA nem nenhuma senha. O que vai para o GitHub é só a parte do projeto.</li>
+</ul></div>
+
+<h2 id="requisitos">2. Requisitos</h2>
+<p>Ao final, precisa estar funcionando:</p>
+<ol>
+  <li><b>Gerenciador de senhas</b> em uso, com pelo menos as 5 contas mais importantes guardadas nele.</li>
+  <li><b>Nenhuma senha repetida</b> entre essas 5 contas.</li>
+  <li><b>MFA ativo</b> no e-mail principal, no GitHub e em pelo menos mais uma conta importante, com os códigos de recuperação guardados fora do celular.</li>
+  <li><b>E-mail verificado</b> no Have I Been Pwned e senhas trocadas nos serviços que vazaram.</li>
+  <li><b>Um repositório</b> seu revisado: sem segredos no código nem no histórico, com <code>.gitignore</code> cobrindo o <code>.env</code>.</li>
+  <li><b>No GitHub</b>: Secret Protection (varredura de segredos) e Dependabot (alertas e atualizações de segurança) ativados nesse repositório.</li>
+  <li><b>Dois documentos</b>: um relatório pessoal privado e um <code>SECURITY.md</code> publicado no repositório.</li>
+</ol>
+
+<h2 id="etapas">3. Passo a passo</h2>
+<p>Faça uma etapa por vez e marque como concluída. Você não precisa terminar tudo no mesmo dia.</p>
+
+<div class="atividade" data-id="seguranca-basica/08-projeto-checklist-de-seguranca-at1"><b>Etapa 1 · Inventário das contas</b>
+<ol>
+  <li>Retome a tabela da atividade 1 da aula 1 (ou faça uma nova).</li>
+  <li>Liste suas contas e marque as <b>5 mais importantes</b>. Quase sempre entram: e-mail principal, banco, WhatsApp, GitHub e o próprio gerenciador de senhas.</li>
+  <li>Para cada uma, anote: tem senha única? Tem MFA? Qual tipo (SMS, app, passkey)?</li>
+</ol>
+<b>Resultado esperado:</b> uma tabela privada com 5 linhas e um “sim/não” em cada coluna. Ela é o ponto de partida do relatório.</div>
+
+<div class="atividade" data-id="seguranca-basica/08-projeto-checklist-de-seguranca-at2"><b>Etapa 2 · Gerenciador de senhas e senhas únicas</b>
+<ol>
+  <li>Se ainda não fez a atividade 2 da aula 2, instale e configure o gerenciador agora (senha mestra como frase-senha, código de recuperação em papel).</li>
+  <li>Guarde nele as 5 contas principais.</li>
+  <li>Para cada conta com senha repetida ou fraca, use o gerador do gerenciador para criar uma nova (16 caracteres ou mais) e troque no site.</li>
+  <li>Se o gerenciador tiver um relatório de “senhas reutilizadas” ou “senhas fracas”, abra e anote quantas aparecem.</li>
+</ol>
+<b>Resultado esperado:</b> as 5 contas principais com senhas diferentes entre si, e você entrando nelas pelo preenchimento automático.</div>
+
+<div class="atividade" data-id="seguranca-basica/08-projeto-checklist-de-seguranca-at3"><b>Etapa 3 · MFA nas contas principais</b>
+<ol>
+  <li>Ative a verificação em duas etapas no e-mail principal com <b>app autenticador</b> ou <b>passkey</b> (aula 2, atividade 3).</li>
+  <li>No GitHub: Settings → Password and authentication → ative a autenticação de dois fatores, seguindo a <a href="https://docs.github.com/pt/authentication/securing-your-account-with-two-factor-authentication-2fa/configuring-two-factor-authentication" target="_blank" rel="noopener">documentação oficial em português</a>. Baixe os códigos de recuperação.</li>
+  <li>Ative em pelo menos mais uma conta importante (rede social, gerenciador de senhas, WhatsApp).</li>
+  <li>Guarde todos os códigos de recuperação fora do celular (papel ou o próprio gerenciador).</li>
+</ol>
+<b>Resultado esperado:</b> ao entrar nessas contas num navegador anônimo, elas pedem o segundo fator. Na sua tabela, a coluna MFA fica com “sim” nas contas principais.</div>
+
+<div class="atividade" data-id="seguranca-basica/08-projeto-checklist-de-seguranca-at4"><b>Etapa 4 · Vazamentos, WhatsApp e celular</b>
+<ol>
+  <li>Verifique seu e-mail no <a href="https://haveibeenpwned.com/" target="_blank" rel="noopener">Have I Been Pwned</a> e troque as senhas dos serviços que aparecerem.</li>
+  <li>Confirme que a verificação em duas etapas do WhatsApp está ativa (aula 3, atividade 2).</li>
+  <li>No celular: confira se há bloqueio de tela (PIN, digital ou rosto), se o sistema e os apps estão atualizados e se o backup das fotos está ligado.</li>
+  <li>Revise as permissões dos apps (aula 7, atividade 1).</li>
+</ol>
+<b>Resultado esperado:</b> nenhuma senha de serviço vazado sem troca, celular com bloqueio e atualizado, e backup funcionando.</div>
+
+<div class="atividade" data-id="seguranca-basica/08-projeto-checklist-de-seguranca-at5"><b>Etapa 5 · Auditoria do repositório</b>
+Escolha um repositório seu (se não tiver, crie um pequeno projeto com um <code>README.md</code> e um script).
+<ol>
+  <li>Procure segredos nos arquivos atuais: <code>git grep -n -i -E "senha|password|secret|token|api_key"</code>.</li>
+  <li>Procure no histórico: <code>git log -p --all | grep -n -i -E "senha|password|secret|token|api_key"</code>.</li>
+  <li>Confira se algum <code>.env</code> já foi commitado: <code>git log --all --oneline -- .env</code>.</li>
+  <li>Garanta que o <code>.gitignore</code> tem a linha <code>.env</code> e crie um <code>.env.example</code> se o projeto usa variáveis de ambiente.</li>
+  <li>Se achar um segredo real: <b>revogue e troque primeiro</b> (aula 5, seção 5). Só depois pense em limpar o histórico.</li>
+  <li>Se o projeto usa banco de dados, procure SQL montado com texto (aula 7, atividade 2).</li>
+</ol>
+<b>Resultado esperado:</b> uma lista dos achados (mesmo que seja “nenhum segredo encontrado”), com o que foi feito em cada um. Opcionalmente, use o mini-auditor em Python da seção 4 para treinar a lógica.</div>
+
+<div class="atividade" data-id="seguranca-basica/08-projeto-checklist-de-seguranca-at6"><b>Etapa 6 · Ative as proteções do GitHub</b>
+No repositório escolhido, no GitHub (os nomes dos menus podem mudar um pouco com o tempo):
+<ol>
+  <li>Clique em <b>Settings</b> (Configurações) do repositório.</li>
+  <li>Na barra lateral, na seção “Security” (Segurança e qualidade), clique em <b>Advanced Security</b>.</li>
+  <li>Ative a <b>Secret Protection</b> (varredura de segredos). Em repositórios públicos ela é gratuita.</li>
+  <li>Ative os <b>Dependabot alerts</b> (alertas do Dependabot) e as <b>Dependabot security updates</b> (atualizações de segurança).</li>
+  <li>Abra a aba <b>Security</b> do repositório e veja se apareceu algum alerta.</li>
+</ol>
+<b>Resultado esperado:</b> as opções aparecem como habilitadas. Se o projeto tiver dependências com falhas conhecidas, o Dependabot pode abrir sozinho um <i>pull request</i> propondo a atualização. Lembre que a proteção de push, que bloqueia segredos antes de chegarem ao GitHub, já vem ativa por padrão para envios a repositórios públicos.</div>
+
+<div class="atividade" data-id="seguranca-basica/08-projeto-checklist-de-seguranca-at7"><b>Etapa 7 · Relatórios</b>
+<ol>
+  <li>Crie um arquivo <b>privado</b> (fora de qualquer repositório) chamado <code>auditoria-pessoal.md</code> com: data, tabela das contas (sem senhas!), o que foi corrigido e o que ficou para depois.</li>
+  <li>No repositório, crie o arquivo <code>SECURITY.md</code> seguindo o modelo da seção 7 e publique (passo a passo na seção 7).</li>
+  <li>Marque na agenda uma nova auditoria para daqui a 6 meses.</li>
+</ol>
+<b>Resultado esperado:</b> dois documentos: um só seu, outro público no GitHub, que aparece na aba Security como política de segurança.</div>
+
+<h2 id="auditor">4. Bônus em Python: um mini-auditor</h2>
+<p>Para fechar o curso programando, monte um auditor simplificado. Ele recebe os arquivos de um repositório <b>de mentira</b> como um dicionário (nome do arquivo → conteúdo) e aponta problemas. O esqueleto já traz o detector da aula 5 pronto. Os testes são parciais: depois de passar, invente outras regras.</p>
+
+<div class="py" data-id="seguranca-basica/08-projeto-checklist-de-seguranca-ex1" data-titulo="Parte 1 · Progresso do checklist">
+  <p class="py-enunciado">O checklist é um dicionário item → <code>True</code>/<code>False</code>. Escreva <code>progresso(checklist)</code> que devolve a porcentagem de itens feitos, como número inteiro arredondado (use <code>round</code>), e <code>pendentes(checklist)</code> que devolve a lista dos itens ainda <code>False</code>, na ordem do dicionário. Checklist vazio tem progresso 0.</p>
+  <textarea class="py-codigo">checklist = {
+    "gerenciador de senhas": True,
+    "senhas únicas nas 5 contas": True,
+    "MFA no e-mail": True,
+    "MFA no GitHub": False,
+    "verificação no Have I Been Pwned": True,
+    "secret scanning ativo": False,
+    "Dependabot ativo": False,
+}
+
+def progresso(checklist):
+    pass
+
+def pendentes(checklist):
+    pass
+
+print(f"Progresso: {progresso(checklist)}%")
+for item in pendentes(checklist):
+    print("Falta:", item)</textarea>
+  <script type="text/x-python" class="py-testes">
+assert progresso(checklist) == 57, f"4 de 7 itens feitos = 57%. Veio {progresso(checklist)}."
+assert progresso({"a": True, "b": True}) == 100, "Tudo feito deve dar 100."
+assert progresso({}) == 0, "Checklist vazio deve dar 0 (cuidado com divisão por zero)."
+assert pendentes(checklist) == ["MFA no GitHub", "secret scanning ativo", "Dependabot ativo"], f"Pendentes errados: {pendentes(checklist)}"
+  </script>
+  <details><summary>Dica</summary><p>Conte os feitos com <code>sum(1 for v in checklist.values() if v)</code>. Se <code>len(checklist) == 0</code>, devolva 0. Senão, <code>round(feitos * 100 / len(checklist))</code>. Para pendentes: <code>[item for item, feito in checklist.items() if not feito]</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>checklist = {
+    "gerenciador de senhas": True,
+    "senhas únicas nas 5 contas": True,
+    "MFA no e-mail": True,
+    "MFA no GitHub": False,
+    "verificação no Have I Been Pwned": True,
+    "secret scanning ativo": False,
+    "Dependabot ativo": False,
+}
+
+def progresso(checklist):
+    if len(checklist) == 0:
+        return 0
+    feitos = sum(1 for v in checklist.values() if v)
+    return round(feitos * 100 / len(checklist))
+
+def pendentes(checklist):
+    return [item for item, feito in checklist.items() if not feito]
+
+print(f"Progresso: {progresso(checklist)}%")
+for item in pendentes(checklist):
+    print("Falta:", item)</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/08-projeto-checklist-de-seguranca-ex2" data-titulo="Parte 2 · Auditor de repositório">
+  <p class="py-enunciado">Escreva <code>auditar_repo(arquivos)</code> que devolve uma lista de textos com os problemas, nesta ordem: (1) se existir um arquivo <code>".env"</code>, inclua <code>".env está versionado"</code>; (2) se não houver <code>".gitignore"</code> ou nenhuma linha dele for exatamente <code>.env</code>, inclua <code>".env fora do .gitignore"</code>; (3) para cada arquivo (na ordem do dicionário) e cada linha suspeita segundo <code>parece_segredo</code>, inclua <code>"NOME:LINHA possível segredo"</code> (linhas começam em 1). <b>Não</b> varra o próprio <code>.env</code> no passo 3, porque ele já foi apontado no passo 1.</p>
+  <textarea class="py-codigo">PALAVRAS = ["senha", "password", "secret", "token", "api_key", "chave_api"]
+PREFIXOS = ["ghp_", "github_pat_", "sk_"]
+
+def parece_segredo(linha):          # pronto, da aula 5
+    texto = linha.lower()
+    if any(p in texto for p in PREFIXOS):
+        return True
+    for p in PALAVRAS:
+        if p in texto:
+            resto = texto[texto.index(p) + len(p):]
+            if "=" in resto or ":" in resto:
+                return True
+    return False
+
+repo = {
+    "README.md": "# Meu app\nRode com: python app.py\n",
+    "app.py": 'import os\nCHAVE_API = "sk_teste_EXEMPLO_NAO_E_REAL"\nprint("ok")\n',
+    ".gitignore": "__pycache__/\n",
+    ".env": "CHAVE_API=sk_teste_EXEMPLO_NAO_E_REAL\n",
+}
+
+def auditar_repo(arquivos):
+    problemas = []
+    # passo 1
+
+    # passo 2
+
+    # passo 3
+    return problemas
+
+for p in auditar_repo(repo):
+    print("PROBLEMA:", p)</textarea>
+  <script type="text/x-python" class="py-testes">
+r = auditar_repo(repo)
+assert r == [".env está versionado", ".env fora do .gitignore", "app.py:2 possível segredo"], f"Resultado esperado: ['.env está versionado', '.env fora do .gitignore', 'app.py:2 possível segredo']. Veio: {r}"
+limpo = {"app.py": "import os\nCHAVE_API = os.getenv('X')\n", ".gitignore": "__pycache__/\n.env\n"}
+assert auditar_repo(limpo) == ["app.py:2 possível segredo"], "Com .env no .gitignore e sem arquivo .env, só sobra o aviso da linha suspeita (um falso positivo que alguém precisa revisar)."
+assert auditar_repo({".gitignore": ".env\n", "a.txt": "oi"}) == [], "Repositório sem problemas deve dar lista vazia."
+assert auditar_repo({"a.txt": "oi"}) == [".env fora do .gitignore"], "Sem .gitignore, aponte '.env fora do .gitignore'."
+  </script>
+  <details><summary>Dica</summary><p>Passo 1: <code>if ".env" in arquivos:</code>. Passo 2: <code>linhas = arquivos.get(".gitignore", "").splitlines()</code> e teste <code>".env" not in [l.strip() for l in linhas]</code>. Passo 3: dois laços, <code>for nome, conteudo in arquivos.items():</code> (pule <code>".env"</code> com <code>continue</code>) e <code>for n, linha in enumerate(conteudo.splitlines(), start=1):</code>, adicionando <code>f"{nome}:{n} possível segredo"</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>PALAVRAS = ["senha", "password", "secret", "token", "api_key", "chave_api"]
+PREFIXOS = ["ghp_", "github_pat_", "sk_"]
+
+def parece_segredo(linha):
+    texto = linha.lower()
+    if any(p in texto for p in PREFIXOS):
+        return True
+    for p in PALAVRAS:
+        if p in texto:
+            resto = texto[texto.index(p) + len(p):]
+            if "=" in resto or ":" in resto:
+                return True
+    return False
+
+repo = {
+    "README.md": "# Meu app\nRode com: python app.py\n",
+    "app.py": 'import os\nCHAVE_API = "sk_teste_EXEMPLO_NAO_E_REAL"\nprint("ok")\n',
+    ".gitignore": "__pycache__/\n",
+    ".env": "CHAVE_API=sk_teste_EXEMPLO_NAO_E_REAL\n",
+}
+
+def auditar_repo(arquivos):
+    problemas = []
+    if ".env" in arquivos:
+        problemas.append(".env está versionado")
+    linhas = [l.strip() for l in arquivos.get(".gitignore", "").splitlines()]
+    if ".env" not in linhas:
+        problemas.append(".env fora do .gitignore")
+    for nome, conteudo in arquivos.items():
+        if nome == ".env":
+            continue
+        for n, linha in enumerate(conteudo.splitlines(), start=1):
+            if parece_segredo(linha):
+                problemas.append(f"{nome}:{n} possível segredo")
+    return problemas
+
+for p in auditar_repo(repo):
+    print("PROBLEMA:", p)</code></pre></details>
+</div>
+<p>Repare no segundo teste: <code>os.getenv('X')</code> foi apontado mesmo sendo o jeito certo. Ferramentas reais também dão falsos positivos, e por isso o relatório sempre passa por uma revisão humana.</p>
+
+<h2 id="pronto">5. Critérios de pronto</h2>
+<p>O projeto está pronto quando você consegue responder “sim” a todas:</p>
+<ul>
+  <li>As 5 contas principais estão no gerenciador, com senhas diferentes e de 16 ou mais caracteres?</li>
+  <li>E-mail principal e GitHub pedem segundo fator ao entrar num navegador novo?</li>
+  <li>Os códigos de recuperação estão guardados fora do celular?</li>
+  <li>Você verificou o e-mail no Have I Been Pwned e trocou o que precisava?</li>
+  <li>O repositório não tem segredos nos arquivos nem no histórico (ou os achados foram revogados e trocados)?</li>
+  <li>O <code>.gitignore</code> cobre o <code>.env</code>?</li>
+  <li>Secret Protection e Dependabot aparecem como habilitados nas configurações do repositório?</li>
+  <li>O <code>SECURITY.md</code> está publicado e o relatório pessoal está guardado só com você?</li>
+</ul>
+
+<h2 id="alem">6. Para ir além</h2>
+<ul>
+  <li>Crie <b>passkeys</b> nas contas que oferecem (Google, GitHub, Microsoft) ou compre uma chave de segurança física para as contas mais críticas.</li>
+  <li>Rode <code>pip-audit</code> (Python) ou <code>npm audit</code> (JavaScript) no projeto e corrija o que aparecer.</li>
+  <li>Instale o <b>gitleaks</b> e compare o resultado com o do seu mini-auditor.</li>
+  <li>Aplique no projeto as defesas da aula 7: validação de entrada, consultas parametrizadas e escape de HTML.</li>
+  <li>Ajude alguém da família a fazer a parte pessoal deste checklist. Ensinar é a melhor forma de fixar.</li>
+</ul>
+
+<h2 id="publicar">7. Publicando no GitHub</h2>
+<p>O GitHub reconhece um arquivo chamado <code>SECURITY.md</code> na raiz do repositório como a <b>política de segurança</b> do projeto e mostra um link para ele na aba Security. Ele diz às pessoas como avisar você se encontrarem uma falha, e mostra o que você já faz para proteger o projeto. Modelo:</p>
+<pre><code># Política de segurança
+
+## Como relatar uma falha
+Se encontrar uma vulnerabilidade, não abra uma issue pública.
+Use a opção "Report a vulnerability" na aba Security deste repositório
+(se estiver habilitada) ou entre em contato pelo e-mail indicado no meu perfil.
+
+## O que este projeto já faz
+- Segredos ficam em variáveis de ambiente (.env fora do Git; veja .env.example).
+- Secret Protection (varredura de segredos) ativada.
+- Dependabot ativado para alertas e atualizações de segurança.
+- Consultas ao banco são parametrizadas.
+
+## Última revisão
+AAAA-MM-DD</code></pre>
+<p>Para publicar:</p>
+<ol>
+  <li>Crie o arquivo <code>SECURITY.md</code> na raiz do repositório com o conteúdo acima, adaptado ao seu projeto (só coloque o que é verdade).</li>
+  <li>No terminal: <code>git add SECURITY.md</code>, depois <code>git commit -m "Adiciona política de segurança"</code> e <code>git push</code>.</li>
+  <li>No GitHub, abra a aba <b>Security</b> e confira se a política aparece.</li>
+</ol>
+<div class="ideia"><b>Ideia central</b>
+Segurança é um ciclo, não um evento. Você aprendeu a pensar em riscos, proteger contas, reconhecer golpes, usar criptografia, guardar segredos, conhecer as falhas mais comuns e programar com cuidado. Repita esta auditoria a cada seis meses e sempre que começar um projeto novo.</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=s7ldn31OEFc" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/s7ldn31OEFc/hqdefault.jpg" alt="" loading="lazy"><span>Sua Segurança é uma DROGA | Gerenciadores de Senhas, 2FA, Encriptação<small>Fabio Akita · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=H2-fEbypIy8" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/H2-fEbypIy8/hqdefault.jpg" alt="" loading="lazy"><span>Como Ser um Profissional de Segurança da Informação? (PRIMEIROS PASSOS E OPORTUNIDADES)<small>Código Fonte TV · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.github.com/pt/code-security/getting-started/quickstart-for-securing-your-repository" target="_blank" rel="noopener">GitHub: início rápido para proteger seu repositório</a> (em português).</li>
+  <li><a href="https://docs.github.com/pt/code-security/dependabot/dependabot-alerts/configuring-dependabot-alerts" target="_blank" rel="noopener">GitHub: configurando alertas do Dependabot</a> e <a href="https://docs.github.com/pt/code-security/secret-scanning/enabling-secret-scanning-features/enabling-secret-scanning-for-your-repository" target="_blank" rel="noopener">habilitando a verificação de segredos</a>.</li>
+  <li><a href="https://docs.github.com/pt/code-security/getting-started/adding-a-security-policy-to-your-repository" target="_blank" rel="noopener">GitHub: adicionando uma política de segurança ao repositório</a> (o <code>SECURITY.md</code>).</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="O e-mail principal recupera as outras contas. Se ele cair, as demais caem junto, por isso vem primeiro.">
+  <div class="q">1. Por que o e-mail principal costuma ser a primeira conta a proteger?</div>
+  <button class="op">Porque é a conta com a senha mais curta de todas</button>
+  <button class="op">Porque o e-mail é o único serviço que aceita MFA</button>
+  <button class="op">Porque ele recupera a senha de quase todas as outras</button>
+  <button class="op">Porque os bancos exigem que o e-mail seja trocado</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O relatório pessoal revela quais contas você tem e quais estão frágeis. Essa informação ajudaria um atacante e deve ficar privada.">
+  <div class="q">2. Onde deve ficar o relatório da auditoria pessoal?</div>
+  <button class="op">Num arquivo privado, fora de repositórios públicos</button>
+  <button class="op">No README do seu repositório principal no GitHub</button>
+  <button class="op">Numa publicação aberta na sua rede social favorita</button>
+  <button class="op">Dentro do arquivo .env.example do seu projeto</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="O Dependabot acompanha as dependências do projeto, avisa sobre falhas conhecidas e pode propor atualizações de segurança.">
+  <div class="q">3. O que o Dependabot faz num repositório do GitHub?</div>
+  <button class="op">Troca automaticamente as senhas expostas no código</button>
+  <button class="op">Bloqueia pessoas estranhas de verem o repositório</button>
+  <button class="op">Corrige erros de digitação nos arquivos do projeto</button>
+  <button class="op">Avisa sobre dependências com falhas e propõe atualizações</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Segredo publicado deve ser considerado perdido: revogue e troque antes de qualquer limpeza no Git.">
+  <div class="q">4. Na auditoria, você acha um token real no histórico do Git. Qual é a ordem certa?</div>
+  <button class="op">Limpar o histórico e depois decidir se revoga</button>
+  <button class="op">Revogar e trocar o token, e depois tratar o histórico</button>
+  <button class="op">Deixar o repositório privado e não fazer mais nada</button>
+  <button class="op">Renomear o arquivo para que ninguém encontre o token</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O SECURITY.md é a política de segurança: explica como relatar falhas e o que o projeto faz para se proteger.">
+  <div class="q">5. Para que serve o arquivo <code>SECURITY.md</code> num repositório?</div>
+  <button class="op">Para guardar as senhas do projeto de forma segura</button>
+  <button class="op">Para ativar a criptografia de todos os arquivos</button>
+  <button class="op">Para explicar como relatar falhas e o que o projeto faz</button>
+  <button class="op">Para impedir que outras pessoas façam fork do projeto</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

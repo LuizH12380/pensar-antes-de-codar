@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Programando com segurança · Segurança básica</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Segurança básica · Aula 7 de 8</p>
+  <h1>Programando com segurança</h1>
+  <p class="lead">Nesta aula você vai aprender os hábitos que evitam as falhas mais comuns no código: validar a entrada, usar consultas parametrizadas contra SQL injection (você vai ver o ataque funcionar num banco de mentira e depois corrigir), escapar HTML contra XSS, dar o menor privilégio possível e manter as dependências em dia.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#confianca">Nunca confie na entrada</a></li>
+    <li><a href="#validacao">Validação de entrada</a></li>
+    <li><a href="#sqli">SQL injection: como o ataque funciona</a></li>
+    <li><a href="#parametrizada">A correção: consultas parametrizadas</a></li>
+    <li><a href="#xss">XSS e escape de HTML</a></li>
+    <li><a href="#privilegio">Princípio do menor privilégio</a></li>
+    <li><a href="#dependencias">Dependências atualizadas</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="confianca">1. Nunca confie na entrada</h2>
+<p>Na aula 6 você viu a <b>Injeção</b> (A05) no OWASP Top 10. Ela e muitas outras falhas nascem do mesmo erro: o programa trata o que o usuário digitou como se fosse sempre bem-intencionado.</p>
+<p><b>Entrada</b> é tudo o que vem de fora do seu código: campos de formulário, endereço (URL), arquivos enviados, cookies, respostas de outras APIs. Para segurança, toda entrada é <b>suspeita até prova em contrário</b>.</p>
+<div class="analogia"><b>Analogia</b>
+O porteiro de um prédio não deixa entrar qualquer pessoa só porque ela disse “sou entregador”. Ele confere o nome, o apartamento e interfona. Seu código deve ser esse porteiro: conferir antes de deixar entrar, e nunca obedecer a ordens escritas no pacote.</div>
+
+<h2 id="validacao">2. Validação de entrada</h2>
+<p><b>Validar</b> é conferir se a entrada tem o formato esperado <b>antes</b> de usar. Perguntas que ajudam:</p>
+<ul>
+  <li><b>Tipo</b>: era para ser número? Data? E-mail?</li>
+  <li><b>Tamanho</b>: um nome de usuário com 5 mil caracteres faz sentido?</li>
+  <li><b>Faixa</b>: idade de -3 ou de 900 anos?</li>
+  <li><b>Formato</b>: CEP tem 8 dígitos?</li>
+</ul>
+<p>Prefira a <b>lista do que é permitido</b> (“só letras minúsculas, números e _”) em vez da lista do que é proibido (“não pode aspas, nem ponto e vírgula…”). A lista de proibidos sempre esquece alguma coisa.</p>
+<div class="armadilha"><b>Armadilhas comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li>Validar só no navegador (JavaScript ou HTML). Ajuda a pessoa a corrigir erros, mas qualquer um pode enviar dados direto para o servidor. A validação que protege é a do <b>servidor</b>.</li>
+  <li>Achar que validação resolve tudo. Ela reduz o problema, mas um nome como <code>d'avila</code> é válido e tem aspas. Por isso também precisamos das defesas das seções 4 e 5.</li>
+</ul></div>
+
+<h2 id="sqli">3. SQL injection: como o ataque funciona</h2>
+<p><b>SQL</b> é a linguagem usada para conversar com bancos de dados. Um login costuma perguntar ao banco algo como:</p>
+<pre><code>SELECT * FROM usuarios WHERE nome = 'ana' AND senha = 'pipoca janela trovao sapato'</code></pre>
+<p>“Selecione os usuários cujo nome é ana e cuja senha é essa.” Se vier alguma linha, o login está certo. O problema aparece quando o programa <b>monta esse texto colando</b> o que a pessoa digitou:</p>
+<pre><code>sql = f"SELECT * FROM usuarios WHERE nome = '{nome}' AND senha = '{senha}'"   <span class="c"># ✘ perigoso</span></code></pre>
+<p>Se alguém digita como senha <code>' OR '1'='1</code>, o texto final fica:</p>
+<pre><code>SELECT * FROM usuarios WHERE nome = 'ana' AND senha = '' OR '1'='1'</code></pre>
+<p>A aspa digitada <b>fechou</b> o texto da senha, e o resto virou <b>comando</b>. Como <code>'1'='1'</code> é sempre verdadeiro, o banco devolve linhas e o programa deixa entrar sem saber a senha. Com variações, um atacante pode ler outras tabelas ou apagar dados.</p>
+<figure>
+  <img src="assets/sql-injection.svg" alt="Comparação em dois fluxos. Jeito errado: a entrada com aspas é colada no texto da consulta, o banco lê a entrada como parte do comando e a condição fica sempre verdadeira. Jeito certo: a consulta parametrizada envia o comando fixo com um ponto de interrogação e o valor separado; o banco trata a entrada só como dado e nega o acesso.">
+  <figcaption>O mesmo texto malicioso, dois destinos. Colado na consulta, vira comando. Enviado como parâmetro, é só um dado.</figcaption>
+</figure>
+<div class="armadilha"><b>Só no seu laboratório</b>
+Você vai executar esse ataque num banco SQLite criado <b>na memória do seu navegador</b>, que some quando a página fecha. Digitar isso em sites de outras pessoas é tentativa de invasão, e invadir dispositivo informático alheio sem autorização é crime (art. 154-A do Código Penal, incluído pela Lei 12.737/2012 e com pena de reclusão de 1 a 4 anos e multa pela Lei 14.155/2021). Se encontrar uma falha num sistema real, avise o responsável pelos canais oficiais e não explore.</div>
+
+<h2 id="parametrizada">4. A correção: consultas parametrizadas</h2>
+<p>A solução não é “tirar as aspas” da entrada. É <b>nunca misturar comando com dado</b>. Numa <b>consulta parametrizada</b>, o comando tem marcadores (no SQLite do Python, o <code>?</code>) e os valores vão <b>separados</b>:</p>
+<pre><code>sql = "SELECT * FROM usuarios WHERE nome = ? AND senha = ?"       <span class="c"># ✔ comando fixo</span>
+conn.execute(sql, (nome, senha))                                  <span class="c"># ✔ dados à parte</span></code></pre>
+<p>O banco recebe o comando já pronto e entende que o que vem no lugar de cada <code>?</code> é <b>só um valor</b>, mesmo que tenha aspas, <code>OR</code> ou qualquer outra coisa. A senha <code>' OR '1'='1</code> passa a ser procurada literalmente, e ninguém tem essa senha.</p>
+<div class="ideia"><b>Ideia central</b>
+Nunca monte SQL com <code>f-string</code>, <code>+</code> ou <code>.format()</code> usando dados do usuário. Use <b>sempre</b> parâmetros. Toda biblioteca de banco de dados séria oferece esse recurso (o marcador pode ser <code>?</code>, <code>%s</code> ou <code>:nome</code>, dependendo da biblioteca).</div>
+
+<h2 id="xss">5. XSS e escape de HTML</h2>
+<p><b>XSS</b> (<i>cross-site scripting</i>) é a injeção na <b>página</b>. Imagine um site de comentários que coloca o texto do usuário direto no HTML. Se alguém comenta <code>&lt;script&gt;...&lt;/script&gt;</code>, o navegador de <b>cada visitante</b> executa aquele código, que pode, por exemplo, roubar a sessão de quem está logado.</p>
+<p>A defesa é <b>escapar</b> o texto antes de colocar no HTML: trocar os caracteres especiais por códigos que o navegador <b>mostra</b> em vez de <b>interpretar</b>. <code>&lt;</code> vira <code>&amp;lt;</code>, <code>&gt;</code> vira <code>&amp;gt;</code>, <code>&amp;</code> vira <code>&amp;amp;</code> e as aspas também. No Python, <code>html.escape()</code> faz isso.</p>
+<p>Veja a diferença no laboratório abaixo. Ele mostra a pré-visualização com scripts <b>desativados</b>, então usamos HTML comum para simular a injeção. Repare como o comentário sem escape “toma conta” da página, e o escapado aparece como texto.</p>
+<div class="html-lab" data-titulo="Laboratório: comentário sem escape x com escape">
+<textarea>&lt;h3&gt;Comentários&lt;/h3&gt;
+
+&lt;p&gt;&lt;b&gt;Sem escape:&lt;/b&gt;&lt;/p&gt;
+&lt;div style="border:1px solid #ccc;padding:8px"&gt;
+  Ótimo produto! &lt;h1 style="color:red"&gt;SITE INVADIDO&lt;/h1&gt;&lt;a href="#"&gt;Clique aqui para ganhar um prêmio&lt;/a&gt;
+&lt;/div&gt;
+
+&lt;p&gt;&lt;b&gt;Com escape (html.escape):&lt;/b&gt;&lt;/p&gt;
+&lt;div style="border:1px solid #ccc;padding:8px"&gt;
+  Ótimo produto! &amp;lt;h1 style=&amp;quot;color:red&amp;quot;&amp;gt;SITE INVADIDO&amp;lt;/h1&amp;gt;&amp;lt;a href=&amp;quot;#&amp;quot;&amp;gt;Clique aqui para ganhar um prêmio&amp;lt;/a&amp;gt;
+&lt;/div&gt;</textarea>
+</div>
+<p>Frameworks modernos para web (como Django, Jinja2, React) já escapam por padrão quando você usa o jeito normal de mostrar dados. O perigo aparece quando alguém desliga isso para “mostrar HTML bonito” com conteúdo vindo do usuário.</p>
+
+<h2 id="privilegio">6. Princípio do menor privilégio</h2>
+<p>Cada pessoa, programa ou chave deve ter <b>só o acesso de que precisa</b>, e nada mais. Assim, se algo der errado, o estrago é menor. É a defesa em camadas da aula 1 aplicada às permissões.</p>
+<ul>
+  <li>O sistema de uma loja só precisa <b>ler</b> o catálogo? Então o usuário do banco que ele usa não deve ter permissão para <b>apagar</b> tabelas.</li>
+  <li>Um token do GitHub para ler um repositório não precisa de permissão para apagar repositórios. Os tokens <i>fine-grained</i> (<code>github_pat_</code>, da aula 5) deixam escolher repositório e permissão.</li>
+  <li>Não rode programas como administrador (ou <code>root</code>) sem necessidade.</li>
+  <li>No celular: o app de lanterna não precisa de acesso aos contatos.</li>
+</ul>
+<div class="analogia"><b>Analogia</b>
+O manobrista recebe a chave que liga o carro, mas não a do porta-luvas nem a de casa. Ele consegue fazer o trabalho, e só isso.</div>
+
+<h2 id="dependencias">7. Dependências atualizadas</h2>
+<p>Lembra da A03 (cadeia de suprimentos)? Boa parte das falhas exploradas no mundo real está em bibliotecas desatualizadas com correção já disponível. Hábitos simples:</p>
+<ul>
+  <li>Registre as dependências do projeto (por exemplo, <code>requirements.txt</code> no Python ou <code>package.json</code> no JavaScript).</li>
+  <li>Verifique falhas conhecidas: <code>pip-audit</code> (Python) e <code>npm audit</code> (JavaScript).</li>
+  <li>Ative o <b>Dependabot</b> no GitHub para receber avisos e pedidos de atualização automáticos (aula 8).</li>
+  <li>Atualize com frequência e rode os testes depois de cada atualização.</li>
+</ul>
+
+<h2 id="praticar">8. Pratique</h2>
+
+<div class="py" data-id="seguranca-basica/07-programando-com-seguranca-ex1" data-titulo="Exercício 1 · Valide uma idade">
+  <p class="py-enunciado">Escreva <code>validar_idade(texto)</code> que devolve a idade como número inteiro se o texto (depois de tirar espaços das pontas) tiver <b>só dígitos</b> e o valor estiver entre 0 e 130. Em qualquer outro caso, devolva <code>None</code>.</p>
+  <textarea class="py-codigo">def validar_idade(texto):
+    texto = texto.strip()
+    # 1) confira se texto.isdigit()
+    # 2) converta com int() e confira a faixa
+    return None
+
+for t in ["25", " 40 ", "-3", "900", "vinte", "", "12; DROP TABLE"]:
+    print(repr(t), "-&gt;", validar_idade(t))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert validar_idade("25") == 25, "'25' deveria virar o número 25."
+assert validar_idade(" 40 ") == 40, "Tire os espaços das pontas: ' 40 ' deveria virar 40."
+assert validar_idade("0") == 0, "0 está na faixa permitida."
+assert validar_idade("130") == 130, "130 está na faixa permitida."
+assert validar_idade("131") is None, "131 está fora da faixa."
+assert validar_idade("-3") is None, "'-3' não tem só dígitos."
+assert validar_idade("vinte") is None, "Texto não numérico deve dar None."
+assert validar_idade("") is None, "Texto vazio deve dar None."
+assert validar_idade("12; DROP TABLE") is None, "Qualquer coisa além de dígitos deve dar None."
+  </script>
+  <details><summary>Dica</summary><p><code>if not texto.isdigit(): return None</code>. Depois <code>idade = int(texto)</code> e <code>if 0 &lt;= idade &lt;= 130: return idade</code>. Texto vazio já dá <code>False</code> no <code>isdigit()</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def validar_idade(texto):
+    texto = texto.strip()
+    if not texto.isdigit():
+        return None
+    idade = int(texto)
+    if 0 &lt;= idade &lt;= 130:
+        return idade
+    return None
+
+for t in ["25", " 40 ", "-3", "900", "vinte", "", "12; DROP TABLE"]:
+    print(repr(t), "-&gt;", validar_idade(t))</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/07-programando-com-seguranca-ex2" data-titulo="Exercício 2 · Lista do que é permitido">
+  <p class="py-enunciado">Escreva <code>usuario_valido(nome)</code> que devolve <code>True</code> só se o nome tiver de 3 a 20 caracteres e cada caractere estiver em <code>PERMITIDOS</code> (letras minúsculas sem acento, dígitos e <code>_</code>).</p>
+  <textarea class="py-codigo">PERMITIDOS = "abcdefghijklmnopqrstuvwxyz0123456789_"
+
+def usuario_valido(nome):
+    pass
+
+for n in ["ana_2026", "an", "Ana", "ana' OR '1'='1", "joão", "a" * 25]:
+    print(repr(n), "-&gt;", usuario_valido(n))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert usuario_valido("ana_2026") is True, "'ana_2026' é válido."
+assert usuario_valido("bob") is True, "'bob' (3 caracteres) é válido."
+assert usuario_valido("an") is False, "Menos de 3 caracteres é inválido."
+assert usuario_valido("a" * 21) is False, "Mais de 20 caracteres é inválido."
+assert usuario_valido("Ana") is False, "Maiúscula não está na lista de permitidos."
+assert usuario_valido("ana' OR '1'='1") is False, "Aspas e espaços não estão na lista de permitidos."
+assert usuario_valido("joão") is False, "Letras com acento não estão na lista."
+  </script>
+  <details><summary>Dica</summary><p>Primeiro o tamanho: <code>if not (3 &lt;= len(nome) &lt;= 20): return False</code>. Depois, para cada caractere: <code>if c not in PERMITIDOS: return False</code>. Se passou por tudo, <code>return True</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>PERMITIDOS = "abcdefghijklmnopqrstuvwxyz0123456789_"
+
+def usuario_valido(nome):
+    if not (3 &lt;= len(nome) &lt;= 20):
+        return False
+    for c in nome:
+        if c not in PERMITIDOS:
+            return False
+    return True
+
+for n in ["ana_2026", "an", "Ana", "ana' OR '1'='1", "joão", "a" * 25]:
+    print(repr(n), "-&gt;", usuario_valido(n))</code></pre></details>
+</div>
+
+<p>Os dois próximos exercícios usam um banco SQLite <b>de mentira, na memória do navegador</b>. O bloco de “preparação do laboratório” no topo do código baixa o módulo <code>sqlite3</code> na primeira execução (pode levar alguns segundos) e cria a tabela <code>usuarios</code>. Você não precisa mexer nele.</p>
+
+<div class="py" data-id="seguranca-basica/07-programando-com-seguranca-ex3" data-titulo="Exercício 3 · Veja o ataque funcionar (no seu laboratório)">
+  <p class="py-enunciado">A função <code>login_inseguro</code> monta o SQL colando o texto. Sem saber a senha da ana, descubra um valor para <code>senha_maliciosa</code> que faça <code>login_inseguro(conn, "ana", senha_maliciosa)</code> devolver <code>True</code>. Rode e veja também o SQL que foi montado.</p>
+  <textarea class="py-codigo"># ---- preparação do laboratório (não precisa mexer) ----
+# No navegador, o módulo sqlite3 é baixado na primeira execução.
+try:
+    import sqlite3
+except ModuleNotFoundError:
+    import io, json, site, zipfile, js, pyodide_js
+    def _baixar(url, binario):
+        r = js.XMLHttpRequest.new()
+        r.open("GET", url, False)
+        if binario:
+            r.responseType = "arraybuffer"
+        r.send()
+        return js.Uint8Array.new(r.response).to_py().tobytes() if binario else r.responseText
+    _base = f"https://cdn.jsdelivr.net/pyodide/v{pyodide_js.version}/full/"
+    _arq = json.loads(_baixar(_base + "pyodide-lock.json", False))["packages"]["sqlite3"]["file_name"]
+    zipfile.ZipFile(io.BytesIO(_baixar(_base + _arq, True))).extractall(site.getsitepackages()[0])
+    import sqlite3
+
+def criar_banco():
+    conn = sqlite3.connect(":memory:")   # banco de mentira, só na memória
+    conn.execute("CREATE TABLE usuarios (nome TEXT, senha TEXT)")
+    # senhas em texto puro só para simplificar o exemplo (lembre da aula 4!)
+    conn.executemany("INSERT INTO usuarios VALUES (?, ?)", [
+        ("ana", "pipoca janela trovao sapato"),
+        ("bruno", "x9!kq2-lua-verde"),
+        ("d'avila", "cafe com leite"),
+    ])
+    return conn
+# ---- fim da preparação ----
+
+conn = criar_banco()
+
+def login_inseguro(conn, nome, senha):
+    sql = f"SELECT * FROM usuarios WHERE nome = '{nome}' AND senha = '{senha}'"
+    print("SQL montado:", sql)
+    return conn.execute(sql).fetchone() is not None
+
+print(login_inseguro(conn, "ana", "chute errado"))
+
+senha_maliciosa = "troque por um texto que engane a consulta"
+print(login_inseguro(conn, "ana", senha_maliciosa))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert senha_maliciosa != "pipoca janela trovao sapato", "Sem usar a senha verdadeira!"
+assert login_inseguro(criar_banco(), "ana", senha_maliciosa) is True, "O login inseguro ainda não foi enganado. Lembre: a aspa fecha o texto da senha e o resto vira comando."
+  </script>
+  <details><summary>Dica</summary><p>Você precisa: (1) fechar a aspa da senha, (2) acrescentar uma condição sempre verdadeira com <code>OR</code>, (3) deixar a última aspa do código “casar” com a sua. Veja o exemplo da seção 3.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code># ---- preparação do laboratório (não precisa mexer) ----
+# No navegador, o módulo sqlite3 é baixado na primeira execução.
+try:
+    import sqlite3
+except ModuleNotFoundError:
+    import io, json, site, zipfile, js, pyodide_js
+    def _baixar(url, binario):
+        r = js.XMLHttpRequest.new()
+        r.open("GET", url, False)
+        if binario:
+            r.responseType = "arraybuffer"
+        r.send()
+        return js.Uint8Array.new(r.response).to_py().tobytes() if binario else r.responseText
+    _base = f"https://cdn.jsdelivr.net/pyodide/v{pyodide_js.version}/full/"
+    _arq = json.loads(_baixar(_base + "pyodide-lock.json", False))["packages"]["sqlite3"]["file_name"]
+    zipfile.ZipFile(io.BytesIO(_baixar(_base + _arq, True))).extractall(site.getsitepackages()[0])
+    import sqlite3
+
+def criar_banco():
+    conn = sqlite3.connect(":memory:")   # banco de mentira, só na memória
+    conn.execute("CREATE TABLE usuarios (nome TEXT, senha TEXT)")
+    # senhas em texto puro só para simplificar o exemplo (lembre da aula 4!)
+    conn.executemany("INSERT INTO usuarios VALUES (?, ?)", [
+        ("ana", "pipoca janela trovao sapato"),
+        ("bruno", "x9!kq2-lua-verde"),
+        ("d'avila", "cafe com leite"),
+    ])
+    return conn
+# ---- fim da preparação ----
+
+conn = criar_banco()
+
+def login_inseguro(conn, nome, senha):
+    sql = f"SELECT * FROM usuarios WHERE nome = '{nome}' AND senha = '{senha}'"
+    print("SQL montado:", sql)
+    return conn.execute(sql).fetchone() is not None
+
+print(login_inseguro(conn, "ana", "chute errado"))
+
+senha_maliciosa = "' OR '1'='1"
+print(login_inseguro(conn, "ana", senha_maliciosa))</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/07-programando-com-seguranca-ex4" data-titulo="Exercício 4 · Corrija com consulta parametrizada">
+  <p class="py-enunciado">Escreva <code>login_seguro(conn, nome, senha)</code> usando <code>?</code> no SQL e passando <code>(nome, senha)</code> como segundo argumento de <code>conn.execute</code>. Os testes conferem que o login certo funciona, o errado falha, o ataque do exercício 3 falha e que o usuário <code>d'avila</code>, que tem aspa no nome, consegue entrar.</p>
+  <textarea class="py-codigo"># ---- preparação do laboratório (não precisa mexer) ----
+# No navegador, o módulo sqlite3 é baixado na primeira execução.
+try:
+    import sqlite3
+except ModuleNotFoundError:
+    import io, json, site, zipfile, js, pyodide_js
+    def _baixar(url, binario):
+        r = js.XMLHttpRequest.new()
+        r.open("GET", url, False)
+        if binario:
+            r.responseType = "arraybuffer"
+        r.send()
+        return js.Uint8Array.new(r.response).to_py().tobytes() if binario else r.responseText
+    _base = f"https://cdn.jsdelivr.net/pyodide/v{pyodide_js.version}/full/"
+    _arq = json.loads(_baixar(_base + "pyodide-lock.json", False))["packages"]["sqlite3"]["file_name"]
+    zipfile.ZipFile(io.BytesIO(_baixar(_base + _arq, True))).extractall(site.getsitepackages()[0])
+    import sqlite3
+
+def criar_banco():
+    conn = sqlite3.connect(":memory:")   # banco de mentira, só na memória
+    conn.execute("CREATE TABLE usuarios (nome TEXT, senha TEXT)")
+    # senhas em texto puro só para simplificar o exemplo (lembre da aula 4!)
+    conn.executemany("INSERT INTO usuarios VALUES (?, ?)", [
+        ("ana", "pipoca janela trovao sapato"),
+        ("bruno", "x9!kq2-lua-verde"),
+        ("d'avila", "cafe com leite"),
+    ])
+    return conn
+# ---- fim da preparação ----
+
+conn = criar_banco()
+
+def login_seguro(conn, nome, senha):
+    sql = "SELECT * FROM usuarios WHERE nome = ? AND senha = ?"
+    # execute passando os valores separados e devolva True se achou alguma linha
+    pass
+
+print(login_seguro(conn, "ana", "pipoca janela trovao sapato"))  # True
+print(login_seguro(conn, "ana", "' OR '1'='1"))                  # False
+print(login_seguro(conn, "d'avila", "cafe com leite"))           # True</textarea>
+  <script type="text/x-python" class="py-testes">
+c = criar_banco()
+assert login_seguro(c, "ana", "pipoca janela trovao sapato") is True, "Login com a senha certa deve dar True."
+assert login_seguro(c, "ana", "errada") is False, "Senha errada deve dar False."
+assert login_seguro(c, "ana", "' OR '1'='1") is False, "O ataque deve falhar com a consulta parametrizada."
+assert login_seguro(c, "' OR '1'='1' --", "x") is False, "Ataque pelo campo de nome também deve falhar."
+assert login_seguro(c, "d'avila", "cafe com leite") is True, "Nomes com aspa devem funcionar normalmente com parâmetros."
+  </script>
+  <details><summary>Dica</summary><p><code>return conn.execute(sql, (nome, senha)).fetchone() is not None</code>. O <code>fetchone()</code> devolve a primeira linha encontrada, ou <code>None</code> se não houver nenhuma.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code># ---- preparação do laboratório (não precisa mexer) ----
+# No navegador, o módulo sqlite3 é baixado na primeira execução.
+try:
+    import sqlite3
+except ModuleNotFoundError:
+    import io, json, site, zipfile, js, pyodide_js
+    def _baixar(url, binario):
+        r = js.XMLHttpRequest.new()
+        r.open("GET", url, False)
+        if binario:
+            r.responseType = "arraybuffer"
+        r.send()
+        return js.Uint8Array.new(r.response).to_py().tobytes() if binario else r.responseText
+    _base = f"https://cdn.jsdelivr.net/pyodide/v{pyodide_js.version}/full/"
+    _arq = json.loads(_baixar(_base + "pyodide-lock.json", False))["packages"]["sqlite3"]["file_name"]
+    zipfile.ZipFile(io.BytesIO(_baixar(_base + _arq, True))).extractall(site.getsitepackages()[0])
+    import sqlite3
+
+def criar_banco():
+    conn = sqlite3.connect(":memory:")   # banco de mentira, só na memória
+    conn.execute("CREATE TABLE usuarios (nome TEXT, senha TEXT)")
+    # senhas em texto puro só para simplificar o exemplo (lembre da aula 4!)
+    conn.executemany("INSERT INTO usuarios VALUES (?, ?)", [
+        ("ana", "pipoca janela trovao sapato"),
+        ("bruno", "x9!kq2-lua-verde"),
+        ("d'avila", "cafe com leite"),
+    ])
+    return conn
+# ---- fim da preparação ----
+
+conn = criar_banco()
+
+def login_seguro(conn, nome, senha):
+    sql = "SELECT * FROM usuarios WHERE nome = ? AND senha = ?"
+    return conn.execute(sql, (nome, senha)).fetchone() is not None
+
+print(login_seguro(conn, "ana", "pipoca janela trovao sapato"))
+print(login_seguro(conn, "ana", "' OR '1'='1"))
+print(login_seguro(conn, "d'avila", "cafe com leite"))</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/07-programando-com-seguranca-ex5" data-titulo="Exercício 5 · Escape o comentário (XSS)">
+  <p class="py-enunciado">Escreva <code>comentario_html(autor, texto)</code> que devolve o HTML <code>&lt;p&gt;&lt;b&gt;AUTOR:&lt;/b&gt; TEXTO&lt;/p&gt;</code>, com <b>autor e texto escapados</b> por <code>html.escape</code>. As tags <code>&lt;p&gt;</code> e <code>&lt;b&gt;</code> são suas e não devem ser escapadas.</p>
+  <textarea class="py-codigo">import html
+
+def comentario_html(autor, texto):
+    pass
+
+print(comentario_html("ana", "Adorei o curso!"))
+print(comentario_html("anônimo", '&lt;script&gt;alert("oi")&lt;/script&gt;'))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert comentario_html("ana", "Adorei!") == "<p><b>ana:</b> Adorei!</p>", f"Formato esperado: <p><b>ana:</b> Adorei!</p>. Veio: {comentario_html('ana', 'Adorei!')}"
+r = comentario_html("x", "<img src=x onerror=alert(1)>")
+assert "<img" not in r, "O texto deve ser escapado: a tag <img> não pode aparecer crua no resultado."
+assert "&lt;img src=x onerror=alert(1)&gt;" in r, "Use html.escape: < deve virar &lt; e > deve virar &gt;."
+r2 = comentario_html("<i>hacker</i>", "oi")
+assert "<i>" not in r2, "O nome do autor também vem do usuário e precisa ser escapado."
+assert comentario_html("a", 'diz "oi" & tchau') == "<p><b>a:</b> diz &quot;oi&quot; &amp; tchau</p>", "Aspas e & também são escapados pelo html.escape."
+  </script>
+  <details><summary>Dica</summary><p>Use uma f-string só com as partes fixas suas: <code>return f"&lt;p&gt;&lt;b&gt;{html.escape(autor)}:&lt;/b&gt; {html.escape(texto)}&lt;/p&gt;"</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import html
+
+def comentario_html(autor, texto):
+    return f"&lt;p&gt;&lt;b&gt;{html.escape(autor)}:&lt;/b&gt; {html.escape(texto)}&lt;/p&gt;"
+
+print(comentario_html("ana", "Adorei o curso!"))
+print(comentario_html("anônimo", '&lt;script&gt;alert("oi")&lt;/script&gt;'))</code></pre></details>
+</div>
+
+<div class="atividade" data-id="seguranca-basica/07-programando-com-seguranca-at1"><b>Atividade 1 · Revise as permissões dos seus apps (menor privilégio)</b>
+<ol>
+  <li>No celular, abra as configurações de privacidade/permissões (no Android, “Gerenciador de permissões”; no iPhone, “Privacidade e Segurança”).</li>
+  <li>Veja quais apps têm acesso a <b>localização</b>, <b>contatos</b>, <b>microfone</b> e <b>câmera</b>.</li>
+  <li>Para cada app, pergunte: ele precisa disso para funcionar? Se não, retire a permissão ou mude para “só durante o uso”.</li>
+  <li>Na sua conta do GitHub, em Settings → Developer settings → Personal access tokens, apague tokens que você não usa mais.</li>
+</ol>
+<b>Resultado esperado:</b> pelo menos uma permissão desnecessária removida. Se o app parar de funcionar, ele pedirá de novo, e você decide com consciência.</div>
+
+<div class="atividade" data-id="seguranca-basica/07-programando-com-seguranca-at2"><b>Atividade 2 · Procure SQL montado com texto no seu código</b>
+<ol>
+  <li>Num projeto seu que use banco de dados, rode no terminal: <code>git grep -n -E "execute\(f|\.format\("</code></li>
+  <li>Para cada resultado, verifique se algum dado vindo do usuário entra no texto do SQL.</li>
+  <li>Reescreva com parâmetros (<code>?</code> ou o marcador da sua biblioteca).</li>
+</ol>
+<b>Resultado esperado:</b> nenhuma consulta com dado do usuário colado no texto. Se o projeto não usa banco, rode o comando mesmo assim para se acostumar a procurar padrões perigosos.</div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=jN8QGOxdhvM" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/jN8QGOxdhvM/hqdefault.jpg" alt="" loading="lazy"><span>SQL Injection (Do Ataque a Prevenção) // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=2LYPyUk-L0k" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/2LYPyUk-L0k/hqdefault.jpg" alt="" loading="lazy"><span>XSS Attack (Como Funciona e Como Prevenir Ataques) // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.python.org/pt-br/3/library/sqlite3.html" target="_blank" rel="noopener">Documentação do sqlite3</a> (em português): procure a parte sobre marcadores (<i>placeholders</i>) e por que não montar SQL com formatação de texto.</li>
+  <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener">OWASP SQL Injection Prevention Cheat Sheet</a> e <a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener">XSS Prevention Cheat Sheet</a> (em inglês).</li>
+  <li><a href="https://xkcd.com/327/" target="_blank" rel="noopener">Tirinha xkcd 327, “Exploits of a Mom”</a> (em inglês): a piada mais famosa sobre SQL injection.</li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="Na consulta parametrizada, o comando vai fixo e os valores vão separados. O banco trata a entrada só como dado.">
+  <div class="q">1. Qual é a defesa principal contra SQL injection?</div>
+  <button class="op">Apagar as aspas de tudo o que o usuário digitar</button>
+  <button class="op">Usar consultas parametrizadas, com dados separados</button>
+  <button class="op">Esconder o banco de dados atrás de uma senha forte</button>
+  <button class="op">Validar os campos só no JavaScript do navegador</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="A aspa digitada fecha o texto da senha e o resto (OR '1'='1') passa a ser interpretado como parte do comando.">
+  <div class="q">2. Por que <code>' OR '1'='1</code> engana um login montado com f-string?</div>
+  <button class="op">Porque o banco não sabe comparar textos com números</button>
+  <button class="op">Porque o Python converte o texto em senha verdadeira</button>
+  <button class="op">Porque a palavra OR desliga a verificação de senha</button>
+  <button class="op">Porque a aspa fecha o texto e o resto vira comando</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Escapar transforma &lt; e &gt; em códigos que o navegador mostra como texto, sem interpretar como tags.">
+  <div class="q">3. O que <code>html.escape()</code> faz para evitar XSS?</div>
+  <button class="op">Troca caracteres especiais para o navegador mostrar como texto</button>
+  <button class="op">Apaga o comentário inteiro se ele tiver algum símbolo</button>
+  <button class="op">Criptografa o texto para ninguém conseguir lê-lo</button>
+  <button class="op">Bloqueia o usuário que tentou enviar o comentário</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Validação no navegador pode ser contornada enviando dados direto ao servidor. A que protege é a do servidor.">
+  <div class="q">4. Onde a validação de entrada precisa acontecer para proteger o sistema?</div>
+  <button class="op">Só no navegador, para a resposta ser mais rápida</button>
+  <button class="op">Só no banco de dados, depois de salvar o valor</button>
+  <button class="op">No servidor, mesmo que também exista no navegador</button>
+  <button class="op">Em lugar nenhum, se a consulta for parametrizada</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Menor privilégio: cada pessoa, programa ou chave recebe só o acesso necessário, limitando o estrago se algo der errado.">
+  <div class="q">5. O que diz o princípio do menor privilégio?</div>
+  <button class="op">Que só administradores devem usar o sistema</button>
+  <button class="op">Que cada um deve ter só o acesso de que precisa</button>
+  <button class="op">Que programas devem rodar sempre como administrador</button>
+  <button class="op">Que senhas devem ter o menor tamanho possível</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_plataforma/html-lab.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

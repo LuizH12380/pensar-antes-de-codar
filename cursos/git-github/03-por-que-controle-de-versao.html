@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Por que controle de versão · Terminal, Git e GitHub</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+.so { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 1rem 0; }
+.so > div { border: 1px solid var(--line); border-radius: 6px; padding: .7rem .9rem; background: var(--surface); }
+.so h4 { margin: 0 0 .4rem; font-size: .98rem; }
+.so pre { margin: .4rem 0 0; font-size: .78rem; }
+.so p, .so ol { margin: .3rem 0; font-size: .93rem; }
+kbd { font-family: "IBM Plex Mono", Consolas, monospace; font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: .05em .35em; background: var(--surface); }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Terminal, Git e GitHub · Aula 3 de 9</p>
+  <h1>Por que controle de versão</h1>
+  <p class="lead">Nesta aula você vai entender que problema o Git resolve, o que ele guarda, o que são repositório, commit e histórico, e vai deixar o Git instalado e configurado com seu nome e e-mail, protegendo sua privacidade.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#problema">O problema do “final_v2_agora_vai”</a></li>
+    <li><a href="#git">O que é o Git e o que ele guarda</a></li>
+    <li><a href="#vocabulario">Repositório, commit e histórico</a></li>
+    <li><a href="#github">Git não é GitHub</a></li>
+    <li><a href="#instalar">Instalando o Git</a></li>
+    <li><a href="#config">Configurando nome e e-mail</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="problema">1. O problema do “final_v2_agora_vai”</h2>
+<p>Talvez você já tenha visto (ou criado) uma pasta assim:</p>
+<pre><code>trabalho.docx
+trabalho_final.docx
+trabalho_final_v2.docx
+trabalho_final_v2_revisado_ana.docx
+trabalho_final_v2_agora_vai.docx</code></pre>
+<p>Cada arquivo é uma tentativa de guardar uma versão antes de mudar algo. Funciona por um tempo, mas logo aparecem perguntas sem resposta:</p>
+<ul>
+  <li>Qual é a versão mais recente <b>de verdade</b>?</li>
+  <li>O que mudou entre a <code>v2</code> e a <code>agora_vai</code>?</li>
+  <li>Quem mudou aquele parágrafo, e por quê?</li>
+  <li>Duas pessoas editaram ao mesmo tempo. Como juntar as duas mudanças?</li>
+</ul>
+<p>Com código o problema é pior: um projeto tem dezenas de arquivos, e uma mudança pequena num deles pode quebrar tudo. Você precisa conseguir voltar para “a última versão que funcionava”.</p>
+
+<figure>
+  <img src="assets/versoes.svg" alt="À esquerda, sem controle de versão: quatro cópias do mesmo arquivo com nomes cada vez maiores. À direita, com Git: um só arquivo e uma sequência de commits, cada um com uma mensagem." style="max-width:640px;margin:0 auto">
+  <figcaption>Sem controle de versão, você guarda cópias. Com Git, você guarda um histórico de versões, cada uma com uma explicação.</figcaption>
+</figure>
+
+<p>Um <b>sistema de controle de versão</b> é um programa que registra as mudanças nos arquivos ao longo do tempo, para que você possa ver o que mudou, quem mudou, quando, e voltar a qualquer versão anterior.</p>
+
+<h2 id="git">2. O que é o Git e o que ele guarda</h2>
+<p>O <b>Git</b> é o sistema de controle de versão mais usado no mundo. Ele é gratuito, de código aberto e roda no seu computador, mesmo sem internet. Foi criado em 2005 por Linus Torvalds, o criador do Linux, para organizar o desenvolvimento do próprio Linux.</p>
+<p>Quando você pede, o Git tira uma <b>“foto” do projeto inteiro</b> e guarda junto com:</p>
+<ul>
+  <li><b>quem</b> fez (nome e e-mail que você configura nesta aula);</li>
+  <li><b>quando</b> fez (data e hora);</li>
+  <li><b>por que</b> fez (uma mensagem curta que você escreve);</li>
+  <li>qual foi a foto <b>anterior</b> (assim as fotos formam uma linha do tempo);</li>
+  <li>um <b>identificador único</b>, um código como <code>7f9f96fcc0885cd034a4c5184c4292056a431bb2</code>, calculado a partir do conteúdo. Normalmente basta usar os 7 primeiros caracteres: <code>7f9f96f</code>.</li>
+</ul>
+<p>O Git é esperto: se um arquivo não mudou de uma foto para a outra, ele não guarda uma cópia nova, só aponta para a que já existe. Por isso guardar centenas de versões ocupa pouco espaço.</p>
+
+<div class="analogia"><b>Analogia</b>
+Pense num jogo de videogame com <b>pontos de salvamento</b>. Antes de enfrentar o chefão, você salva. Se der errado, volta para aquele ponto em vez de recomeçar o jogo. Cada salvamento tem data e um nome que você escolheu. O Git faz isso com o seu projeto, e você decide quando salvar.</div>
+
+<h2 id="vocabulario">3. Repositório, commit e histórico</h2>
+<p>Três palavras que você vai usar o tempo todo:</p>
+<table>
+  <tr><th>Termo</th><th>O que é</th><th>Na analogia do jogo</th></tr>
+  <tr><td><b>Repositório</b> (ou “repo”)</td><td>A pasta do projeto que o Git está acompanhando. Todo o histórico fica guardado numa pasta oculta chamada <code>.git</code> dentro dela.</td><td>O cartão de memória do jogo</td></tr>
+  <tr><td><b>Commit</b></td><td>Uma “foto” do projeto num momento, com autor, data, mensagem e identificador. Também é o verbo: “fazer um commit”, “commitar”.</td><td>Um ponto de salvamento</td></tr>
+  <tr><td><b>Histórico</b></td><td>A sequência de todos os commits, do primeiro ao mais recente.</td><td>A lista de salvamentos</td></tr>
+</table>
+<p>Um exemplo de histórico real, como o Git mostra (do mais novo para o mais antigo):</p>
+<pre><code>5a55f2e Adiciona feijão
+198a4a0 Adiciona arroz
+fa98b26 Cria lista de compras</code></pre>
+<p>Só de ler, dá para entender a história do projeto. É isso que você vai construir a partir da próxima aula.</p>
+
+<div class="ideia"><b>Ideia central</b>
+O Git não guarda “arquivos com nomes diferentes”. Ele guarda <b>commits</b>: fotos do projeto inteiro, em sequência, cada uma explicando o que mudou. Você trabalha sempre num único conjunto de arquivos e pode voltar no tempo quando quiser.</div>
+
+<h2 id="github">4. Git não é GitHub</h2>
+<p>É muito comum confundir os dois:</p>
+<ul>
+  <li><b>Git</b> é o <b>programa</b> de controle de versão. Roda no seu computador, funciona offline.</li>
+  <li><b>GitHub</b> é um <b>site</b> (de uma empresa, a GitHub, que pertence à Microsoft) onde você guarda cópias dos seus repositórios na internet, mostra seus projetos e colabora com outras pessoas.</li>
+</ul>
+<p>Existem outros sites parecidos, como GitLab e Bitbucket, e todos usam o mesmo Git. Nas aulas 3 a 6 você usa só o Git, no seu computador. O GitHub entra na <a href="07-github-remotos-push-pull.html">aula 7</a>.</p>
+
+<h2 id="instalar">5. Instalando o Git</h2>
+<p>Primeiro, verifique se ele já está instalado. Abra o terminal e digite:</p>
+<pre><code>$ git --version
+git version 2.53.0</code></pre>
+<p>Se aparecer <code>git version</code> seguido de um número, pule para a <a href="#config">seção 6</a>. O número exato não importa muito, desde que seja 2.28 ou maior. Se aparecer um erro como “command not found”, instale conforme o seu sistema:</p>
+
+<div class="so">
+  <div>
+    <h4>Windows</h4>
+    <ol>
+      <li>Acesse <a href="https://git-scm.com/downloads" target="_blank" rel="noopener">git-scm.com/downloads</a> e baixe a versão para Windows.</li>
+      <li>Rode o instalador. Pode aceitar as opções padrão (botão <b>Next</b>), com duas sugestões:
+        <ul>
+          <li>na tela <b>Choosing the default editor used by Git</b>, escolha <b>Nano</b> ou <b>Visual Studio Code</b> (se já tiver o VS Code);</li>
+          <li>na tela <b>Adjusting the name of the initial branch</b>, escolha <b>Override</b> e deixe <code>main</code>.</li>
+        </ul>
+      </li>
+      <li>Abra o <b>Git Bash</b> pelo menu Iniciar e rode <code>git --version</code>.</li>
+    </ol>
+    <p>A partir daqui, use o Git Bash nas aulas.</p>
+  </div>
+  <div>
+    <h4>macOS</h4>
+    <ol>
+      <li>No Terminal, rode <code>git --version</code>.</li>
+      <li>Se o Git não existir, o macOS abre uma janela oferecendo instalar as <b>ferramentas de linha de comando</b> (<i>command line developer tools</i>). Clique em <b>Instalar</b> e espere.</li>
+      <li>Rode <code>git --version</code> de novo.</li>
+    </ol>
+    <p>Se você usa o <a href="https://brew.sh/" target="_blank" rel="noopener">Homebrew</a>, outra opção é <code>brew install git</code>.</p>
+  </div>
+  <div>
+    <h4>Linux</h4>
+    <p>Use o gerenciador de pacotes da sua distribuição:</p>
+    <pre><code><span class="c"># Ubuntu, Debian, Mint</span>
+$ sudo apt update
+$ sudo apt install git
+
+<span class="c"># Fedora</span>
+$ sudo dnf install git
+
+<span class="c"># Arch, Manjaro</span>
+$ sudo pacman -S git</code></pre>
+    <p>O <code>sudo</code> pede a sua senha: ao digitar, nada aparece na tela. É normal.</p>
+  </div>
+</div>
+
+<h2 id="config">6. Configurando nome e e-mail</h2>
+<p>Todo commit leva o nome e o e-mail de quem fez. Antes do primeiro commit, avise o Git quem é você. Isso é feito <b>uma vez por computador</b>, com <code>git config --global</code> (o <code>--global</code> vale para todos os seus projetos neste computador).</p>
+<pre><code>$ git config --global user.name "Ana Souza"
+$ git config --global user.email "ana@example.com"</code></pre>
+<p>Troque pelos seus dados, mantendo as aspas. Os comandos não mostram nada quando dão certo.</p>
+
+<h3>E-mail e privacidade: o e-mail <i>noreply</i> do GitHub</h3>
+<p>Atenção: o e-mail que você configurar fica gravado em cada commit. Quando o projeto vai para o GitHub e é público, <b>qualquer pessoa pode ver esse e-mail</b>. Para não expor seu e-mail pessoal, o GitHub oferece um endereço especial, que não recebe mensagens, só identifica você. Ele tem este formato:</p>
+<pre><code>123456789+seu-usuario@users.noreply.github.com</code></pre>
+<p>Como obter o seu (se já tiver conta no GitHub; senão, faça isso na aula 7):</p>
+<ol>
+  <li>No GitHub, clique na sua foto, depois em <b>Settings</b> e em <b>Emails</b>.</li>
+  <li>Marque <b>Keep my email addresses private</b>.</li>
+  <li>Logo abaixo aparece o seu endereço <code>...@users.noreply.github.com</code>. Copie e use no <code>git config</code>:</li>
+</ol>
+<pre><code>$ git config --global user.email "123456789+seu-usuario@users.noreply.github.com"</code></pre>
+<p>Ainda não tem conta? Sem problema: configure agora qualquer e-mail seu e, na aula 7, rode o comando acima de novo com o endereço noreply. A mudança vale para os commits feitos dali em diante.</p>
+
+<h3>Duas configurações que evitam sustos</h3>
+<pre><code>$ git config --global init.defaultBranch main
+$ git config --global core.editor "nano"</code></pre>
+<ul>
+  <li><code>init.defaultBranch main</code>: faz a linha principal dos seus projetos se chamar <code>main</code>, o nome que o GitHub usa. Você vai entender o que é isso na aula 6.</li>
+  <li><code>core.editor</code>: escolhe o editor que o Git abre quando precisa que você escreva um texto. O <b>nano</b> é simples e mostra os atalhos na tela (salvar: <kbd>Ctrl</kbd> + <kbd>O</kbd> e <kbd>Enter</kbd>; sair: <kbd>Ctrl</kbd> + <kbd>X</kbd>). Se você usa o VS Code, prefira <code>git config --global core.editor "code --wait"</code>. No Windows, se escolheu o editor no instalador, pode pular este comando.</li>
+</ul>
+
+<div class="armadilha"><b>Armadilhas comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Esquecer as aspas</b> no nome: <code>git config --global user.name Ana Souza</code> grava só “Ana”. Use aspas quando houver espaço.</li>
+  <li><b>Erro de digitação no e-mail</b>: o GitHub usa o e-mail para ligar os commits à sua conta. Se estiver errado, seus commits aparecem sem a sua foto. Confira com <code>git config --global user.email</code> (sem valor, ele só mostra o atual).</li>
+  <li><b>Preso no editor Vim</b>: se você não configurou o editor e o Git abrir uma tela estranha cheia de <code>~</code>, é o Vim. Para sair: aperte <kbd>Esc</kbd>, digite <code>:q!</code> e <kbd>Enter</kbd>. Depois configure o <code>core.editor</code>.</li>
+</ul></div>
+
+<h2 id="praticar">7. Pratique</h2>
+
+<div class="atividade" data-id="git-github/03-por-que-controle-de-versao-at1"><b>Atividade 1 · Instale e confira o Git</b>
+Siga a <a href="#instalar">seção 5</a> para o seu sistema. Depois, num terminal novo (no Windows, o Git Bash):
+<pre><code>$ git --version
+git version 2.53.0</code></pre>
+<b>Resultado esperado:</b> <code>git version</code> seguido de um número (o seu pode ser diferente, como <code>2.43.0</code> ou <code>2.50.1</code>). No Windows, o número costuma terminar em <code>.windows.1</code>.</div>
+
+<div class="atividade" data-id="git-github/03-por-que-controle-de-versao-at2"><b>Atividade 2 · Configure quem é você</b>
+<pre><code>$ git config --global user.name "Seu Nome"
+$ git config --global user.email "seu-email-ou-noreply@exemplo.com"
+$ git config --global init.defaultBranch main
+$ git config --global core.editor "nano"
+$ git config --global --list
+user.name=Seu Nome
+user.email=seu-email-ou-noreply@exemplo.com
+init.defaultbranch=main
+core.editor=nano</code></pre>
+<b>Resultado esperado:</b> o <code>--list</code> mostra as quatro linhas com os seus dados (no Windows podem aparecer outras linhas antes, vindas do instalador; tudo bem). O Git mostra os nomes das configurações em minúsculas, por isso aparece <code>defaultbranch</code>.</div>
+
+<div class="atividade" data-id="git-github/03-por-que-controle-de-versao-at3"><b>Atividade 3 · Peça ajuda ao próprio Git</b>
+<pre><code>$ git help
+$ git config -h</code></pre>
+<b>Resultado esperado:</b> o primeiro mostra os comandos mais comuns do Git, agrupados por tarefa (você vai conhecer vários deles nas próximas aulas). O segundo mostra um resumo das opções do <code>git config</code>. Se a ajuda abrir numa tela que não volta sozinha, aperte <kbd>q</kbd> para sair.</div>
+
+<div class="atividade" data-id="git-github/03-por-que-controle-de-versao-at4"><b>Atividade 4 · O identificador vem do conteúdo</b>
+O Git calcula o identificador de cada conteúdo com uma conta matemática chamada <b>hash</b>: o mesmo conteúdo sempre gera o mesmo código, e qualquer mudança mínima gera um código completamente diferente. Veja com seus olhos (no macOS, Linux ou Git Bash):
+<pre><code>$ echo 'Olá, Git!' | git hash-object --stdin
+2639d83024af10fb75103c3854a8a2626e90b0fb
+$ echo 'Olá, Git?' | git hash-object --stdin
+e9e0b4c5783d76d93b69dee85c90c2cad1e490a7</code></pre>
+<b>Resultado esperado:</b> exatamente esses códigos, em qualquer computador do mundo. Trocar só o <code>!</code> por <code>?</code> mudou o código inteiro. (O <code>|</code>, chamado <i>pipe</i>, entrega a saída do <code>echo</code> como entrada do <code>git</code>.)</div>
+
+<h3>Treine no navegador</h3>
+
+<div class="py" data-id="git-github/03-por-que-controle-de-versao-ex1" data-titulo="Exercício 1 · Calcule o hash como o Git">
+  <p class="py-enunciado">Para calcular o identificador de um conteúdo, o Git junta um cabeçalho <code>blob TAMANHO\0</code> (a palavra <code>blob</code>, um espaço, o tamanho em bytes e um caractere nulo) com o conteúdo e aplica o hash SHA-1. Complete a linha do <code>cabecalho</code> para que <code>hash_git("Olá, Git!\n")</code> dê o mesmo código da atividade 4.</p>
+  <textarea class="py-codigo">import hashlib
+
+def hash_git(texto):
+    dados = texto.encode("utf-8")      # o texto em bytes
+    cabecalho = b""                    # complete: b"blob " + tamanho + b"\0"
+    return hashlib.sha1(cabecalho + dados).hexdigest()
+
+print(hash_git("Olá, Git!\n"))
+print(hash_git("Olá, Git?\n"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert hash_git("Olá, Git!\n") == "2639d83024af10fb75103c3854a8a2626e90b0fb", "O hash de 'Olá, Git!\\n' deveria ser 2639d83... Confira o cabeçalho: b'blob ' + tamanho em bytes + b'\\0'."
+assert hash_git("") == "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391", "O hash de um conteúdo vazio deveria ser e69de29..."
+assert hash_git("Olá, Git?\n") == "e9e0b4c5783d76d93b69dee85c90c2cad1e490a7", "O hash de 'Olá, Git?\\n' deveria ser e9e0b4c..."
+  </script>
+  <details><summary>Dica</summary><p>O tamanho é <code>len(dados)</code> (em bytes, não em letras: “á” ocupa 2 bytes). Converta para bytes com <code>str(len(dados)).encode()</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import hashlib
+
+def hash_git(texto):
+    dados = texto.encode("utf-8")
+    cabecalho = b"blob " + str(len(dados)).encode() + b"\0"
+    return hashlib.sha1(cabecalho + dados).hexdigest()
+
+print(hash_git("Olá, Git!\n"))
+print(hash_git("Olá, Git?\n"))</code></pre></details>
+</div>
+
+<div class="py" data-id="git-github/03-por-que-controle-de-versao-ex2" data-titulo="Exercício 2 · Mostre o histórico como o Git">
+  <p class="py-enunciado">A lista <code>commits</code> guarda o histórico do mais <b>antigo</b> para o mais <b>novo</b>. Cada item tem o identificador completo e a mensagem. Imprima o histórico como o <code>git log --oneline</code>: do mais <b>novo</b> para o mais antigo, com só os <b>7 primeiros caracteres</b> do identificador, um espaço e a mensagem.</p>
+  <textarea class="py-codigo">commits = [
+    ("fa98b26e1c0d4b5a8e2f3a7c9d0e1f2a3b4c5d6e", "Cria lista de compras"),
+    ("198a4a0b2c3d4e5f60718293a4b5c6d7e8f90a1b", "Adiciona arroz"),
+    ("5a55f2e9f8e7d6c5b4a39281706f5e4d3c2b1a09", "Adiciona feijão"),
+]
+
+# Saída esperada:
+# 5a55f2e Adiciona feijão
+# 198a4a0 Adiciona arroz
+# fa98b26 Cria lista de compras
+</textarea>
+  <script type="text/x-python" class="py-testes">
+linhas = [l.rstrip() for l in saida.strip().splitlines()]
+esperado = ["5a55f2e Adiciona feijão", "198a4a0 Adiciona arroz", "fa98b26 Cria lista de compras"]
+assert len(linhas) == 3, f"Deveriam ser 3 linhas, uma por commit, mas foram {len(linhas)}."
+assert linhas[0] != esperado[2], "A ordem está invertida: o git log mostra primeiro o commit mais novo."
+assert linhas == esperado, "Cada linha deve ter os 7 primeiros caracteres do identificador, um espaço e a mensagem. Esperado: " + " | ".join(esperado)
+  </script>
+  <details><summary>Dica</summary><p><code>reversed(commits)</code> percorre a lista de trás para frente, e <code>identificador[:7]</code> pega os 7 primeiros caracteres.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>commits = [
+    ("fa98b26e1c0d4b5a8e2f3a7c9d0e1f2a3b4c5d6e", "Cria lista de compras"),
+    ("198a4a0b2c3d4e5f60718293a4b5c6d7e8f90a1b", "Adiciona arroz"),
+    ("5a55f2e9f8e7d6c5b4a39281706f5e4d3c2b1a09", "Adiciona feijão"),
+]
+
+for identificador, mensagem in reversed(commits):
+    print(identificador[:7], mensagem)</code></pre></details>
+</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=xEKo29OWILE" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/xEKo29OWILE/hqdefault.jpg" alt="" loading="lazy"><span>O que é Git? O que é versionamento? - Curso de Git e GitHub<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=gMh6lrXibWY" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/gMh6lrXibWY/hqdefault.jpg" alt="" loading="lazy"><span>Instalações e configurações importantes - Curso de Git e GitHub<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=6Czd1Yetaac" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/6Czd1Yetaac/hqdefault.jpg" alt="" loading="lazy"><span>Entendendo GIT | (não é um tutorial!)<small>Fabio Akita · PT · para depois, quando quiser ir fundo</small></span></a>
+</div>
+<ul>
+  <li><a href="https://git-scm.com/book/pt-br/v2/Primeiros-Passos-Sobre-Controle-de-Vers%c3%a3o" target="_blank" rel="noopener">Pro Git, “Sobre Controle de Versão” (livro oficial, em português)</a>.</li>
+  <li><a href="https://git-scm.com/book/pt-br/v2/Primeiros-Passos-Configura%c3%a7%c3%a3o-inicial-do-Git" target="_blank" rel="noopener">Pro Git, “Configuração inicial do Git”</a>.</li>
+  <li><a href="https://docs.github.com/pt/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address" target="_blank" rel="noopener">Configurar o endereço de e-mail do commit (GitHub Docs, em português)</a>: tudo sobre o e-mail noreply.</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="3" data-porque="Um commit é uma foto do projeto inteiro naquele momento, guardada com autor, data, mensagem e um identificador único.">
+  <div class="q">1. O que é um commit?</div>
+  <button class="op">Uma cópia do arquivo com outro nome, como trabalho_v2</button>
+  <button class="op">Um site onde você publica seus projetos na internet</button>
+  <button class="op">A pasta oculta onde o Git guarda as configurações globais</button>
+  <button class="op">Uma foto do projeto com autor, data, mensagem e identificador</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O Git é o programa que roda no seu computador; o GitHub é um site que hospeda repositórios Git e facilita a colaboração.">
+  <div class="q">2. Qual a diferença entre Git e GitHub?</div>
+  <button class="op">Git é o programa no computador; GitHub é um site de repositórios</button>
+  <button class="op">Git é a versão paga do GitHub, com mais recursos para empresas</button>
+  <button class="op">GitHub é o programa no computador; Git é o site na internet</button>
+  <button class="op">Não há diferença: são dois nomes para a mesma ferramenta</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Todo o histórico do repositório fica na pasta oculta .git, dentro da pasta do projeto.">
+  <div class="q">3. Onde o Git guarda o histórico de um repositório?</div>
+  <button class="op">Num servidor da empresa GitHub, mesmo sem internet</button>
+  <button class="op">Em arquivos com nomes como final_v2 dentro do projeto</button>
+  <button class="op">Numa pasta oculta chamada <code>.git</code> dentro do projeto</button>
+  <button class="op">Na pasta Downloads, separada por data de criação</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O e-mail fica gravado em cada commit e aparece em repositórios públicos. O endereço noreply do GitHub identifica você sem expor seu e-mail pessoal.">
+  <div class="q">4. Por que usar o e-mail <i>noreply</i> do GitHub no <code>git config</code>?</div>
+  <button class="op">Porque o Git não aceita e-mails de outros provedores</button>
+  <button class="op">Porque o e-mail fica gravado nos commits e pode ficar público</button>
+  <button class="op">Porque ele deixa os commits mais rápidos de enviar</button>
+  <button class="op">Porque sem ele o Git não consegue funcionar offline</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O --global grava a configuração para o seu usuário neste computador, valendo para todos os repositórios.">
+  <div class="q">5. O que o <code>--global</code> faz em <code>git config --global user.name "Ana"</code>?</div>
+  <button class="op">Publica o seu nome em todos os sites que usam Git</button>
+  <button class="op">Vale só para o repositório da pasta onde você está</button>
+  <button class="op">Vale para todos os seus repositórios neste computador</button>
+  <button class="op">Envia o nome para o GitHub e cria uma conta nova</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

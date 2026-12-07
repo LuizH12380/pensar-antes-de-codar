@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Funções · Lógica e programação com Python</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Lógica e programação com Python · Aula 7 de 9</p>
+  <h1>Funções</h1>
+  <p class="lead">Nesta aula você vai criar seus próprios comandos com <code>def</code>: blocos de código com nome, que recebem valores, fazem um trabalho e devolvem um resultado. Funções são o jeito de dividir um problema grande em partes pequenas, fáceis de entender e de testar.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#porque">Por que dividir o problema</a></li>
+    <li><a href="#def">Criando e chamando uma função</a></li>
+    <li><a href="#parametros">Parâmetros: a função recebe valores</a></li>
+    <li><a href="#return">return: a função devolve um resultado</a></li>
+    <li><a href="#padrao">Valor padrão</a></li>
+    <li><a href="#escopo">Escopo: o que acontece dentro fica dentro</a></li>
+    <li><a href="#juntando">Funções que usam funções</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="porque">1. Por que dividir o problema</h2>
+<p>Você já usou várias funções prontas: <code>print()</code>, <code>input()</code>, <code>int()</code>, <code>len()</code>, <code>sum()</code>. Cada uma tem um nome, recebe algo entre parênteses e faz um trabalho. Você não precisa saber como o <code>len</code> conta os itens por dentro: basta saber o que ele faz.</p>
+<p>Agora você vai criar as suas. Os motivos:</p>
+<ul>
+  <li><b>Não repetir código.</b> Se você calcula o IMC em três lugares e descobre um erro na conta, com uma função corrige num lugar só.</li>
+  <li><b>Pensar em partes.</b> “Fazer um sistema de tarefas” assusta. “Adicionar uma tarefa”, “listar tarefas”, “remover uma tarefa” são problemas pequenos, um de cada vez.</li>
+  <li><b>Testar.</b> Uma função pequena é fácil de conferir: “com 70 kg e 1,75 m, ela devolve 22.86?”. Os exercícios desta aula são corrigidos exatamente assim: o teste chama a sua função com vários valores.</li>
+</ul>
+
+<div class="analogia"><b>Analogia</b>
+Uma função é como um liquidificador. Você coloca os ingredientes (os <b>argumentos</b>), aperta o botão (<b>chama</b> a função) e recebe o suco (o <b>retorno</b>). Não precisa saber como o motor funciona toda vez que faz um suco, e o mesmo aparelho serve para qualquer fruta.</div>
+
+<h2 id="def">2. Criando e chamando uma função</h2>
+<p>Para criar uma função, use <code>def</code> (de “definir”), o nome, parênteses e dois-pontos. O corpo vem indentado, como no <code>if</code> e no <code>for</code>:</p>
+<pre><code>def boas_vindas():
+    print("Olá!")
+    print("Bem-vindo ao sistema.")
+
+boas_vindas()       <span class="c"># chama a função: as duas linhas rodam</span>
+boas_vindas()       <span class="c"># chama de novo: rodam outra vez</span></code></pre>
+<div class="ideia"><b>Ideia central</b>
+O <code>def</code> só <b>ensina</b> a receita ao Python; nada roda nessa hora. O código de dentro só é executado quando você <b>chama</b> a função, escrevendo o nome dela com parênteses: <code>boas_vindas()</code>.</div>
+
+<h2 id="parametros">3. Parâmetros: a função recebe valores</h2>
+<p>Dentro dos parênteses do <code>def</code> você coloca <b>parâmetros</b>: nomes que vão receber os valores enviados na chamada. Os valores enviados se chamam <b>argumentos</b>.</p>
+<pre><code>def cumprimentar(nome, cidade):
+    print(f"Olá, {nome}, de {cidade}!")
+
+cumprimentar("Ana", "Recife")       <span class="c"># Olá, Ana, de Recife!</span>
+cumprimentar("Caio", "Curitiba")    <span class="c"># Olá, Caio, de Curitiba!</span></code></pre>
+<p>Os argumentos entram na ordem dos parâmetros: o primeiro vai para <code>nome</code>, o segundo para <code>cidade</code>.</p>
+
+<h2 id="return">4. return: a função devolve um resultado</h2>
+<p>Quase sempre queremos que a função <b>devolva</b> um valor para usarmos depois, em vez de só imprimir. Para isso existe o <code>return</code>:</p>
+<pre><code>def dobro(n):
+    return n * 2
+
+x = dobro(5)          <span class="c"># x recebe 10</span>
+print(dobro(x) + 1)   <span class="c"># 21</span></code></pre>
+<p>Quando o Python chega no <code>return</code>, a função <b>termina na hora</b> e o valor volta para o lugar de onde ela foi chamada. Por isso dá para usar o <code>return</code> dentro de um <code>if</code>:</p>
+<pre><code>def maior(a, b):
+    if a &gt; b:
+        return a
+    return b</code></pre>
+
+<div class="armadilha"><b>Armadilha: print não é return</b>
+<pre><code>def dobro_errado(n):
+    print(n * 2)       <span class="c"># mostra na tela, mas não devolve nada</span>
+
+x = dobro_errado(5)    <span class="c"># aparece 10 na tela...</span>
+print(x + 1)           <span class="c"># TypeError: x é None</span></code></pre>
+O <code>print</code> mostra um valor para a pessoa. O <code>return</code> entrega o valor para o <b>programa</b>. Uma função sem <code>return</code> devolve <code>None</code>.</div>
+
+<div class="py" data-id="python-basico/07-demo" data-titulo="Experimente">
+  <p class="py-enunciado">Rode e compare as duas funções. Depois tente fazer <code>print(com_print(3) + 1)</code> e leia o erro.</p>
+  <textarea class="py-codigo">def com_return(n):
+    return n * 2
+
+def com_print(n):
+    print(n * 2)
+
+a = com_return(3)
+b = com_print(3)
+print(f"a = {a}")
+print(f"b = {b}")</textarea>
+</div>
+
+<h2 id="padrao">5. Valor padrão</h2>
+<p>Um parâmetro pode ter um <b>valor padrão</b>, usado quando a chamada não envia nada para ele. Escreva <code>parametro=valor</code> no <code>def</code>:</p>
+<pre><code>def aplicar_desconto(preco, percentual=10):
+    return preco - preco * percentual / 100
+
+print(aplicar_desconto(200))        <span class="c"># 180.0  (usou 10%)</span>
+print(aplicar_desconto(200, 25))    <span class="c"># 150.0  (usou 25%)</span></code></pre>
+<p>Parâmetros com valor padrão vêm <b>depois</b> dos que não têm. Você também pode dizer o nome na chamada, o que deixa o código mais claro: <code>aplicar_desconto(200, percentual=25)</code>.</p>
+
+<h2 id="escopo">6. Escopo: o que acontece dentro fica dentro</h2>
+<p>Variáveis criadas <b>dentro</b> de uma função (incluindo os parâmetros) só existem enquanto a função está rodando. Elas são <b>locais</b>. O lugar onde um nome existe se chama <b>escopo</b>.</p>
+<pre><code>def calcular():
+    resultado = 42       <span class="c"># variável local</span>
+    return resultado
+
+calcular()
+print(resultado)         <span class="c"># NameError: resultado não existe aqui fora</span></code></pre>
+<p>O jeito certo de levar um valor para fora é o <code>return</code>: <code>valor = calcular()</code>.</p>
+<p>O contrário funciona para <b>ler</b>: a função consegue enxergar variáveis criadas fora dela (as <b>globais</b>). Mas depender disso deixa o código confuso. Prefira passar tudo de que a função precisa como parâmetro e devolver o resultado com <code>return</code>.</p>
+
+<div class="ideia"><b>Ideia central</b>
+Uma boa função é como uma caixa fechada: entra pelos <b>parâmetros</b>, sai pelo <b>return</b>. Ela não depende de nada escondido lá fora.</div>
+
+<h2 id="juntando">7. Funções que usam funções</h2>
+<p>Lembra da calculadora de IMC da aula 4? Ela fica muito mais organizada dividida em duas funções, cada uma com uma tarefa:</p>
+<pre><code>def calcular_imc(peso, altura):
+    return peso / altura ** 2
+
+def classificar_imc(imc):
+    if imc &lt; 18.5:
+        return "Abaixo do peso"
+    elif imc &lt; 25:
+        return "Peso normal"
+    elif imc &lt; 30:
+        return "Sobrepeso"
+    return "Obesidade"
+
+imc = calcular_imc(70, 1.75)
+print(f"{imc:.2f} - {classificar_imc(imc)}")</code></pre>
+<figure>
+  <img src="assets/07-funcao.svg" alt="Os argumentos peso 70 e altura 1.75 entram na função calcular_imc, que faz a conta e devolve 22.86 com return; quem chamou guarda o valor na variável imc.">
+  <figcaption>Argumentos entram, o corpo trabalha, o <code>return</code> devolve o resultado para quem chamou.</figcaption>
+</figure>
+<p>Agora cada parte pode ser testada sozinha, e a parte de ler o <code>input</code> e imprimir fica separada da parte que calcula.</p>
+
+<h2 id="praticar">8. Pratique</h2>
+<p>Nestes exercícios, o teste <b>chama as suas funções</b> com vários valores diferentes. Por isso use <code>return</code>, e não <code>print</code>, para entregar o resultado. Você pode deixar chamadas de teste com <code>print</code> no fim do código, se quiser ver os valores.</p>
+
+<div class="py" data-id="python-basico/07-ex1" data-titulo="Exercício 1 · Dobro">
+  <p class="py-enunciado">Crie a função <code>dobro(n)</code> que <b>devolve</b> o dobro de <code>n</code>.</p>
+  <textarea class="py-codigo">def dobro(n):
+    pass  # troque esta linha
+
+print(dobro(4))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert "dobro" in globals() and callable(dobro), "Crie a função dobro."
+assert dobro(4) == 8, f"dobro(4) deveria devolver 8, mas devolveu {dobro(4)}. Você usou return?"
+assert dobro(-3) == -6, f"dobro(-3) deveria devolver -6, mas devolveu {dobro(-3)}."
+assert dobro(2.5) == 5.0, f"dobro(2.5) deveria devolver 5.0, mas devolveu {dobro(2.5)}."
+assert dobro(0) == 0, "dobro(0) deveria devolver 0."
+  </script>
+  <details><summary>Dica</summary><p><code>pass</code> é uma linha que não faz nada, usada só para o bloco não ficar vazio. Troque por um <code>return</code> com a conta.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def dobro(n):
+    return n * 2
+
+print(dobro(4))</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/07-ex2" data-titulo="Exercício 2 · É par?">
+  <p class="py-enunciado">Crie a função <code>eh_par(n)</code> que devolve <code>True</code> se <code>n</code> for par e <code>False</code> se for ímpar.</p>
+  <textarea class="py-codigo">def eh_par(n):
+    pass
+</textarea>
+  <script type="text/x-python" class="py-testes">
+assert "eh_par" in globals(), "Crie a função eh_par."
+for _n, _e in [(4, True), (7, False), (0, True), (-2, True), (15, False)]:
+    _r = eh_par(_n)
+    assert _r is _e, f"eh_par({_n}) deveria devolver {_e}, mas devolveu {_r}."
+  </script>
+  <details><summary>Dica</summary><p>Lembra da aula 4? A comparação <code>n % 2 == 0</code> já é <code>True</code> ou <code>False</code>. Dá para devolver direto: <code>return n % 2 == 0</code>. Um <code>if</code> com dois <code>return</code> também funciona.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def eh_par(n):
+    return n % 2 == 0</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/07-ex3" data-titulo="Exercício 3 · Saudação com valor padrão">
+  <p class="py-enunciado">Crie <code>saudacao(nome, cumprimento="Olá")</code>, que devolve um texto como <code>Olá, Ana!</code>. Exemplos:<br><code>saudacao("Ana")</code> devolve <code>Olá, Ana!</code><br><code>saudacao("Ana", "Boa noite")</code> devolve <code>Boa noite, Ana!</code></p>
+  <textarea class="py-codigo"># Crie a função saudacao abaixo
+</textarea>
+  <script type="text/x-python" class="py-testes">
+assert "saudacao" in globals(), "Crie a função saudacao."
+assert saudacao("Ana") == "Olá, Ana!", f"saudacao('Ana') deveria devolver 'Olá, Ana!', mas devolveu {saudacao('Ana')!r}."
+assert saudacao("Rui", "Boa noite") == "Boa noite, Rui!", f"saudacao('Rui', 'Boa noite') deveria devolver 'Boa noite, Rui!', mas devolveu {saudacao('Rui', 'Boa noite')!r}."
+assert saudacao("Lia", cumprimento="Oi") == "Oi, Lia!", "O segundo parâmetro deve se chamar cumprimento."
+  </script>
+  <details><summary>Dica</summary><p>No <code>def</code>, escreva <code>cumprimento="Olá"</code>. No corpo, devolva uma f-string: <code>return f"{cumprimento}, {nome}!"</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def saudacao(nome, cumprimento="Olá"):
+    return f"{cumprimento}, {nome}!"
+
+print(saudacao("Ana"))
+print(saudacao("Ana", "Boa noite"))</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/07-ex4" data-titulo="Exercício 4 · IMC em duas funções">
+  <p class="py-enunciado">Crie duas funções:<br>
+  <code>calcular_imc(peso, altura)</code>: devolve o IMC <b>arredondado para 2 casas</b> (use <code>round(valor, 2)</code>);<br>
+  <code>classificar_imc(imc)</code>: devolve <code>Abaixo do peso</code> (menor que 18.5), <code>Peso normal</code> (menor que 25), <code>Sobrepeso</code> (menor que 30) ou <code>Obesidade</code>.</p>
+  <textarea class="py-codigo">def calcular_imc(peso, altura):
+    pass
+
+def classificar_imc(imc):
+    pass
+
+imc = calcular_imc(70, 1.75)
+print(imc, classificar_imc(imc))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert calcular_imc(70, 1.75) == 22.86, f"calcular_imc(70, 1.75) deveria devolver 22.86, mas devolveu {calcular_imc(70, 1.75)}. Usou round(..., 2)?"
+assert calcular_imc(50, 1.80) == 15.43, f"calcular_imc(50, 1.80) deveria devolver 15.43, mas devolveu {calcular_imc(50, 1.80)}."
+for _v, _e in [(15.43, "Abaixo do peso"), (18.5, "Peso normal"), (24.99, "Peso normal"), (25, "Sobrepeso"), (29.9, "Sobrepeso"), (30, "Obesidade"), (41.2, "Obesidade")]:
+    _r = classificar_imc(_v)
+    assert _r == _e, f"classificar_imc({_v}) deveria devolver '{_e}', mas devolveu {_r!r}. Confira os limites (25 já é Sobrepeso)."
+  </script>
+  <details><summary>Dica</summary><p>Reaproveite o exemplo da seção 7. A diferença é o <code>round(peso / altura ** 2, 2)</code> no <code>return</code> do cálculo.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def calcular_imc(peso, altura):
+    return round(peso / altura ** 2, 2)
+
+def classificar_imc(imc):
+    if imc &lt; 18.5:
+        return "Abaixo do peso"
+    elif imc &lt; 25:
+        return "Peso normal"
+    elif imc &lt; 30:
+        return "Sobrepeso"
+    return "Obesidade"
+
+imc = calcular_imc(70, 1.75)
+print(imc, classificar_imc(imc))</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/07-ex5" data-titulo="Exercício 5 · Funções para listas de notas">
+  <p class="py-enunciado">Crie duas funções que trabalham com uma lista de notas:<br>
+  <code>media(notas)</code>: devolve a média; se a lista estiver vazia, devolve <code>0</code> (para não dividir por zero);<br>
+  <code>aprovadas(notas, minimo=7)</code>: devolve uma <b>lista nova</b> com as notas maiores ou iguais a <code>minimo</code>, na mesma ordem.</p>
+  <textarea class="py-codigo">def media(notas):
+    pass
+
+def aprovadas(notas, minimo=7):
+    pass
+</textarea>
+  <script type="text/x-python" class="py-testes">
+assert media([7, 8, 9]) == 8, f"media([7, 8, 9]) deveria devolver 8, mas devolveu {media([7, 8, 9])}."
+assert media([5.5]) == 5.5, "media([5.5]) deveria devolver 5.5."
+assert media([]) == 0, "media([]) deveria devolver 0. Teste se a lista está vazia antes de dividir."
+assert aprovadas([5, 7, 9.5, 6.9]) == [7, 9.5], f"aprovadas([5, 7, 9.5, 6.9]) deveria devolver [7, 9.5], mas devolveu {aprovadas([5, 7, 9.5, 6.9])}."
+assert aprovadas([5, 7, 9.5], 6) == [7, 9.5], "Com minimo 6, aprovadas([5, 7, 9.5], 6) deveria devolver [7, 9.5]."
+assert aprovadas([5, 6], minimo=5) == [5, 6], "aprovadas([5, 6], minimo=5) deveria devolver [5, 6]."
+assert aprovadas([]) == [], "aprovadas([]) deveria devolver uma lista vazia."
+_l = [8, 3]
+aprovadas(_l)
+assert _l == [8, 3], "aprovadas não deve alterar a lista recebida. Crie uma lista nova."
+  </script>
+  <details><summary>Dica</summary><p>Em <code>media</code>, comece com <code>if len(notas) == 0: return 0</code>. Em <code>aprovadas</code>, crie <code>resultado = []</code>, percorra as notas com <code>for</code>, faça <code>append</code> das que passam e devolva <code>resultado</code> no final (fora do <code>for</code>!).</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def media(notas):
+    if len(notas) == 0:
+        return 0
+    return sum(notas) / len(notas)
+
+def aprovadas(notas, minimo=7):
+    resultado = []
+    for nota in notas:
+        if nota &gt;= minimo:
+            resultado.append(nota)
+    return resultado</code></pre></details>
+</div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=ezfr9d7wd_k" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/ezfr9d7wd_k/hqdefault.jpg" alt="" loading="lazy"><span>Curso Python #20 - Funções (Parte 1)<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=etjJ_4Eqrk8" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/etjJ_4Eqrk8/hqdefault.jpg" alt="" loading="lazy"><span>Curso Python #21 - Funções (Parte 2)<small>Curso em Vídeo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.python.org/pt-br/3/tutorial/controlflow.html#defining-functions" target="_blank" rel="noopener">Definindo funções</a> e <a href="https://docs.python.org/pt-br/3/tutorial/controlflow.html#default-argument-values" target="_blank" rel="noopener">valores padrão de argumentos</a> no tutorial oficial.</li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="O def só define a função. O código de dentro roda quando ela é chamada com parênteses.">
+  <div class="q">1. Quando o código dentro de um <code>def</code> é executado?</div>
+  <button class="op">Assim que o Python lê a linha do def</button>
+  <button class="op">Quando a função é chamada pelo nome com parênteses</button>
+  <button class="op">Só no fim do programa, depois de todas as linhas</button>
+  <button class="op">Sempre duas vezes: na definição e na chamada</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="print só mostra na tela. Sem return, a função devolve None, e None + 1 dá TypeError.">
+  <div class="q">2. Uma função faz <code>print(n * 2)</code> mas não tem <code>return</code>. O que ela devolve?</div>
+  <button class="op">O dobro de n</button>
+  <button class="op">O texto que foi impresso</button>
+  <button class="op">Zero</button>
+  <button class="op">None</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O segundo argumento não foi enviado, então percentual usa o valor padrão 10: 200 - 20 = 180.0.">
+  <div class="q">3. Com <code>def desconto(preco, percentual=10)</code>, que percentual é usado em <code>desconto(200)</code>?</div>
+  <button class="op">10, o valor padrão</button>
+  <button class="op">0, porque não foi informado</button>
+  <button class="op">200, o único argumento</button>
+  <button class="op">Nenhum: dá erro por faltar argumento</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Variáveis criadas dentro da função são locais: deixam de existir quando ela termina. Para levar o valor para fora, use return.">
+  <div class="q">4. Uma variável criada dentro de uma função pode ser usada fora dela?</div>
+  <button class="op">Sim, toda variável vale para o programa inteiro</button>
+  <button class="op">Sim, mas só depois de chamar a função duas vezes</button>
+  <button class="op">Não, ela é local; use return para levar o valor</button>
+  <button class="op">Não, a não ser que ela tenha o mesmo nome do parâmetro</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Os argumentos entram na ordem dos parâmetros: 3 vai para a e 5 vai para b. 3 - 5 = -2.">
+  <div class="q">5. Com <code>def subtrair(a, b): return a - b</code>, quanto vale <code>subtrair(3, 5)</code>?</div>
+  <button class="op">2</button>
+  <button class="op">-2</button>
+  <button class="op">8</button>
+  <button class="op">Depende da ordem em que o Python escolher</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

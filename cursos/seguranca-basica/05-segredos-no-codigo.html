@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segredos no código · Segurança básica</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Segurança básica · Aula 5 de 8</p>
+  <h1>Segredos no código</h1>
+  <p class="lead">Nesta aula você vai aprender o que conta como “segredo” num projeto de programação, como tirar senhas e chaves de dentro do código usando variáveis de ambiente e o arquivo <code>.env</code>, como impedir que eles subam para o GitHub e o que fazer, na ordem certa, se um segredo vazar.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#oque">O que é um segredo</a></li>
+    <li><a href="#problema">Por que segredo no código é um problema</a></li>
+    <li><a href="#ambiente">Variáveis de ambiente</a></li>
+    <li><a href="#env">O arquivo .env e o .gitignore</a></li>
+    <li><a href="#vazou">Vazou! E agora?</a></li>
+    <li><a href="#varredura">Procurando segredos no repositório</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="oque">1. O que é um segredo</h2>
+<p>Até aqui você protegeu as <b>suas</b> senhas. Mas programas também têm senhas. Quando seu código conversa com um banco de dados, um serviço de pagamento ou uma API de mapas, ele precisa provar quem é. Essas credenciais são os <b>segredos</b> do projeto:</p>
+<ul>
+  <li><b>Senhas</b> de banco de dados ou de e-mail usado pelo sistema.</li>
+  <li><b>Tokens de acesso</b>: textos longos que funcionam como senha para um serviço. Exemplo: o token pessoal do GitHub, que começa com <code>ghp_</code> ou <code>github_pat_</code>.</li>
+  <li><b>Chaves de API</b>: identificam seu programa num serviço externo (mapas, pagamentos, inteligência artificial) e muitas vezes estão ligadas ao seu cartão de crédito.</li>
+  <li><b>Chaves privadas</b> (aula 4), como as de SSH ou de certificados.</li>
+</ul>
+<div class="ideia"><b>Ideia central</b>
+Se alguém com aquele texto consegue <b>agir em seu nome</b> (ler dados, gastar dinheiro, publicar algo), ele é um segredo e não pode ficar no código.</div>
+
+<h2 id="problema">2. Por que segredo no código é um problema</h2>
+<p>Veja este código. Parece inofensivo:</p>
+<pre><code>import requests
+
+CHAVE_API = "sk_teste_EXEMPLO_NAO_E_REAL_123"   <span class="c"># ✘ segredo escrito no código</span>
+resposta = requests.get("https://api.exemplo.com/clima", params={"chave": CHAVE_API})</code></pre>
+<p>Os problemas aparecem quando o código sai do seu computador:</p>
+<ul>
+  <li>Você faz <code>git push</code> para um repositório público, e a chave fica visível para o mundo inteiro.</li>
+  <li>Existem robôs que varrem repositórios públicos o tempo todo procurando chaves. Uma chave publicada pode ser usada por estranhos em pouco tempo.</li>
+  <li>Mesmo num repositório privado, toda pessoa com acesso ao código passa a ter acesso ao serviço.</li>
+  <li>O Git guarda o <b>histórico</b>: apagar a linha num commit novo não remove a chave dos commits antigos.</li>
+</ul>
+<div class="analogia"><b>Analogia</b>
+Escrever a senha no código é como colar a chave de casa no lado de fora da porta com fita adesiva. Pode passar semanas sem ninguém notar, mas basta uma pessoa olhar.</div>
+
+<h2 id="ambiente">3. Variáveis de ambiente</h2>
+<p>A solução é separar <b>código</b> de <b>configuração</b>. O código diz “use a chave que estiver configurada”; a chave fica fora do código, numa <b>variável de ambiente</b>: um par nome=valor que o sistema operacional entrega ao programa quando ele roda.</p>
+<pre><code>import os
+
+CHAVE_API = os.environ.get("CHAVE_API")      <span class="c"># ✔ lê do ambiente</span>
+if CHAVE_API is None:
+    print("Configure a variável CHAVE_API antes de rodar.")</code></pre>
+<p>Para definir a variável no terminal antes de rodar o programa:</p>
+<pre><code><span class="c"># Linux e macOS</span>
+export CHAVE_API="valor-da-chave"
+python app.py
+
+<span class="c"># Windows (PowerShell)</span>
+$env:CHAVE_API = "valor-da-chave"
+python app.py</code></pre>
+<p>Assim, o mesmo código roda no seu computador com uma chave de teste e no servidor com a chave de produção, sem mudar uma linha.</p>
+
+<h2 id="env">4. O arquivo .env e o .gitignore</h2>
+<p>Digitar <code>export</code> toda vez cansa. Por isso muitos projetos usam um arquivo chamado <code>.env</code> (o ponto no começo faz parte do nome) com uma variável por linha:</p>
+<pre><code><span class="c"># .env  (NUNCA vai para o Git)</span>
+CHAVE_API=sk_teste_EXEMPLO_NAO_E_REAL_123
+SENHA_BANCO=troque-por-uma-senha-forte
+MODO=desenvolvimento</code></pre>
+<p>Uma biblioteca como <code>python-dotenv</code> (no Python) ou <code>dotenv</code> (no JavaScript) lê esse arquivo e coloca os valores nas variáveis de ambiente quando o programa inicia. O código continua usando <code>os.environ</code>.</p>
+<p>O passo que <b>não pode faltar</b>: dizer ao Git para ignorar o <code>.env</code>. Isso é feito no arquivo <code>.gitignore</code>, na raiz do projeto:</p>
+<pre><code><span class="c"># .gitignore</span>
+.env
+*.pem</code></pre>
+<p>E, para quem for usar o projeto saber quais variáveis configurar, você versiona um <code>.env.example</code> com nomes e valores de mentira:</p>
+<pre><code><span class="c"># .env.example  (vai para o Git, sem valores reais)</span>
+CHAVE_API=coloque-sua-chave-aqui
+SENHA_BANCO=
+MODO=desenvolvimento</code></pre>
+<div class="armadilha"><b>Armadilhas comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li>Criar o <code>.gitignore</code> <b>depois</b> de já ter feito commit do <code>.env</code>. O Git continua rastreando arquivos que já estavam no histórico. Confira com <code>git status</code> antes do primeiro commit.</li>
+  <li>Colocar o segredo num <code>print</code> ou log “só para testar”. Logs também vazam.</li>
+  <li>Colar o segredo em prints de tela, issues, fóruns ou chats de IA pedindo ajuda. Troque por <code>xxxx</code> antes.</li>
+  <li>Achar que repositório privado dispensa cuidado. Privado hoje pode virar público amanhã.</li>
+</ul></div>
+
+<h2 id="vazou">5. Vazou! E agora?</h2>
+<p>Errar acontece com gente experiente também. O que importa é agir rápido e <b>na ordem certa</b>:</p>
+<figure>
+  <img src="assets/vazou.svg" alt="Fluxo de resposta a um segredo vazado: 1 revogar a chave no serviço, 2 gerar uma nova e guardar no .env, 3 atualizar onde é usada, 4 conferir registros de uso, 5 prevenir com .gitignore e secret scanning. Só apagar o arquivo e fazer novo commit não resolve porque o histórico guarda.">
+  <figcaption>A primeira ação é sempre <b>revogar</b> no serviço. Mexer no Git vem depois.</figcaption>
+</figure>
+<ol>
+  <li><b>Revogar</b>: entre no painel do serviço (GitHub, provedor de nuvem, API) e desative ou apague aquela chave. A partir daí, quem copiou tem um texto sem valor.</li>
+  <li><b>Trocar</b>: gere uma chave nova e guarde no <code>.env</code> ou nas configurações seguras do servidor.</li>
+  <li><b>Atualizar</b> os lugares que usam a chave.</li>
+  <li><b>Investigar</b>: confira os registros do serviço (uso, cobranças, acessos) no período em que a chave ficou exposta.</li>
+  <li><b>Prevenir</b>: adicione ao <code>.gitignore</code>, ative a varredura de segredos e, se fizer sentido, limpe o histórico (o GitHub tem um guia para isso, nas leituras). Limpar o histórico <b>não substitui</b> a revogação: forks, clones e robôs já podem ter a cópia.</li>
+</ol>
+<div class="ideia"><b>Ideia central</b>
+Segredo publicado é segredo <b>perdido</b>. Não adianta só esconder; tem que <b>revogar e trocar</b>.</div>
+
+<h2 id="varredura">6. Procurando segredos no repositório</h2>
+<p>Você pode procurar no seu próprio repositório com o próprio Git:</p>
+<pre><code><span class="c"># procura nos arquivos atuais (sem diferenciar maiúsculas)</span>
+git grep -n -i -E "senha|password|secret|token|api_key"
+
+<span class="c"># procura em TODO o histórico, inclusive em arquivos já apagados</span>
+git log -p --all | grep -n -i -E "senha|password|secret|token|api_key"
+
+<span class="c"># o .env já foi commitado alguma vez?</span>
+git log --all --oneline -- .env</code></pre>
+<p>Também existem ferramentas especializadas, que conhecem o formato de centenas de tipos de chave:</p>
+<ul>
+  <li><b>gitleaks</b>: programa de código aberto que varre repositórios e histórico em busca de segredos.</li>
+  <li><b>Secret scanning do GitHub</b>: o GitHub verifica repositórios e avisa quando encontra chaves conhecidas. A <b>proteção de push</b> vai além e <b>bloqueia</b> o envio de um commit com segredo antes de ele chegar ao repositório. Segundo a documentação do GitHub, a proteção de push para usuários vem habilitada por padrão para envios a repositórios públicos.</li>
+</ul>
+<p>Você vai ativar essas proteções no projeto da aula 8.</p>
+
+<h2 id="praticar">7. Pratique</h2>
+<p>Os exercícios usam chaves inventadas. Nunca cole chaves reais aqui.</p>
+
+<div class="py" data-id="seguranca-basica/05-segredos-no-codigo-ex1" data-titulo="Exercício 1 · Lendo configuração do ambiente">
+  <p class="py-enunciado">Escreva <code>ler_config()</code> que devolve um dicionário com duas chaves: <code>"chave_api"</code>, com o valor da variável de ambiente <code>CHAVE_API</code> (ou <code>None</code> se não existir), e <code>"modo"</code>, com o valor de <code>MODO</code> ou o padrão <code>"desenvolvimento"</code> se não existir. O código já simula um ambiente configurado.</p>
+  <textarea class="py-codigo">import os
+
+# Simulando o ambiente (num projeto real isso viria do .env ou do terminal)
+os.environ["CHAVE_API"] = "sk_teste_EXEMPLO_NAO_E_REAL_123"
+
+def ler_config():
+    # use os.environ.get("NOME") e os.environ.get("NOME", "padrão")
+    pass
+
+print(ler_config())</textarea>
+  <script type="text/x-python" class="py-testes">
+import os as _os
+_os.environ["CHAVE_API"] = "abc"
+_os.environ.pop("MODO", None)
+c = ler_config()
+assert isinstance(c, dict), "ler_config deve devolver um dicionário."
+assert c.get("chave_api") == "abc", "c['chave_api'] deve vir de os.environ['CHAVE_API']."
+assert c.get("modo") == "desenvolvimento", "Sem a variável MODO, use o padrão 'desenvolvimento'."
+_os.environ["MODO"] = "producao"
+assert ler_config()["modo"] == "producao", "Com MODO definida, use o valor dela."
+_os.environ.pop("CHAVE_API")
+assert ler_config()["chave_api"] is None, "Sem CHAVE_API, o valor deve ser None (sem quebrar o programa)."
+_os.environ.pop("MODO", None)
+  </script>
+  <details><summary>Dica</summary><p><code>return {"chave_api": os.environ.get("CHAVE_API"), "modo": os.environ.get("MODO", "desenvolvimento")}</code>. O segundo argumento do <code>.get</code> é o valor padrão.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import os
+
+os.environ["CHAVE_API"] = "sk_teste_EXEMPLO_NAO_E_REAL_123"
+
+def ler_config():
+    return {
+        "chave_api": os.environ.get("CHAVE_API"),
+        "modo": os.environ.get("MODO", "desenvolvimento"),
+    }
+
+print(ler_config())</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/05-segredos-no-codigo-ex2" data-titulo="Exercício 2 · Mascarando segredos nos logs">
+  <p class="py-enunciado">Às vezes você precisa mostrar <b>qual</b> chave está em uso sem mostrar a chave. Escreva <code>mascarar(segredo)</code> que mostra só os 4 primeiros caracteres e troca o resto por <code>*</code> (a mesma quantidade). Se o segredo tiver 8 caracteres ou menos, devolva só asteriscos.</p>
+  <textarea class="py-codigo">def mascarar(segredo):
+    pass
+
+print(mascarar("sk_teste_EXEMPLO_NAO_E_REAL_123"))
+print(mascarar("curta"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert mascarar("abcdefghij") == "abcd******", f"mascarar('abcdefghij') deveria dar 'abcd******', deu {mascarar('abcdefghij')!r}."
+assert mascarar("curta") == "*****", "Segredos com até 8 caracteres viram só asteriscos."
+assert mascarar("12345678") == "********", "Com exatamente 8 caracteres, também só asteriscos."
+m = mascarar("sk_teste_EXEMPLO_NAO_E_REAL_123")
+assert m.startswith("sk_t") and set(m[4:]) == {"*"} and len(m) == 31, "Mostre os 4 primeiros e asteriscos no resto, mantendo o tamanho."
+  </script>
+  <details><summary>Dica</summary><p>Use fatiamento: <code>segredo[:4]</code> pega os 4 primeiros. Para os asteriscos: <code>"*" * (len(segredo) - 4)</code>. Comece com <code>if len(segredo) &lt;= 8: return "*" * len(segredo)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def mascarar(segredo):
+    if len(segredo) &lt;= 8:
+        return "*" * len(segredo)
+    return segredo[:4] + "*" * (len(segredo) - 4)
+
+print(mascarar("sk_teste_EXEMPLO_NAO_E_REAL_123"))
+print(mascarar("curta"))</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/05-segredos-no-codigo-ex3" data-titulo="Exercício 3 · Lendo um arquivo .env">
+  <p class="py-enunciado">Vamos entender o que o <code>python-dotenv</code> faz por dentro. Escreva <code>ler_env(texto)</code> que recebe o conteúdo de um <code>.env</code> e devolve um dicionário. Regras: ignore linhas vazias e linhas que começam com <code>#</code>; separe nome e valor no <b>primeiro</b> <code>=</code>; tire espaços das pontas do nome e do valor.</p>
+  <textarea class="py-codigo">conteudo = """
+# configuração local
+CHAVE_API=sk_teste_EXEMPLO_NAO_E_REAL_123
+SENHA_BANCO = s3nh@=c0m=igual
+
+MODO=desenvolvimento
+"""
+
+def ler_env(texto):
+    config = {}
+    for linha in texto.splitlines():
+        linha = linha.strip()
+        # pule linhas vazias e comentários
+        # use linha.split("=", 1) para separar só no primeiro "="
+    return config
+
+print(ler_env(conteudo))</textarea>
+  <script type="text/x-python" class="py-testes">
+c = ler_env(conteudo)
+assert c.get("CHAVE_API") == "sk_teste_EXEMPLO_NAO_E_REAL_123", "CHAVE_API não foi lida corretamente."
+assert c.get("SENHA_BANCO") == "s3nh@=c0m=igual", "Separe só no PRIMEIRO '=' e tire os espaços das pontas: SENHA_BANCO deveria ser 's3nh@=c0m=igual'."
+assert c.get("MODO") == "desenvolvimento", "MODO não foi lido corretamente."
+assert len(c) == 3, f"Deveriam ser 3 variáveis (comentários e linhas vazias ignorados), vieram {len(c)}."
+assert ler_env("") == {}, "Texto vazio deve dar dicionário vazio."
+  </script>
+  <details><summary>Dica</summary><p>Dentro do laço: <code>if linha == "" or linha.startswith("#"): continue</code>. Depois <code>nome, valor = linha.split("=", 1)</code> e <code>config[nome.strip()] = valor.strip()</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>conteudo = """
+# configuração local
+CHAVE_API=sk_teste_EXEMPLO_NAO_E_REAL_123
+SENHA_BANCO = s3nh@=c0m=igual
+
+MODO=desenvolvimento
+"""
+
+def ler_env(texto):
+    config = {}
+    for linha in texto.splitlines():
+        linha = linha.strip()
+        if linha == "" or linha.startswith("#"):
+            continue
+        nome, valor = linha.split("=", 1)
+        config[nome.strip()] = valor.strip()
+    return config
+
+print(ler_env(conteudo))</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/05-segredos-no-codigo-ex4" data-titulo="Exercício 4 · Um mini detector de segredos">
+  <p class="py-enunciado">Ferramentas como o gitleaks procuram padrões suspeitos linha por linha. Faça uma versão simples: <code>parece_segredo(linha)</code> devolve <code>True</code> se a linha (em minúsculas) contém alguma das palavras de <code>PALAVRAS</code> <b>seguida de</b> <code>=</code> ou <code>:</code> em algum ponto depois dela, <b>ou</b> se contém algum dos prefixos de token em <code>PREFIXOS</code>. Depois, <code>linhas_suspeitas(codigo)</code> devolve a lista dos <b>números</b> das linhas suspeitas (começando em 1).</p>
+  <textarea class="py-codigo">PALAVRAS = ["senha", "password", "secret", "token", "api_key", "chave_api"]
+PREFIXOS = ["ghp_", "github_pat_", "sk_"]
+
+def parece_segredo(linha):
+    texto = linha.lower()
+    for p in PREFIXOS:
+        pass  # se p estiver no texto, devolva True
+    for p in PALAVRAS:
+        pass  # se p estiver no texto E houver "=" ou ":" depois dele, devolva True
+    return False
+
+def linhas_suspeitas(codigo):
+    numeros = []
+    # use enumerate(codigo.splitlines(), start=1)
+    return numeros
+
+codigo = '''import os
+SENHA_BANCO = "troque-por-uma-senha-forte"
+token = os.environ.get("TOKEN")
+print("Digite sua senha")
+auth = "ghp_EXEMPLOFALSO"
+'''
+print(linhas_suspeitas(codigo))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert parece_segredo('SENHA_BANCO = "abc"') is True, "Linha com 'senha' seguida de '=' deve ser suspeita."
+assert parece_segredo('auth = "ghp_EXEMPLOFALSO"') is True, "Prefixo ghp_ deve ser suspeito."
+assert parece_segredo('print("Digite sua senha")') is False, "Só mencionar 'senha', sem '=' ou ':' depois, não é suspeito."
+assert parece_segredo('config:  password: hunter2') is True, "'password' seguida de ':' deve ser suspeita."
+assert parece_segredo('x = 1  # a senha') is False, "O '=' precisa vir DEPOIS da palavra."
+assert parece_segredo('import os') is False, "Linha comum não é suspeita."
+assert linhas_suspeitas(codigo) == [2, 3, 5], f"Esperado [2, 3, 5], veio {linhas_suspeitas(codigo)}."
+  </script>
+  <details><summary>Dica</summary><p>Para saber se há <code>=</code> ou <code>:</code> <b>depois</b> da palavra, pegue o resto do texto: <code>resto = texto[texto.index(p) + len(p):]</code> e teste <code>"=" in resto or ":" in resto</code>. Em <code>linhas_suspeitas</code>: <code>for n, linha in enumerate(codigo.splitlines(), start=1): if parece_segredo(linha): numeros.append(n)</code>. Repare que a linha 3 é marcada mesmo lendo do ambiente: detectores dão “falsos positivos”, e alguém precisa revisar.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>PALAVRAS = ["senha", "password", "secret", "token", "api_key", "chave_api"]
+PREFIXOS = ["ghp_", "github_pat_", "sk_"]
+
+def parece_segredo(linha):
+    texto = linha.lower()
+    for p in PREFIXOS:
+        if p in texto:
+            return True
+    for p in PALAVRAS:
+        if p in texto:
+            resto = texto[texto.index(p) + len(p):]
+            if "=" in resto or ":" in resto:
+                return True
+    return False
+
+def linhas_suspeitas(codigo):
+    numeros = []
+    for n, linha in enumerate(codigo.splitlines(), start=1):
+        if parece_segredo(linha):
+            numeros.append(n)
+    return numeros
+
+codigo = '''import os
+SENHA_BANCO = "troque-por-uma-senha-forte"
+token = os.environ.get("TOKEN")
+print("Digite sua senha")
+auth = "ghp_EXEMPLOFALSO"
+'''
+print(linhas_suspeitas(codigo))</code></pre></details>
+</div>
+
+<div class="atividade" data-id="seguranca-basica/05-segredos-no-codigo-at1"><b>Atividade 1 · Monte um projeto com .env protegido</b>
+Você vai precisar do Git instalado (veja o curso de Git e GitHub, se ainda não tiver).
+<ol>
+  <li>Crie uma pasta <code>teste-segredos</code>, entre nela no terminal e rode <code>git init</code>.</li>
+  <li>Crie o arquivo <code>.env</code> com a linha <code>CHAVE_API=chave-de-mentira</code>.</li>
+  <li>Rode <code>git status</code>. O <code>.env</code> aparece como arquivo não rastreado (<i>untracked</i>).</li>
+  <li>Crie o arquivo <code>.gitignore</code> com a linha <code>.env</code> e rode <code>git status</code> de novo.</li>
+  <li>Crie o <code>.env.example</code> com <code>CHAVE_API=coloque-sua-chave-aqui</code>, faça <code>git add .</code> e <code>git commit -m "Configuração de exemplo"</code>.</li>
+  <li>Confira com <code>git ls-files</code> quais arquivos entraram no repositório.</li>
+</ol>
+<b>Resultado esperado:</b> depois do passo 4, o <code>.env</code> some do <code>git status</code>; no passo 6 aparecem só <code>.env.example</code> e <code>.gitignore</code>.</div>
+
+<div class="atividade" data-id="seguranca-basica/05-segredos-no-codigo-at2"><b>Atividade 2 · Vasculhe um repositório seu</b>
+<ol>
+  <li>Entre na pasta de um projeto seu que use Git (se não tiver, use o <code>teste-segredos</code>).</li>
+  <li>Rode <code>git grep -n -i -E "senha|password|secret|token|api_key"</code> e leia cada resultado.</li>
+  <li>Rode <code>git log --all --oneline -- .env</code> para ver se algum <code>.env</code> já foi commitado.</li>
+  <li>Para cada achado real: siga os 5 passos da seção 5, começando por <b>revogar</b>.</li>
+</ol>
+<b>Resultado esperado:</b> uma lista curta de linhas para revisar. A maioria serão falsos positivos (como um texto “Digite sua senha”); o importante é ter olhado. Se o comando do passo 3 não mostrar nada, nenhum <code>.env</code> foi commitado.</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=yVP50NsY_FQ" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/yVP50NsY_FQ/hqdefault.jpg" alt="" loading="lazy"><span>O Que São Variáveis de Ambiente no Python e Como Usá-las?<small>Hashtag Programação · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=BP2KQtCyzo8" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/BP2KQtCyzo8/hqdefault.jpg" alt="" loading="lazy"><span>Controlando valores de DEV, PROD e dados sensíveis com variáveis de ambiente de um jeito show!<small>Mario Souto - Dev Soutinho · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.github.com/pt/code-security/secret-scanning/introduction/about-secret-scanning" target="_blank" rel="noopener">GitHub: sobre a verificação de segredos</a> e <a href="https://docs.github.com/pt/code-security/secret-scanning/introduction/about-push-protection" target="_blank" rel="noopener">sobre a proteção de push</a> (em português).</li>
+  <li><a href="https://docs.github.com/pt/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository" target="_blank" rel="noopener">GitHub: removendo dados confidenciais de um repositório</a>: o que fazer no histórico, depois de revogar.</li>
+  <li><a href="https://github.com/gitleaks/gitleaks" target="_blank" rel="noopener">gitleaks no GitHub</a> (em inglês): a ferramenta citada na aula.</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="3" data-porque="Tokens, chaves de API e senhas permitem agir em nome do sistema. O nome de uma função não é segredo.">
+  <div class="q">1. Qual destes itens NÃO é um segredo?</div>
+  <button class="op">A senha do banco de dados do sistema</button>
+  <button class="op">Um token de acesso pessoal do GitHub</button>
+  <button class="op">A chave de API do serviço de pagamentos</button>
+  <button class="op">O nome de uma função dentro do código</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O .gitignore diz ao Git quais arquivos ignorar. Colocar .env nele impede que o arquivo seja commitado.">
+  <div class="q">2. Para que serve colocar <code>.env</code> no <code>.gitignore</code>?</div>
+  <button class="op">Para o Git não incluir o arquivo nos commits</button>
+  <button class="op">Para criptografar o conteúdo do arquivo .env</button>
+  <button class="op">Para apagar o arquivo .env depois de usado</button>
+  <button class="op">Para o Python conseguir ler o arquivo .env</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O primeiro passo é revogar no serviço. Assim, quem copiou fica com uma chave sem valor. Limpar o Git vem depois.">
+  <div class="q">3. Você percebeu que subiu uma chave de API para o GitHub. Qual é o PRIMEIRO passo?</div>
+  <button class="op">Apagar o arquivo e fazer um commit novo</button>
+  <button class="op">Deixar o repositório privado por alguns dias</button>
+  <button class="op">Revogar a chave no painel do serviço</button>
+  <button class="op">Renomear a variável para disfarçar a chave</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O Git guarda todo o histórico. A chave continua nos commits antigos, e clones ou robôs podem já ter copiado.">
+  <div class="q">4. Por que apagar a chave num commit novo não resolve?</div>
+  <button class="op">Porque o GitHub demora um dia para atualizar</button>
+  <button class="op">Porque a chave continua nos commits antigos</button>
+  <button class="op">Porque o .gitignore desfaz o commit novo</button>
+  <button class="op">Porque chaves só podem ser apagadas no servidor</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="A proteção de push do GitHub bloqueia o envio de commits que contêm segredos reconhecidos, antes que cheguem ao repositório.">
+  <div class="q">5. O que a proteção de push (push protection) do GitHub faz?</div>
+  <button class="op">Criptografa todo o código antes de enviar</button>
+  <button class="op">Impede qualquer push sem revisão de outra pessoa</button>
+  <button class="op">Troca automaticamente as chaves que encontrar</button>
+  <button class="op">Bloqueia o push de commits que contêm segredos</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

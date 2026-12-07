@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Branches e merge · Terminal, Git e GitHub</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+kbd { font-family: "IBM Plex Mono", Consolas, monospace; font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: .05em .35em; background: var(--surface); }
+pre .mk { color: #F2C46D; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Terminal, Git e GitHub · Aula 6 de 9</p>
+  <h1>Branches e merge</h1>
+  <p class="lead">Nesta aula você vai criar linhas de trabalho paralelas (branches), alternar entre elas, juntar o trabalho com merge e resolver um conflito de verdade, com calma e sem medo.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#o-que-e">O que é uma branch</a></li>
+    <li><a href="#criar">Criando e trocando de branch: <code>git switch</code></a></li>
+    <li><a href="#merge">Juntando o trabalho: <code>git merge</code></a></li>
+    <li><a href="#conflito">Conflitos: quando o Git pede ajuda</a></li>
+    <li><a href="#boas">Boas práticas com branches</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="o-que-e">1. O que é uma branch</h2>
+<p>Até agora, seus commits formaram uma única fila, um depois do outro. Essa fila tem nome: <code>main</code>. É o que o <code>git status</code> mostra em <code>On branch main</code>.</p>
+<p>Uma <b>branch</b> (em português, “ramo”) é uma <b>linha de trabalho separada</b>. Você cria uma branch, faz commits nela à vontade, e a <code>main</code> não é afetada. Se a ideia der certo, você junta a branch de volta na <code>main</code> (isso é o <b>merge</b>). Se der errado, é só abandonar a branch.</p>
+
+<div class="analogia"><b>Analogia</b>
+Imagine que você tem uma receita de bolo que funciona. Quer testar uma versão com cobertura, mas não quer estragar a receita original. Você tira uma <b>cópia de rascunho</b> e testa nela. Ficou bom? Passa a novidade para a receita oficial. Ficou ruim? Joga o rascunho fora. A receita oficial é a <code>main</code>; o rascunho é a branch.</div>
+
+<figure>
+  <img src="assets/branches.svg" alt="Gráfico de branches: na linha main, os commits Cria receita e Adiciona cobertura. Dali sai a branch forno-alto com o commit Forno a 200. A main segue com Forno a 160 e depois recebe o merge da branch forno-alto, com o conflito resolvido.">
+  <figcaption>Duas linhas de trabalho: <code>main</code> e <code>forno-alto</code>. Elas se separam, cada uma ganha um commit e depois se juntam num commit de merge. É exatamente o que você vai fazer nas atividades.</figcaption>
+</figure>
+
+<p>Por que isso é tão usado?</p>
+<ul>
+  <li>A <code>main</code> fica sempre com a versão que funciona.</li>
+  <li>Dá para trabalhar em duas coisas ao mesmo tempo (uma correção urgente e uma função nova), cada uma na sua branch.</li>
+  <li>Em equipe, cada pessoa trabalha na sua branch sem atrapalhar as outras. Na aula 8, você vai ver que todo pull request nasce de uma branch.</li>
+</ul>
+<p>Criar uma branch no Git é instantâneo e não copia arquivos: por dentro, uma branch é só um marcador apontando para um commit.</p>
+
+<h2 id="criar">2. Criando e trocando de branch: <code>git switch</code></h2>
+<table>
+  <tr><th>Comando</th><th>O que faz</th></tr>
+  <tr><td><code>git branch</code></td><td>Lista as branches. A atual tem um <code>*</code> na frente.</td></tr>
+  <tr><td><code>git switch -c cobertura</code></td><td>Cria a branch <code>cobertura</code> e já muda para ela (<code>-c</code> de <i>create</i>).</td></tr>
+  <tr><td><code>git switch main</code></td><td>Volta para a branch <code>main</code>.</td></tr>
+  <tr><td><code>git branch -d cobertura</code></td><td>Apaga a branch (só se ela já foi juntada em outra).</td></tr>
+</table>
+<pre><code>$ git branch
+* main
+$ git switch -c cobertura
+Switched to a new branch 'cobertura'
+$ git branch
+* cobertura
+  main</code></pre>
+<p>Quando você troca de branch, o Git <b>troca os arquivos da pasta</b> para o estado daquela branch. Se você criou um arquivo na branch <code>cobertura</code> e volta para a <code>main</code>, ele some da pasta. Calma: ele não foi apagado, está guardado na branch. Volte para <code>cobertura</code> e ele reaparece.</p>
+<p>Em tutoriais mais antigos você vai ver <code>git checkout nome</code> e <code>git checkout -b nome</code>. Fazem o mesmo que <code>git switch</code> e <code>git switch -c</code>. O <code>switch</code> é mais novo e mais fácil de entender, por isso usamos ele.</p>
+
+<div class="armadilha"><b>Armadilha: trocar de branch com mudanças não salvas</b>
+Se você tem edições sem commit e tenta trocar de branch, o Git pode recusar com <code>error: Your local changes to the following files would be overwritten by checkout</code>. Ele está protegendo seu trabalho. Faça um commit (ou guarde com <code>git stash</code>) e depois troque. Hábito bom: <code>git status</code> limpo antes de <code>git switch</code>.</div>
+
+<h2 id="merge">3. Juntando o trabalho: <code>git merge</code></h2>
+<p>Para trazer o trabalho de uma branch para outra, você vai para a branch que vai <b>receber</b> e pede o merge da outra:</p>
+<pre><code>$ git switch main
+$ git merge cobertura</code></pre>
+<p>Leia assim: “estando na <code>main</code>, junte aqui o que está em <code>cobertura</code>”. Existem dois resultados possíveis, e o Git decide sozinho:</p>
+
+<h3>Fast-forward: só avançar</h3>
+<p>Se a <code>main</code> não ganhou nenhum commit desde que a branch foi criada, o Git só “adianta” a <code>main</code> até o último commit da branch. Não cria nada novo.</p>
+<pre><code>$ git merge cobertura
+Updating c9edd2a..c5d03e5
+Fast-forward
+ receita.txt | 1 +
+ 1 file changed, 1 insertion(+)</code></pre>
+
+<h3>Commit de merge: juntar duas histórias</h3>
+<p>Se as duas branches ganharam commits, o Git cria um <b>commit de merge</b>, que tem dois “pais” e une as duas linhas.</p>
+<pre><code>$ git merge ingredientes
+Merge made by the 'ort' strategy.
+ ingredientes.txt | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 ingredientes.txt</code></pre>
+<p>Nesse caso, o Git abre o editor com a mensagem pronta <code>Merge branch 'ingredientes'</code>. Basta salvar e fechar (no nano: <kbd>Ctrl</kbd> + <kbd>O</kbd>, <kbd>Enter</kbd>, <kbd>Ctrl</kbd> + <kbd>X</kbd>). Se preferir pular o editor, use <code>git merge ingredientes --no-edit</code>.</p>
+<p>Para ver as linhas se separando e se juntando, use:</p>
+<pre><code>$ git log --oneline --graph --all
+*   1111484 Merge branch 'ingredientes'
+|\
+| * f236577 Lista ingredientes
+* | 5bf2b6c Adiciona tempo de forno
+|/
+* 6a46129 Cria receita</code></pre>
+
+<div class="ideia"><b>Ideia central</b>
+Branch é uma linha de trabalho separada; merge traz o trabalho de uma branch para a branch onde você está. Sempre confira com <code>git branch</code> ou <code>git status</code> em qual branch você está antes de fazer o merge.</div>
+
+<h2 id="conflito">4. Conflitos: quando o Git pede ajuda</h2>
+<p>Na maioria das vezes, o Git junta tudo sozinho, mesmo quando as duas branches mexeram no mesmo arquivo, desde que em <b>linhas diferentes</b>. Mas se as duas mudaram <b>a mesma linha</b> de jeitos diferentes, o Git não tem como adivinhar qual está certa. Isso é um <b>conflito de merge</b>, e ele pede que você decida.</p>
+<pre><code>$ git merge forno-alto
+Auto-merging receita.txt
+CONFLICT (content): Merge conflict in receita.txt
+Automatic merge failed; fix conflicts and then commit the result.</code></pre>
+<p>Conflito <b>não é erro</b> e não estraga nada. É uma pergunta. O <code>git status</code> mostra onde está:</p>
+<pre><code>$ git status
+On branch main
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+  (use "git merge --abort" to abort the merge)
+
+Unmerged paths:
+  (use "git add &lt;file&gt;..." to mark resolution)
+	both modified:   receita.txt</code></pre>
+<p>Abra o arquivo (<code>cat receita.txt</code> ou no editor). O Git marcou o trecho em disputa:</p>
+<pre><code># Receita de bolo
+<span class="mk">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</span>
+Forno: 160 graus
+<span class="mk">=======</span>
+Forno: 200 graus
+<span class="mk">&gt;&gt;&gt;&gt;&gt;&gt;&gt; forno-alto</span>
+Cobertura: chocolate</code></pre>
+<ul>
+  <li>Entre <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code> e <code>=======</code>: a versão da branch onde você está (a <code>main</code>).</li>
+  <li>Entre <code>=======</code> e <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; forno-alto</code>: a versão que está chegando da outra branch.</li>
+</ul>
+
+<h3>Resolvendo em 4 passos</h3>
+<ol>
+  <li><b>Edite o arquivo</b> e deixe o texto do jeito final que você quer: pode ser uma versão, a outra, as duas ou uma terceira. <b>Apague as três linhas de marcação</b> (<code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code>, <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>).
+<pre><code># Receita de bolo
+Forno: 170 graus
+Cobertura: chocolate</code></pre></li>
+  <li><b>Salve</b> o arquivo.</li>
+  <li><b>Marque como resolvido</b>: <code>git add receita.txt</code></li>
+  <li><b>Finalize o merge</b>: <code>git commit --no-edit</code> (ou só <code>git commit</code> e salve a mensagem pronta no editor).</li>
+</ol>
+<p>Mudou de ideia no meio? <code>git merge --abort</code> cancela o merge e devolve tudo como estava antes dele.</p>
+<p>No VS Code, os conflitos aparecem coloridos, com botões como <b>Accept Current Change</b> (ficar com a sua), <b>Accept Incoming Change</b> (ficar com a que chega) e <b>Accept Both Changes</b> (ficar com as duas). Eles só editam o texto por você; o <code>git add</code> e o <code>git commit</code> continuam sendo seus.</p>
+
+<div class="armadilha"><b>Armadilhas comuns com conflitos</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Esquecer uma marcação</b> no arquivo: o Git aceita o <code>git add</code>, e o <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> vai parar no commit, quebrando o código. Antes do <code>add</code>, procure por <code>&lt;&lt;&lt;</code> no arquivo.</li>
+  <li><b>Escolher sem ler</b>: “aceitar tudo de um lado” às vezes apaga o trabalho de outra pessoa. Leia as duas versões antes de decidir.</li>
+  <li><b>Fugir do conflito</b>: conflitos ficam maiores quanto mais tempo as branches ficam separadas. Junte com frequência.</li>
+</ul></div>
+
+<h2 id="boas">5. Boas práticas com branches</h2>
+<ul>
+  <li><b>Uma branch por tarefa</b>, com nome curto que diga o que ela faz: <code>adiciona-contato</code>, <code>corrige-menu-mobile</code>. Sem espaços nem acentos (lembra da aula 2?).</li>
+  <li><b>Branches de vida curta</b>: crie, termine, junte, apague. Uma branch esquecida por semanas costuma dar conflito.</li>
+  <li><b>Mantenha a <code>main</code> funcionando</b>: experimente nas branches.</li>
+  <li><b>Apague branches já juntadas</b> com <code>git branch -d nome</code>. Se ela ainda não foi juntada, o Git recusa (<code>error: the branch 'nome' is not fully merged</code>), o que é uma proteção. Para apagar mesmo assim, é <code>-D</code> maiúsculo, com cuidado.</li>
+</ul>
+
+<h2 id="praticar">6. Pratique</h2>
+<p>Vamos criar um repositório novo só para treinar, a receita de bolo. Faça as atividades em sequência.</p>
+
+<div class="atividade" data-id="git-github/06-branches-e-merge-at1"><b>Atividade 1 · Prepare a receita</b>
+<pre><code>$ cd ~
+$ mkdir receita-de-bolo
+$ cd receita-de-bolo
+$ git init
+$ echo "# Receita de bolo" &gt; receita.txt
+$ echo "Forno: 180 graus" &gt;&gt; receita.txt
+$ git add receita.txt
+$ git commit -m "Cria receita"
+$ git branch
+* main</code></pre>
+<b>Resultado esperado:</b> um repositório com um commit e uma única branch, <code>main</code>, marcada com <code>*</code>.</div>
+
+<div class="atividade" data-id="git-github/06-branches-e-merge-at2"><b>Atividade 2 · Uma branch e um merge fast-forward</b>
+<pre><code>$ git switch -c cobertura
+Switched to a new branch 'cobertura'
+$ echo "Cobertura: chocolate" &gt;&gt; receita.txt
+$ git commit -am "Adiciona cobertura"
+$ git switch main
+Switched to branch 'main'
+$ cat receita.txt
+# Receita de bolo
+Forno: 180 graus
+$ git merge cobertura
+Updating c9edd2a..c5d03e5
+Fast-forward
+ receita.txt | 1 +
+ 1 file changed, 1 insertion(+)
+$ cat receita.txt
+$ git branch -d cobertura
+Deleted branch cobertura (was c5d03e5).</code></pre>
+(O <code>-am</code> no commit é um atalho: faz o <code>add</code> de todos os arquivos que o Git já acompanha e o <code>commit</code> de uma vez. Ele não inclui arquivos novos.)<br>
+<b>Resultado esperado:</b> na <code>main</code>, antes do merge, a linha da cobertura <b>não</b> aparece; depois do merge, aparece. Como a <code>main</code> não tinha commits novos, o Git fez um <code>Fast-forward</code>.</div>
+
+<div class="atividade" data-id="git-github/06-branches-e-merge-at3"><b>Atividade 3 · Provoque um conflito</b>
+Agora as duas branches vão mudar a mesma linha:
+<pre><code>$ git switch -c forno-alto
+$ sed -i.bak 's/180/200/' receita.txt &amp;&amp; rm receita.txt.bak
+$ git commit -am "Forno a 200"
+$ git switch main
+$ sed -i.bak 's/180/160/' receita.txt &amp;&amp; rm receita.txt.bak
+$ git commit -am "Forno a 160"
+$ git merge forno-alto
+Auto-merging receita.txt
+CONFLICT (content): Merge conflict in receita.txt
+Automatic merge failed; fix conflicts and then commit the result.</code></pre>
+O <code>sed</code> troca um texto por outro dentro do arquivo (funciona no Linux, no macOS e no Git Bash). Se preferir, abra o <code>receita.txt</code> num editor e troque o número à mão.<br>
+<b>Resultado esperado:</b> a mensagem <code>CONFLICT</code>, e o <code>git status</code> mostrando <code>both modified: receita.txt</code>.</div>
+
+<div class="atividade" data-id="git-github/06-branches-e-merge-at4"><b>Atividade 4 · Resolva o conflito</b>
+<ol>
+  <li>Rode <code>cat receita.txt</code> e encontre as marcações <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code>, <code>=======</code> e <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; forno-alto</code>.</li>
+  <li>Abra o arquivo no editor (<code>nano receita.txt</code> ou <code>code receita.txt</code>) e deixe assim, sem nenhuma marcação:
+<pre><code># Receita de bolo
+Forno: 170 graus
+Cobertura: chocolate</code></pre></li>
+  <li>Salve e rode:</li>
+</ol>
+<pre><code>$ git add receita.txt
+$ git commit --no-edit
+[main 15e85bd] Merge branch 'forno-alto'
+$ git log --oneline --graph --all
+*   15e85bd Merge branch 'forno-alto'
+|\
+| * 0ec084a Forno a 200
+* | 697597c Forno a 160
+|/
+* c5d03e5 Adiciona cobertura
+* c9edd2a Cria receita</code></pre>
+<b>Resultado esperado:</b> o gráfico mostra as duas linhas se separando e se juntando no commit de merge, igual ao diagrama do começo da aula. O <code>git status</code> fica limpo. Para fechar, apague a branch: <code>git branch -d forno-alto</code>.</div>
+
+<div class="atividade" data-id="git-github/06-branches-e-merge-at5"><b>Atividade 5 · Desafio: duas branches, um merge sem conflito</b>
+Crie a branch <code>ingredientes</code> e nela um arquivo novo <code>ingredientes.txt</code> (com um commit). Volte para a <code>main</code> e acrescente uma linha <code>Tempo: 40 minutos</code> ao <code>receita.txt</code> (com outro commit). Faça o merge de <code>ingredientes</code> na <code>main</code>.<br>
+<b>Resultado esperado:</b> a mensagem <code>Merge made by the 'ort' strategy.</code> (ou o editor abrindo com <code>Merge branch 'ingredientes'</code>: salve e feche), sem conflito, porque as branches mexeram em arquivos diferentes. No <code>git log --oneline --graph</code>, aparece um novo losango de merge.</div>
+
+<h3>Treine no navegador</h3>
+<div class="py" data-id="git-github/06-branches-e-merge-ex1" data-titulo="Exercício 1 · Resolva conflitos com código (desafio)">
+  <p class="py-enunciado">Escreva <code>resolver(texto, escolha)</code>, que recebe o conteúdo de um arquivo com marcações de conflito e devolve o texto resolvido, sem marcações. <code>escolha</code> pode ser <code>"nosso"</code> (fica a parte entre <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> e <code>=======</code>), <code>"deles"</code> (fica a parte entre <code>=======</code> e <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>) ou <code>"ambos"</code> (a nossa e depois a deles). O arquivo pode ter mais de um conflito. Devolva as linhas juntas com <code>"\n"</code>.</p>
+  <textarea class="py-codigo">def resolver(texto, escolha):
+    resultado = []
+    estado = "fora"      # "fora", "nosso" ou "deles"
+    nosso = []
+    deles = []
+    for linha in texto.splitlines():
+        # complete: mude o estado nas marcações e guarde cada linha
+        # na lista certa; ao achar &gt;&gt;&gt;&gt;&gt;&gt;&gt;, acrescente em resultado
+        # o que a escolha pede e limpe nosso e deles
+        resultado.append(linha)
+    return "\n".join(resultado)
+
+arquivo = """# Receita de bolo
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+Forno: 160 graus
+=======
+Forno: 200 graus
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; forno-alto
+Cobertura: chocolate"""
+
+print(resolver(arquivo, "deles"))</textarea>
+  <script type="text/x-python" class="py-testes">
+T = "# Receita de bolo\n<<<<<<< HEAD\nForno: 160 graus\n=======\nForno: 200 graus\n>>>>>>> forno-alto\nCobertura: chocolate"
+assert resolver(T, "nosso") == "# Receita de bolo\nForno: 160 graus\nCobertura: chocolate", "Com 'nosso', deve ficar só a linha Forno: 160 graus, sem marcações."
+assert resolver(T, "deles") == "# Receita de bolo\nForno: 200 graus\nCobertura: chocolate", "Com 'deles', deve ficar só a linha Forno: 200 graus, sem marcações."
+assert resolver(T, "ambos") == "# Receita de bolo\nForno: 160 graus\nForno: 200 graus\nCobertura: chocolate", "Com 'ambos', deve ficar a nossa versão e depois a deles."
+T2 = "a\n<<<<<<< HEAD\nb\nc\n=======\nB\n>>>>>>> x\nd\n<<<<<<< HEAD\ne\n=======\nE\n>>>>>>> x"
+assert resolver(T2, "deles") == "a\nB\nd\nE", "Com dois conflitos no arquivo, os dois precisam ser resolvidos."
+assert resolver(T2, "nosso") == "a\nb\nc\nd\ne", "Com dois conflitos e 'nosso', o resultado deveria ser a, b, c, d, e."
+assert resolver("sem conflito\nok", "nosso") == "sem conflito\nok", "Um texto sem conflito deve voltar igual."
+  </script>
+  <details><summary>Dica</summary><p>Use <code>linha.startswith("&lt;&lt;&lt;&lt;&lt;&lt;&lt;")</code> para mudar o estado para <code>"nosso"</code>, <code>"======="</code> para <code>"deles"</code> e <code>"&gt;&gt;&gt;&gt;&gt;&gt;&gt;"</code> para decidir e voltar para <code>"fora"</code>. Fora das marcações, a linha vai direto para <code>resultado</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def resolver(texto, escolha):
+    resultado = []
+    estado = "fora"
+    nosso = []
+    deles = []
+    for linha in texto.splitlines():
+        if linha.startswith("&lt;&lt;&lt;&lt;&lt;&lt;&lt;"):
+            estado = "nosso"
+        elif linha.startswith("=======") and estado == "nosso":
+            estado = "deles"
+        elif linha.startswith("&gt;&gt;&gt;&gt;&gt;&gt;&gt;") and estado == "deles":
+            if escolha == "nosso":
+                resultado += nosso
+            elif escolha == "deles":
+                resultado += deles
+            else:
+                resultado += nosso + deles
+            nosso = []
+            deles = []
+            estado = "fora"
+        elif estado == "nosso":
+            nosso.append(linha)
+        elif estado == "deles":
+            deles.append(linha)
+        else:
+            resultado.append(linha)
+    return "\n".join(resultado)
+
+arquivo = """# Receita de bolo
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+Forno: 160 graus
+=======
+Forno: 200 graus
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; forno-alto
+Cobertura: chocolate"""
+
+print(resolver(arquivo, "deles"))</code></pre></details>
+</div>
+
+<h2 id="videos">7. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=xAOBQtSVI_k" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/xAOBQtSVI_k/hqdefault.jpg" alt="" loading="lazy"><span>Git Branches de forma fácil e com exemplo - Curso de Git e GitHub<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=dGEMPkArBcg" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/dGEMPkArBcg/hqdefault.jpg" alt="" loading="lazy"><span>#6 Como fazer merge e como resolver conflitos no Git - Curso de Git e GitHub<small>Yuri Marcon · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://git-scm.com/book/pt-br/v2/Ramifica%c3%a7%c3%a3o-Branching-no-Git-Ramifica%c3%a7%c3%a3o-Branching-e-Mesclagem-Merging-B%c3%a1sicas" target="_blank" rel="noopener">Pro Git, “Ramificação (Branching) e Mesclagem (Merging) Básicas” (em português)</a>.</li>
+  <li><a href="https://docs.github.com/pt/pull-requests/how-tos/merge-and-close-pull-requests/resolving-a-merge-conflict-using-the-command-line" target="_blank" rel="noopener">Resolver um conflito de merge usando a linha de comando (GitHub Docs, em português)</a>.</li>
+</ul>
+
+<h2 id="quiz">8. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="git switch -c cria a branch e já muda para ela. Sem o -c, o switch só troca para uma branch que já existe.">
+  <div class="q">1. Qual comando cria a branch <code>contato</code> e já muda para ela?</div>
+  <button class="op"><code>git branch -d contato</code></button>
+  <button class="op"><code>git switch -c contato</code></button>
+  <button class="op"><code>git merge contato</code></button>
+  <button class="op"><code>git switch contato</code></button>
+</div>
+<div class="quiz" data-certa="3" data-porque="O merge traz para a branch atual o trabalho da branch indicada. Por isso, primeiro vá para a main.">
+  <div class="q">2. Você quer trazer o trabalho da branch <code>contato</code> para a <code>main</code>. O que faz?</div>
+  <button class="op">Fica na <code>contato</code> e roda <code>git merge main</code></button>
+  <button class="op">Fica na <code>contato</code> e roda <code>git switch main</code></button>
+  <button class="op">Roda <code>git branch -d main</code> e depois <code>git merge</code></button>
+  <button class="op">Vai para a <code>main</code> e roda <code>git merge contato</code></button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Conflito acontece quando as duas branches mudaram as mesmas linhas de jeitos diferentes e o Git não tem como escolher sozinho.">
+  <div class="q">3. Quando acontece um conflito de merge?</div>
+  <button class="op">Quando as duas branches mudaram a mesma linha de formas diferentes</button>
+  <button class="op">Sempre que duas branches mexem em arquivos diferentes</button>
+  <button class="op">Quando a branch tem mais de três commits ainda sem merge</button>
+  <button class="op">Quando você esquece de configurar o nome e o e-mail no Git</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Depois de editar o arquivo e tirar as marcações, o git add marca o conflito como resolvido e o git commit finaliza o merge.">
+  <div class="q">4. Depois de editar o arquivo e apagar as marcações do conflito, o que falta?</div>
+  <button class="op">Rodar <code>git merge --abort</code> para salvar a resolução</button>
+  <button class="op">Nada: o Git percebe sozinho e faz o commit de merge</button>
+  <button class="op">Rodar <code>git add</code> no arquivo e depois <code>git commit</code></button>
+  <button class="op">Apagar a branch de origem com <code>git branch -D</code></button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Fast-forward acontece quando a branch que recebe não teve commits novos: o Git só avança o ponteiro, sem criar commit de merge.">
+  <div class="q">5. O que significa um merge <i>fast-forward</i>?</div>
+  <button class="op">Que o Git resolveu um conflito automaticamente</button>
+  <button class="op">Que a branch atual só foi adiantada, sem commit de merge</button>
+  <button class="op">Que o merge foi feito no GitHub, e não no computador</button>
+  <button class="op">Que os commits da outra branch foram descartados</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

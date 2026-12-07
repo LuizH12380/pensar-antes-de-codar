@@ -1,75 +1,57 @@
-# Pensar antes de codar
+# Do Zero ao Dev
 
-Trilha de estudos em português sobre como **pensar, especificar e organizar o trabalho antes de escrever código**, especialmente quando se programa com agentes de IA.
+Plataforma de estudos gratuita, em português, para quem quer **começar na programação** e para quem quer **programar melhor com IA**.
 
-O ponto de partida é o **Spec-Driven Development (SDD)** com **OpenSpec**. Os outros temas completam essa base.
+**Acesse:** [luizh12380.github.io/pensar-antes-de-codar](https://luizh12380.github.io/pensar-antes-de-codar/). Também funciona offline: basta abrir `index.html` no navegador. Os exercícios de Python precisam de internet para carregar o Python na primeira vez.
 
-**Abrir o painel:** [luizh12380.github.io/pensar-antes-de-codar](https://luizh12380.github.io/pensar-antes-de-codar/) ou, localmente, `painel.html` no navegador.
+## Cursos
 
-## Conteúdo
+### Para quem está começando
 
-| # | Tópico | Grupo |
+| Curso | Aulas | Prática |
 |---|---|---|
-| 1 | SDD + OpenSpec | Base do SDD |
-| 2 | BDD (Behavior-Driven Development) | Base do SDD |
-| 3 | Context engineering para agentes de IA | Decisões e contexto |
-| 4 | Engenharia de requisitos | Requisitos e escrita |
-| 5 | Fatiamento vertical | Requisitos e escrita |
-| 6 | ADR (Architecture Decision Records) | Decisões e contexto |
-| 7 | TDD (Test-Driven Development) | Base do SDD |
-| 8 | DDD estratégico | Modelagem e organização |
-| 9 | Docs as Code | Decisões e contexto |
-| 10 | Escrita técnica clara | Requisitos e escrita |
-| 11 | Pensamento sistêmico | Modelagem e organização |
-| 12 | PARA e Zettelkasten | Modelagem e organização |
+| Lógica e programação com Python | 9 | Exercícios que rodam no navegador e são corrigidos na hora |
+| Terminal, Git e GitHub | 9 | Atividades no seu computador e um repositório publicado |
+| Web e redes | 8 | Editor de HTML e CSS com resultado ao vivo e uma página publicada |
+| Segurança básica | 8 | Ataque e defesa simulados no navegador e uma auditoria de segurança |
 
-Cada tópico tem:
+### Avançado: Pensar antes de codar
 
-- uma aula em HTML, com diagramas, armadilhas comuns, exercício com dicas e quiz de 5 perguntas
-- vídeos e leituras recomendados, com os links conferidos
-- flashcards (no campo `cards` de cada `topico.json`)
+SDD com OpenSpec, BDD, TDD, context engineering, engenharia de requisitos, fatiamento vertical, ADR, DDD estratégico, Docs as Code, escrita técnica, pensamento sistêmico e PARA/Zettelkasten. São 13 aulas, com vídeos, leituras, laboratórios e um [painel próprio](painel.html).
 
-## Painel de estudos
+## Como funciona
 
-`painel.html` reúne os tópicos num só lugar:
-
-- mostra o progresso geral e o de cada tópico
-- tem o botão "continuar de onde parei", que leva ao próximo item pendente
-- reúne vídeos e leituras de todos os tópicos
-- tem um campo de anotações por tópico
-
-O progresso fica salvo no `localStorage` do navegador. Para levá-lo a outro navegador, use os botões **Exportar** e **Importar**.
-
-## Laboratórios
-
-| Laboratório | Onde | Como rodar |
-|---|---|---|
-| OpenSpec | `SDD-OpenSpec/laboratorio/todo-app` | Requer o [OpenSpec](https://github.com/Fission-AI/OpenSpec) (Node 22.20+). Use `openspec list --specs`, `openspec validate`… |
-| BDD (behave) | `topicos/bdd/lab` | `pip install behave` e depois `behave` dentro da pasta |
-| TDD (pytest) | `topicos/tdd/lab` | `pip install pytest` e depois `python rodar_passos.py` |
-
-As instruções completas estão em cada aula.
+- **Menu lateral:** mostra os cursos e as aulas, e marca o que você já concluiu.
+- **Cada aula** tem explicação com exemplos, analogias, erros comuns, exercícios, atividades práticas, vídeos, leituras e um quiz.
+- **Progresso:** fica no seu navegador (`localStorage`). Para levá-lo a outro navegador, use **Exportar/Importar** na página inicial.
+- **Exercícios de Python:** rodam com [Pyodide](https://pyodide.org/) num Web Worker. Há limite de tempo, então um laço infinito não trava a página.
 
 ## Estrutura
 
 ```
-painel.html                 painel gerado (não editar à mão)
-SDD-OpenSpec/               aulas 1 e 2, folha de cola, mapa mental, laboratório
-topicos/<slug>/             aula.html, topico.json, assets/ e, quando existe, lab/
-_compartilhado/
-  estilo.css, quiz.js       visual e quiz usados por todas as aulas
-  gerar_painel.py           regenera painel.html a partir dos topico.json
-  gerar_site.py             gera uma versão plana para hospedagem estática
-  BRIEF.md                  padrão para criar um tópico novo
+index.html                  página inicial da plataforma
+cursos/<curso>/             curso.json (lista de aulas) e as aulas em HTML
+SDD-OpenSpec/, topicos/     trilha avançada (aulas, laboratórios, topico.json)
+painel.html                 painel da trilha avançada (gerado)
+_plataforma/
+  plataforma.js/.css        menu lateral, progresso, navegação, página inicial
+  python.js                 exercícios de Python com correção automática
+  html-lab.js               editor de HTML e CSS com pré-visualização
+  catalogo.js               lista de cursos (gerado)
+  gerar_catalogo.py         gera catalogo.js e painel.html
+  BRIEF-CURSOS.md           padrão para escrever aulas novas
+_compartilhado/             estilo, quiz e scripts da trilha avançada
 ```
 
-## Adicionar ou alterar um tópico
+## Contribuir com uma aula ou curso
 
-1. Crie `topicos/<slug>/aula.html` e `topicos/<slug>/topico.json` seguindo `_compartilhado/BRIEF.md`.
-2. Rode `python3 _compartilhado/gerar_painel.py`.
+1. Siga o padrão em `_plataforma/BRIEF-CURSOS.md`. Um curso é uma pasta em `cursos/` com `curso.json` e as aulas.
+2. Rode `python3 _plataforma/gerar_catalogo.py`.
 3. Abra um pull request.
+
+Encontrou um erro? Abra uma issue.
 
 ## Observações
 
-- Os vídeos e leituras são de terceiros; os direitos são dos respectivos autores. Os links foram conferidos em dezembro de 2026.
-- O material foi produzido com apoio de IA e revisado. Se encontrar um erro, abra uma issue.
+- Vídeos e leituras são de terceiros, e os direitos são dos respectivos autores. Os links foram conferidos em dezembro de 2026.
+- O material foi produzido com apoio de IA e revisado.

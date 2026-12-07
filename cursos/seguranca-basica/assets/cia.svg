@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 500" font-family="IBM Plex Sans, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Tríade CIA</title>
+  <desc id="d">Triângulo com Confidencialidade no topo, Integridade embaixo à esquerda e Disponibilidade embaixo à direita; no centro, a informação protegida.</desc>
+  <rect width="660" height="500" fill="#ffffff"/>
+  <polygon points="330,100 120,410 540,410" fill="#E3EEF0" stroke="#0B7A75" stroke-width="3"/>
+  <text x="330" y="290" text-anchor="middle" font-size="20" font-weight="700" fill="#14213D">Informação</text>
+  <text x="330" y="315" text-anchor="middle" font-size="15" fill="#14213D">(dados, contas, sistemas)</text>
+  <circle cx="330" cy="100" r="14" fill="#B5552B"/>
+  <text x="330" y="28" text-anchor="middle" font-size="20" font-weight="700" fill="#14213D">Confidencialidade</text>
+  <text x="330" y="50" text-anchor="middle" font-size="14" fill="#14213D">só quem pode, vê</text>
+  <text x="330" y="70" text-anchor="middle" font-size="13" fill="#5A6275" font-style="italic">falha: estranho vê seu extrato</text>
+  <circle cx="120" cy="410" r="14" fill="#B5552B"/>
+  <text x="120" y="445" text-anchor="middle" font-size="20" font-weight="700" fill="#14213D">Integridade</text>
+  <text x="120" y="467" text-anchor="middle" font-size="14" fill="#14213D">ninguém altera escondido</text>
+  <text x="120" y="487" text-anchor="middle" font-size="13" fill="#5A6275" font-style="italic">falha: boleto com valor trocado</text>
+  <circle cx="540" cy="410" r="14" fill="#B5552B"/>
+  <text x="540" y="445" text-anchor="middle" font-size="20" font-weight="700" fill="#14213D">Disponibilidade</text>
+  <text x="540" y="467" text-anchor="middle" font-size="14" fill="#14213D">funciona quando preciso</text>
+  <text x="540" y="487" text-anchor="middle" font-size="13" fill="#5A6275" font-style="italic">falha: app do banco fora do ar</text>
+</svg>

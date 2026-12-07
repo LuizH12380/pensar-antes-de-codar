@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Criptografia e HTTPS na prática · Segurança básica</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Segurança básica · Aula 4 de 8</p>
+  <h1>Criptografia e HTTPS na prática</h1>
+  <p class="lead">Nesta aula você vai entender, sem matemática difícil, a diferença entre criptografia simétrica e assimétrica, o que é um hash e por que ele não é a mesma coisa que criptografia, como sites devem guardar senhas (com salt) e o que o cadeado do navegador realmente garante. Tudo com exercícios em Python.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#oque">O que é criptografia</a></li>
+    <li><a href="#simetrica">Simétrica: uma chave só</a></li>
+    <li><a href="#assimetrica">Assimétrica: par de chaves</a></li>
+    <li><a href="#hash">Hash não é criptografia</a></li>
+    <li><a href="#senhas">Como guardar senhas: hash, salt e lentidão</a></li>
+    <li><a href="#https">HTTPS, certificados e o cadeado</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="oque">1. O que é criptografia</h2>
+<p><b>Criptografia</b> é transformar uma mensagem legível (o <b>texto claro</b>) em algo embaralhado (o <b>texto cifrado</b>) que só quem tem a <b>chave</b> certa consegue voltar ao original. Ela é a principal ferramenta da <b>confidencialidade</b>, o primeiro vértice da tríade da aula 1.</p>
+<pre><code>texto claro  "Pix de 50 reais"   --(cifrar com a chave)-->   "Wpe kl 50 ylhpz"
+texto cifrado "Wpe kl 50 ylhpz"  --(decifrar com a chave)--> "Pix de 50 reais"</code></pre>
+<p>Hoje a criptografia está em todo lugar: nas mensagens do WhatsApp, no app do banco, no Wi-Fi da sua casa e em cada site com <code>https</code>.</p>
+<div class="ideia"><b>Ideia central</b>
+A segurança está no <b>segredo da chave</b>, não no segredo do método. Os algoritmos usados no mundo real são públicos e estudados por muita gente. Desconfie de quem diz “inventei minha própria criptografia secreta”.</div>
+
+<h2 id="simetrica">2. Simétrica: uma chave só</h2>
+<p>Na <b>criptografia simétrica</b>, a <b>mesma chave</b> serve para trancar e destrancar. É muito rápida e é usada para proteger grandes volumes de dados. O algoritmo mais usado hoje se chama <b>AES</b>.</p>
+<div class="analogia"><b>Analogia</b>
+Um cofre com uma chave comum. Você tranca, faz uma cópia da chave e entrega para sua irmã. Ela abre com a cópia. O problema: como entregar a cópia para alguém do outro lado do mundo sem que ninguém a intercepte no caminho?</div>
+<p>Esse é o grande problema da criptografia simétrica: <b>combinar a chave</b> com segurança. No exercício 1 você vai programar uma cifra simétrica bem antiga, a <b>cifra de César</b>, só para sentir a ideia. Ela é fácil de quebrar e nunca deve ser usada de verdade.</p>
+
+<h2 id="assimetrica">3. Assimétrica: par de chaves</h2>
+<p>Na <b>criptografia assimétrica</b> cada pessoa tem um <b>par de chaves</b> ligadas matematicamente:</p>
+<ul>
+  <li>A <b>chave pública</b>, que pode ser mostrada para todo mundo.</li>
+  <li>A <b>chave privada</b>, que fica só com o dono e nunca é compartilhada.</li>
+</ul>
+<p>O que uma tranca, só a outra destranca. Isso permite duas coisas:</p>
+<ul>
+  <li><b>Sigilo</b>: qualquer pessoa cifra uma mensagem com a sua chave pública; só você, com a privada, consegue ler.</li>
+  <li><b>Assinatura digital</b>: você “assina” algo com a sua chave privada; qualquer um confere com a sua pública que foi mesmo você e que nada foi alterado (é a <b>integridade</b> da tríade).</li>
+</ul>
+<div class="analogia"><b>Analogia</b>
+Você distribui pela cidade <b>cadeados abertos</b> com seu nome (a chave pública). Qualquer pessoa pode colocar uma carta numa caixa e fechar com seu cadeado. Mas só você tem a <b>chave</b> que abre esses cadeados (a chave privada).</div>
+<p>A assimétrica é mais lenta. Por isso, na prática, as duas trabalham juntas: a assimétrica é usada para <b>combinar uma chave simétrica</b> com segurança, e a simétrica faz o trabalho pesado. É exatamente isso que acontece no HTTPS. E as <b>passkeys</b> da aula 2 também usam um par de chaves: a privada fica no seu aparelho e o site só guarda a pública.</p>
+
+<h2 id="hash">4. Hash não é criptografia</h2>
+<p>Um <b>hash</b> (ou função de resumo) transforma qualquer texto ou arquivo numa “impressão digital” de tamanho fixo. Ele tem quatro propriedades importantes:</p>
+<ul>
+  <li><b>Mão única</b>: não existe chave para “desfazer” o hash e voltar ao texto original.</li>
+  <li><b>Determinístico</b>: a mesma entrada sempre gera o mesmo hash.</li>
+  <li><b>Tamanho fixo</b>: uma palavra ou um filme inteiro geram hashes do mesmo tamanho.</li>
+  <li><b>Efeito avalanche</b>: mudar uma única letra muda o hash completamente.</li>
+</ul>
+<div class="py" data-id="seguranca-basica/04-criptografia-e-https-demo" data-titulo="Experimente">
+  <p class="py-enunciado">Rode e compare os hashes SHA-256 de textos quase iguais. Depois troque os textos.</p>
+  <textarea class="py-codigo">import hashlib
+
+for texto in ["Pix de 50 reais", "Pix de 51 reais", "pix de 50 reais"]:
+    h = hashlib.sha256(texto.encode()).hexdigest()
+    print(texto, "->", h)</textarea>
+</div>
+<p>O <code>.encode()</code> transforma o texto em bytes (o hash trabalha com bytes) e o <code>.hexdigest()</code> mostra o resultado como 64 caracteres hexadecimais (0 a 9 e a a f).</p>
+<table style="width:100%;border-collapse:collapse;margin:1rem 0;font-size:.95rem">
+  <tr><th style="border:1px solid var(--line);padding:.4rem;background:var(--accent-soft)"></th><th style="border:1px solid var(--line);padding:.4rem;background:var(--accent-soft)">Criptografia</th><th style="border:1px solid var(--line);padding:.4rem;background:var(--accent-soft)">Hash</th></tr>
+  <tr><td style="border:1px solid var(--line);padding:.4rem"><b>Volta ao original?</b></td><td style="border:1px solid var(--line);padding:.4rem">Sim, com a chave</td><td style="border:1px solid var(--line);padding:.4rem">Não</td></tr>
+  <tr><td style="border:1px solid var(--line);padding:.4rem"><b>Usa chave?</b></td><td style="border:1px solid var(--line);padding:.4rem">Sim</td><td style="border:1px solid var(--line);padding:.4rem">Não</td></tr>
+  <tr><td style="border:1px solid var(--line);padding:.4rem"><b>Para quê?</b></td><td style="border:1px solid var(--line);padding:.4rem">Esconder dados que precisam ser lidos depois</td><td style="border:1px solid var(--line);padding:.4rem">Conferir se algo é igual sem guardar o original (senhas, integridade de arquivos)</td></tr>
+</table>
+
+<h2 id="senhas">5. Como guardar senhas: hash, salt e lentidão</h2>
+<p>Um site precisa conferir sua senha, mas <b>não precisa saber qual é</b>. Por isso, senha nunca deve ser guardada em <b>texto puro</b> (do jeito que você digitou): se o banco de dados vazar, todas as senhas vazam junto, prontas para serem testadas em outros sites (lembra da reutilização, na aula 2?).</p>
+<p>O certo é guardar um <b>hash</b> da senha. No login, o site calcula o hash do que você digitou e compara com o guardado. Mas um hash simples ainda tem dois problemas:</p>
+<ol>
+  <li><b>Senhas iguais geram hashes iguais</b>: quem vê o vazamento percebe que várias pessoas usam a mesma senha.</li>
+  <li><b>Ataque de dicionário</b>: o atacante calcula o hash de milhões de senhas comuns e procura iguais no vazamento. Você vai fazer isso no exercício 3, num vazamento de mentira.</li>
+</ol>
+<p>As defesas são duas:</p>
+<ul>
+  <li><b>Salt</b> (“sal”): um valor aleatório, diferente para cada usuário, juntado à senha antes do hash. O salt não é segredo: fica guardado ao lado do hash. Ele só garante que a mesma senha gere hashes diferentes para pessoas diferentes, o que obriga o atacante a recomeçar o trabalho para cada usuário.</li>
+  <li><b>Hash lento</b>: algoritmos feitos para senhas, como <b>Argon2id</b>, <b>scrypt</b>, <b>bcrypt</b> e <b>PBKDF2</b>, são propositalmente lentos. Para você, esperar uma fração de segundo no login não faz diferença; para quem testa bilhões de senhas, faz toda a diferença.</li>
+</ul>
+<figure>
+  <img src="assets/hash-salt.svg" alt="Fluxo: a senha digitada e um salt aleatório são juntados, passam por uma função de hash lenta e de mão única, e o banco de dados guarda o salt e o resultado, nunca a senha.">
+  <figcaption>Cadastro de senha com salt. No login, o sistema pega o salt guardado, repete o cálculo com a senha digitada e compara os resultados.</figcaption>
+</figure>
+<div class="armadilha"><b>Armadilhas comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li>“Criptografar” senhas com uma chave: se a chave vazar junto, todas as senhas voltam. Para senhas, use hash.</li>
+  <li>Usar SHA-256 ou MD5 sozinhos para senhas: são rápidos demais. Neste curso usamos SHA-256 com salt porque ele roda no navegador e mostra a ideia; em projetos reais, use um algoritmo próprio para senhas. A recomendação atual da OWASP é <b>Argon2id</b>.</li>
+  <li>Usar o mesmo salt para todo mundo: aí ele perde quase todo o efeito.</li>
+  <li>Gerar salt com <code>random</code>: para segurança, use o módulo <code>secrets</code>, feito para gerar valores imprevisíveis.</li>
+</ul></div>
+<p>No Python do seu computador, a biblioteca padrão já tem <code>hashlib.pbkdf2_hmac</code>, e existem bibliotecas prontas como <code>argon2-cffi</code> e <code>bcrypt</code>. A regra de ouro: <b>não invente</b>; use a biblioteca recomendada.</p>
+
+<h2 id="https">6. HTTPS, certificados e o cadeado</h2>
+<p>Quando você acessa um site com <code>http://</code>, os dados viajam <b>abertos</b>: quem estiver no caminho (no mesmo Wi-Fi público, por exemplo) pode ler e até alterar. Com <code>https://</code> (o “S” é de seguro), a conexão é protegida por um protocolo chamado <b>TLS</b>, que usa as duas criptografias:</p>
+<ol>
+  <li>O site envia seu <b>certificado</b>, que contém a chave pública dele.</li>
+  <li>O navegador confere se o certificado é válido e se foi emitido para <b>aquele</b> domínio.</li>
+  <li>Os dois usam a criptografia assimétrica para combinar uma chave simétrica nova, só daquela conversa.</li>
+  <li>A partir daí, tudo vai cifrado com a chave simétrica, que é rápida.</li>
+</ol>
+<p>Um <b>certificado</b> é como uma carteira de identidade do site: diz “esta chave pública pertence a <code>exemplo.com.br</code>” e é assinado por uma <b>Autoridade Certificadora</b> (AC), uma organização em que os navegadores confiam. Existem ACs gratuitas, como a Let's Encrypt, por isso hoje quase todo site tem HTTPS.</p>
+<div class="ideia"><b>O que o cadeado garante (e o que não garante)</b>
+<b>Garante</b>: a conexão está criptografada e você está falando com o dono do domínio que aparece na barra de endereço. <b>Não garante</b>: que esse dono é honesto. Um site de golpe como <code>bancoficticio.com.br.cancelar-compra.top</code> pode ter cadeado, porque o golpista é mesmo o dono de <code>cancelar-compra.top</code>. Por isso a leitura do link da aula 3 continua essencial.</div>
+<div class="armadilha"><b>Se o navegador avisar que a conexão não é segura</b>
+Mensagens como “Sua conexão não é particular” indicam um problema com o certificado. Em site de banco, e-mail ou loja, <b>não clique em “continuar mesmo assim”</b>. Pode ser alguém no meio do caminho tentando se passar pelo site.</div>
+
+<h2 id="praticar">7. Pratique</h2>
+
+<div class="py" data-id="seguranca-basica/04-criptografia-e-https-ex1" data-titulo="Exercício 1 · Cifra de César (simétrica)">
+  <p class="py-enunciado">Na cifra de César, cada letra anda <code>chave</code> posições no alfabeto (com chave 3, <code>a</code> vira <code>d</code>, <code>z</code> vira <code>c</code>). Escreva <code>cifrar(texto, chave)</code> que faz isso só com letras minúsculas de <code>a</code> a <code>z</code> (o resto fica igual) e <code>decifrar(texto, chave)</code> que desfaz. Repare que a <b>mesma chave</b> tranca e destranca.</p>
+  <textarea class="py-codigo">ALFABETO = "abcdefghijklmnopqrstuvwxyz"
+
+def cifrar(texto, chave):
+    resultado = ""
+    for c in texto:
+        if c in ALFABETO:
+            posicao = ALFABETO.index(c)
+            # ande 'chave' posições; use % 26 para dar a volta no alfabeto
+            resultado += c  # troque esta linha
+        else:
+            resultado += c
+    return resultado
+
+def decifrar(texto, chave):
+    pass
+
+segredo = cifrar("ataque ao meio dia", 3)
+print(segredo)
+print(decifrar(segredo, 3))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert cifrar("abc", 3) == "def", f"cifrar('abc', 3) deveria dar 'def', deu {cifrar('abc', 3)!r}."
+assert cifrar("xyz", 3) == "abc", "Use % 26 para dar a volta: cifrar('xyz', 3) deveria dar 'abc'."
+assert cifrar("pix 50!", 1) == "qjy 50!", "Espaços, números e símbolos devem ficar iguais."
+assert decifrar("def", 3) == "abc", "decifrar('def', 3) deveria dar 'abc'."
+assert decifrar(cifrar("ataque ao meio dia", 7), 7) == "ataque ao meio dia", "decifrar(cifrar(t, k), k) deveria devolver o texto original."
+  </script>
+  <details><summary>Dica</summary><p>A nova letra é <code>ALFABETO[(posicao + chave) % 26]</code>. Para decifrar, basta andar para trás: <code>return cifrar(texto, -chave)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>ALFABETO = "abcdefghijklmnopqrstuvwxyz"
+
+def cifrar(texto, chave):
+    resultado = ""
+    for c in texto:
+        if c in ALFABETO:
+            posicao = ALFABETO.index(c)
+            resultado += ALFABETO[(posicao + chave) % 26]
+        else:
+            resultado += c
+    return resultado
+
+def decifrar(texto, chave):
+    return cifrar(texto, -chave)
+
+segredo = cifrar("ataque ao meio dia", 3)
+print(segredo)
+print(decifrar(segredo, 3))</code></pre></details>
+</div>
+<p>Por que César é fraca? Só existem 25 chaves possíveis: um computador testa todas num piscar de olhos. O AES usado de verdade tem chaves tão grandes que testar todas é inviável.</p>
+
+<div class="py" data-id="seguranca-basica/04-criptografia-e-https-ex2" data-titulo="Exercício 2 · Calcule um hash">
+  <p class="py-enunciado">Escreva <code>hash_texto(texto)</code> que devolve o SHA-256 do texto em hexadecimal (64 caracteres). Use <code>hashlib.sha256(...)</code>, <code>.encode()</code> e <code>.hexdigest()</code>.</p>
+  <textarea class="py-codigo">import hashlib
+
+def hash_texto(texto):
+    pass
+
+print(hash_texto("ola"))
+print(len(hash_texto("ola")))
+print(len(hash_texto("um texto bem maior do que o outro, mas o hash tem o mesmo tamanho")))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert hash_texto("ola") == "55a9f4f8994b1bbf2058ea38c8efb6c459000814d5f39c087002571639e6230e", "O SHA-256 de 'ola' não confere. Lembre do .encode() e do .hexdigest()."
+assert len(hash_texto("x" * 1000)) == 64, "O hash deve ter sempre 64 caracteres hexadecimais."
+assert hash_texto("abc") == hash_texto("abc"), "A mesma entrada deve gerar o mesmo hash."
+assert hash_texto("abc") != hash_texto("abd"), "Entradas diferentes devem gerar hashes diferentes."
+  </script>
+  <details><summary>Dica</summary><p><code>return hashlib.sha256(texto.encode()).hexdigest()</code></p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import hashlib
+
+def hash_texto(texto):
+    return hashlib.sha256(texto.encode()).hexdigest()
+
+print(hash_texto("ola"))
+print(len(hash_texto("ola")))
+print(len(hash_texto("um texto bem maior do que o outro, mas o hash tem o mesmo tamanho")))</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/04-criptografia-e-https-ex3" data-titulo="Exercício 3 · Ataque de dicionário (num vazamento de mentira)">
+  <p class="py-enunciado">Um sistema <b>fictício</b> guardava senhas com SHA-256 <b>sem salt</b>, e a tabela vazou. Escreva <code>quebrar(hash_alvo, dicionario)</code> que calcula o hash de cada palavra do dicionário e devolve a palavra cujo hash é igual ao alvo, ou <code>None</code> se nenhuma bater. Rode e veja quantas senhas caem, e repare que <code>ana</code> e <code>carla</code> têm o mesmo hash.</p>
+  <textarea class="py-codigo">import hashlib
+
+vazamento = {
+    "ana":   "55a5e9e78207b4df8699d60886fa070079463547b095d1a05bc719bb4e6cd251",
+    "bruno": "d58d736c7a967fb5f307951932734f8b0594725faa5011dbb66a8c538e635fb6",
+    "carla": "55a5e9e78207b4df8699d60886fa070079463547b095d1a05bc719bb4e6cd251",
+    "davi":  "1e3b63bf2ec73f3532132b858331195267ad68b473aba52d12f99a3496477ff8",
+}
+dicionario = ["123456", "senha", "senha123", "qwerty", "brasil", "flamengo", "palmeiras", "amor"]
+
+def quebrar(hash_alvo, dicionario):
+    for palavra in dicionario:
+        # calcule o hash da palavra e compare com hash_alvo
+        pass
+    return None
+
+for usuario, h in vazamento.items():
+    print(usuario, "->", quebrar(h, dicionario))</textarea>
+  <script type="text/x-python" class="py-testes">
+import hashlib as _h
+assert quebrar(vazamento["ana"], dicionario) == "senha123", "A senha da ana está no dicionário: deveria achar 'senha123'."
+assert quebrar(vazamento["bruno"], dicionario) == "flamengo", "A senha do bruno deveria ser 'flamengo'."
+assert quebrar(vazamento["davi"], dicionario) is None, "A frase-senha do davi não está no dicionário: deveria devolver None."
+assert quebrar(_h.sha256(b"amor").hexdigest(), dicionario) == "amor", "Teste extra: deveria achar 'amor'."
+  </script>
+  <details><summary>Dica</summary><p>Dentro do <code>for</code>: <code>if hashlib.sha256(palavra.encode()).hexdigest() == hash_alvo: return palavra</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import hashlib
+
+vazamento = {
+    "ana":   "55a5e9e78207b4df8699d60886fa070079463547b095d1a05bc719bb4e6cd251",
+    "bruno": "d58d736c7a967fb5f307951932734f8b0594725faa5011dbb66a8c538e635fb6",
+    "carla": "55a5e9e78207b4df8699d60886fa070079463547b095d1a05bc719bb4e6cd251",
+    "davi":  "1e3b63bf2ec73f3532132b858331195267ad68b473aba52d12f99a3496477ff8",
+}
+dicionario = ["123456", "senha", "senha123", "qwerty", "brasil", "flamengo", "palmeiras", "amor"]
+
+def quebrar(hash_alvo, dicionario):
+    for palavra in dicionario:
+        if hashlib.sha256(palavra.encode()).hexdigest() == hash_alvo:
+            return palavra
+    return None
+
+for usuario, h in vazamento.items():
+    print(usuario, "->", quebrar(h, dicionario))</code></pre></details>
+</div>
+<p>Três de quatro senhas caíram em milésimos de segundo, e a do davi (uma frase-senha longa) resistiu. Agora vamos à defesa.</p>
+
+<div class="py" data-id="seguranca-basica/04-criptografia-e-https-ex4" data-titulo="Exercício 4 · Hash com salt">
+  <p class="py-enunciado">Escreva <code>hash_com_salt(senha, salt)</code> que devolve o SHA-256 (hexadecimal) de <code>salt + senha</code>. Rode e veja: a mesma senha com salts diferentes gera hashes totalmente diferentes, e o dicionário do exercício anterior não serve mais.</p>
+  <textarea class="py-codigo">import hashlib
+
+def hash_com_salt(senha, salt):
+    pass
+
+print(hash_com_salt("senha123", "a1b2c3"))
+print(hash_com_salt("senha123", "f9e8d7"))</textarea>
+  <script type="text/x-python" class="py-testes">
+import hashlib as _h
+assert hash_com_salt("senha123", "a1b2c3") == _h.sha256(b"a1b2c3senha123").hexdigest(), "Calcule o SHA-256 de salt + senha (salt primeiro)."
+assert hash_com_salt("senha123", "a1b2c3") != hash_com_salt("senha123", "f9e8d7"), "Salts diferentes devem gerar hashes diferentes."
+assert hash_com_salt("senha123", "x") != _h.sha256(b"senha123").hexdigest(), "Com salt, o hash não pode ser igual ao hash simples."
+  </script>
+  <details><summary>Dica</summary><p><code>return hashlib.sha256((salt + senha).encode()).hexdigest()</code></p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import hashlib
+
+def hash_com_salt(senha, salt):
+    return hashlib.sha256((salt + senha).encode()).hexdigest()
+
+print(hash_com_salt("senha123", "a1b2c3"))
+print(hash_com_salt("senha123", "f9e8d7"))</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/04-criptografia-e-https-ex5" data-titulo="Exercício 5 · Cadastro e login seguros">
+  <p class="py-enunciado">Monte um mini-sistema de senhas. <code>cadastrar(senha)</code> gera um salt aleatório com <code>secrets.token_hex(16)</code> e devolve a dupla <code>(salt, hash)</code>. <code>verificar(senha, salt, hash_guardado)</code> recalcula e devolve <code>True</code> se bater. Para comparar, use <code>hmac.compare_digest</code>, que compara em tempo constante e não dá pistas pelo tempo de resposta.</p>
+  <textarea class="py-codigo">import hashlib, secrets, hmac
+
+def hash_com_salt(senha, salt):
+    return hashlib.sha256((salt + senha).encode()).hexdigest()
+
+def cadastrar(senha):
+    salt = secrets.token_hex(16)
+    # calcule o hash e devolva (salt, hash)
+
+
+def verificar(senha, salt, hash_guardado):
+    pass
+
+
+salt, h = cadastrar("pipoca janela trovao sapato")
+print("guardado no banco:", salt, h)
+print("senha certa:", verificar("pipoca janela trovao sapato", salt, h))
+print("senha errada:", verificar("pipoca janela trovao", salt, h))</textarea>
+  <script type="text/x-python" class="py-testes">
+s1, h1 = cadastrar("minha senha")
+s2, h2 = cadastrar("minha senha")
+assert isinstance(s1, str) and len(s1) == 32, "O salt deve vir de secrets.token_hex(16): 32 caracteres hexadecimais."
+assert s1 != s2, "Cada cadastro deve ter um salt novo."
+assert h1 != h2, "A mesma senha cadastrada duas vezes deve gerar hashes diferentes (salts diferentes)."
+assert h1 == hash_com_salt("minha senha", s1), "O hash devolvido deve ser hash_com_salt(senha, salt)."
+assert verificar("minha senha", s1, h1) is True, "verificar com a senha certa deve devolver True."
+assert verificar("minha senhA", s1, h1) is False, "verificar com a senha errada deve devolver False."
+  </script>
+  <details><summary>Dica</summary><p>Em <code>cadastrar</code>: <code>return salt, hash_com_salt(senha, salt)</code>. Em <code>verificar</code>: <code>return hmac.compare_digest(hash_com_salt(senha, salt), hash_guardado)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import hashlib, secrets, hmac
+
+def hash_com_salt(senha, salt):
+    return hashlib.sha256((salt + senha).encode()).hexdigest()
+
+def cadastrar(senha):
+    salt = secrets.token_hex(16)
+    return salt, hash_com_salt(senha, salt)
+
+def verificar(senha, salt, hash_guardado):
+    return hmac.compare_digest(hash_com_salt(senha, salt), hash_guardado)
+
+salt, h = cadastrar("pipoca janela trovao sapato")
+print("guardado no banco:", salt, h)
+print("senha certa:", verificar("pipoca janela trovao sapato", salt, h))
+print("senha errada:", verificar("pipoca janela trovao", salt, h))</code></pre></details>
+</div>
+<p>Repare: o sistema <b>nunca guardou a senha</b>. Se esse “banco” vazar, o atacante tem salts e hashes, e precisa atacar cada usuário separadamente. Com um hash lento (Argon2id, por exemplo), cada tentativa custa ainda mais caro.</p>
+
+<div class="atividade" data-id="seguranca-basica/04-criptografia-e-https-at1"><b>Atividade 1 · Examine um certificado</b>
+<ol>
+  <li>No navegador, abra um site que você usa com HTTPS (por exemplo, o do seu e-mail).</li>
+  <li>Clique no ícone à esquerda do endereço (cadeado ou ícone de ajustes) e procure algo como “A conexão é segura” → “Certificado é válido”.</li>
+  <li>Anote: para qual domínio o certificado foi emitido, <b>quem emitiu</b> (a Autoridade Certificadora) e a data de validade.</li>
+  <li>Agora digite na barra um endereço com <code>http://</code> de um site qualquer que você conhece e veja se o navegador redireciona para <code>https://</code>.</li>
+</ol>
+<b>Resultado esperado:</b> você vê o nome do domínio, a AC emissora e as datas de validade, em geral de poucos meses a um ano. A maioria dos sites conhecidos troca <code>http</code> por <code>https</code> sozinha.</div>
+
+<div class="atividade" data-id="seguranca-basica/04-criptografia-e-https-at2"><b>Atividade 2 · Hash de arquivo no terminal</b>
+<ol>
+  <li>Crie um arquivo de texto chamado <code>teste.txt</code> com a frase <code>ola mundo</code>.</li>
+  <li>No terminal, na pasta do arquivo, calcule o SHA-256:
+    <ul>
+      <li>Linux: <code>sha256sum teste.txt</code></li>
+      <li>macOS: <code>shasum -a 256 teste.txt</code></li>
+      <li>Windows (PowerShell): <code>Get-FileHash teste.txt</code></li>
+    </ul></li>
+  <li>Troque uma única letra no arquivo, salve e calcule de novo.</li>
+</ol>
+<b>Resultado esperado:</b> dois hashes de 64 caracteres completamente diferentes. É assim que sites de download permitem conferir se o arquivo baixado é íntegro: você compara o hash que calculou com o publicado no site oficial.</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=qHFbuXpz7e4" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/qHFbuXpz7e4/hqdefault.jpg" alt="" loading="lazy"><span>Criptografia (Guia Básico para Entender Como Funciona) // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=eOsGqXy2vmA" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/eOsGqXy2vmA/hqdefault.jpg" alt="" loading="lazy"><span>SSL / TLS // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=CcU5Kc_FN_4" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/CcU5Kc_FN_4/hqdefault.jpg" alt="" loading="lazy"><span>Entendendo Conceitos Básicos de CRIPTOGRAFIA | Parte 1/2<small>Fabio Akita · PT (mais longo e aprofundado)</small></span></a>
+</div>
+<ul>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Glossary/HTTPS" target="_blank" rel="noopener">MDN: HTTPS</a> (em português): definição curta e links para TLS e certificados.</li>
+  <li><a href="https://docs.python.org/pt-br/3/library/hashlib.html" target="_blank" rel="noopener">Documentação do módulo hashlib</a> e <a href="https://docs.python.org/pt-br/3/library/secrets.html" target="_blank" rel="noopener">do módulo secrets</a> (em português).</li>
+  <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html" target="_blank" rel="noopener">OWASP Password Storage Cheat Sheet</a> (em inglês): a referência sobre como guardar senhas.</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="Na simétrica, a mesma chave cifra e decifra. Na assimétrica há um par: pública e privada.">
+  <div class="q">1. O que caracteriza a criptografia simétrica?</div>
+  <button class="op">Usa uma chave pública e outra privada</button>
+  <button class="op">Usa a mesma chave para cifrar e decifrar</button>
+  <button class="op">Não usa chave nenhuma, só um algoritmo</button>
+  <button class="op">Só funciona em textos com letras simétricas</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Hash é de mão única: não há chave para voltar ao original. Criptografia é reversível com a chave.">
+  <div class="q">2. Qual a principal diferença entre hash e criptografia?</div>
+  <button class="op">Hash é mais lento e por isso é mais seguro</button>
+  <button class="op">Hash só funciona com números, nunca com textos</button>
+  <button class="op">Criptografia gera sempre 64 caracteres no final</button>
+  <button class="op">Hash não tem volta; criptografia volta com a chave</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O salt é aleatório e diferente por usuário. Assim, senhas iguais geram hashes diferentes e dicionários prontos não servem.">
+  <div class="q">3. Para que serve o salt no armazenamento de senhas?</div>
+  <button class="op">Fazer senhas iguais gerarem hashes diferentes</button>
+  <button class="op">Guardar a senha original de forma escondida</button>
+  <button class="op">Deixar o hash menor e mais rápido de calcular</button>
+  <button class="op">Substituir a senha caso o usuário a esqueça</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Se o banco vazar, senhas em texto puro ficam expostas e podem ser testadas em outros sites onde a pessoa repetiu a senha.">
+  <div class="q">4. Por que nunca guardar senhas em texto puro?</div>
+  <button class="op">Porque texto puro ocupa muito espaço no disco</button>
+  <button class="op">Porque o banco de dados não aceita letras</button>
+  <button class="op">Porque um vazamento expõe as senhas na hora</button>
+  <button class="op">Porque o login fica mais lento com texto puro</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O cadeado indica conexão criptografada com o dono daquele domínio. Golpistas também conseguem certificado para os domínios deles.">
+  <div class="q">5. Um site tem cadeado e <code>https</code>. Isso prova que ele é confiável?</div>
+  <button class="op">Sim, só empresas verificadas conseguem o cadeado</button>
+  <button class="op">Não, só garante a conexão cifrada com aquele domínio</button>
+  <button class="op">Sim, o cadeado mostra que o site não tem vírus</button>
+  <button class="op">Não, o cadeado só aparece em sites sem senha</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

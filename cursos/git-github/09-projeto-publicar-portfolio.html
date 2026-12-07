@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projeto: publique seu primeiro repositório · Terminal, Git e GitHub</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+kbd { font-family: "IBM Plex Mono", Consolas, monospace; font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: .05em .35em; background: var(--surface); }
+.checklist { list-style: none; padding-left: 0; }
+.checklist li { padding: .25rem 0 .25rem 1.7rem; position: relative; }
+.checklist li::before { content: "☐"; position: absolute; left: 0; top: .2rem; font-size: 1.1rem; color: #1D6B3A; }
+.tabela-rolavel { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Terminal, Git e GitHub · Aula 9 de 9</p>
+  <h1>Projeto: publique seu primeiro repositório</h1>
+  <p class="lead">Neste projeto você junta tudo o que aprendeu no curso para publicar no GitHub um repositório caprichado: histórico limpo, <code>.gitignore</code>, um pull request e um README que explica o projeto para qualquer pessoa. Como extra, você pode criar o README do seu perfil, a primeira coisa que alguém vê ao visitar seu GitHub.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#enunciado">O projeto</a></li>
+    <li><a href="#requisitos">Requisitos</a></li>
+    <li><a href="#markdown">Markdown em 5 minutos</a></li>
+    <li><a href="#modelo">Modelo de README</a></li>
+    <li><a href="#passos">Passo a passo sugerido</a></li>
+    <li><a href="#perfil">Opcional: o README do seu perfil</a></li>
+    <li><a href="#pronto">Critérios de “pronto”</a></li>
+    <li><a href="#alem">Para ir além</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="enunciado">1. O projeto</h2>
+<p>Escolha <b>um</b> conteúdo seu para publicar. Não precisa ser grande nem complicado; precisa ser <b>seu</b> e bem apresentado. Ideias:</p>
+<ul>
+  <li><b>Suas anotações do curso</b>: um resumo de cada aula, com os comandos que mais usou (você pode partir do <code>diario-de-estudos</code>).</li>
+  <li><b>Uma “cola” de comandos</b> de terminal e Git, organizada do seu jeito.</li>
+  <li><b>Um programa pequeno</b> que você fez no curso de Python (uma calculadora, um jogo de adivinhação).</li>
+  <li><b>Uma página HTML simples</b> sobre você ou sobre um assunto de que gosta.</li>
+</ul>
+<p>O que importa aqui não é o conteúdo, e sim o <b>repositório</b>: é ele que mostra a quem visitar o seu GitHub que você sabe trabalhar com Git de forma organizada.</p>
+
+<figure>
+  <img src="assets/projeto-etapas.svg" alt="Etapas do projeto em sequência: pasta do projeto e git init; arquivos e .gitignore; README.md bem escrito; commits pequenos e claros; repositório vazio no GitHub; git push e conferir no site." style="max-width:340px;margin:0 auto">
+  <figcaption>As seis etapas do projeto. Cada uma usa o que você praticou numa das aulas anteriores.</figcaption>
+</figure>
+
+<h2 id="requisitos">2. Requisitos</h2>
+<p>O que precisa estar funcionando no final:</p>
+<ol>
+  <li><b>Repositório público</b> no GitHub, com nome descritivo, em minúsculas e com hífens: <code>anotacoes-git</code>, <code>jogo-adivinhacao</code> (nada de <code>teste123</code> ou <code>projeto-final-v2</code>).</li>
+  <li><b><code>README.md</code></b> na raiz, seguindo o modelo da seção 4: título, descrição, como usar, o que você aprendeu e autoria.</li>
+  <li><b><code>.gitignore</code></b> adequado ao projeto (mesmo que seja só <code>.DS_Store</code>, <code>Thumbs.db</code> e <code>.env</code>).</li>
+  <li><b>Pelo menos 5 commits</b>, cada um com uma mensagem clara (aula 4). Nada de <code>update</code> ou <code>asdf</code>.</li>
+  <li><b>Pelo menos 1 pull request</b> juntado: uma branch, um PR com descrição e o merge pelo GitHub (aula 8).</li>
+  <li><b>Nenhum dado sensível</b>: nada de senhas, tokens, e-mail pessoal ou documentos. Os commits usam o e-mail noreply (aula 3).</li>
+  <li><b>Seção “About” preenchida</b> no GitHub: uma descrição de uma linha e alguns <b>topics</b> (etiquetas como <code>git</code>, <code>estudos</code>, <code>python</code>).</li>
+</ol>
+
+<h2 id="markdown">3. Markdown em 5 minutos</h2>
+<p>O <code>.md</code> do <code>README.md</code> quer dizer <b>Markdown</b>: um jeito de formatar texto usando símbolos simples. O GitHub transforma esses símbolos em títulos, listas e links quando mostra o arquivo.</p>
+<div class="tabela-rolavel">
+<table>
+  <tr><th>Você escreve</th><th>O GitHub mostra</th></tr>
+  <tr><td><code># Título</code></td><td>Título principal (use só um, no começo)</td></tr>
+  <tr><td><code>## Seção</code></td><td>Título de seção</td></tr>
+  <tr><td><code>**negrito**</code> e <code>*itálico*</code></td><td><b>negrito</b> e <i>itálico</i></td></tr>
+  <tr><td><code>- item</code></td><td>Lista com marcadores</td></tr>
+  <tr><td><code>1. passo</code></td><td>Lista numerada</td></tr>
+  <tr><td><code>[texto do link](https://exemplo.com)</code></td><td>Um link clicável</td></tr>
+  <tr><td><code>![descrição](imagem.png)</code></td><td>Uma imagem</td></tr>
+  <tr><td><code>`git status`</code></td><td>Código no meio do texto: <code>git status</code></td></tr>
+  <tr><td>Três crases <code>```</code> antes e depois de várias linhas</td><td>Um bloco de código, com fundo destacado</td></tr>
+</table>
+</div>
+<p>Dica: no GitHub, ao editar um arquivo <code>.md</code> pelo site, a aba <b>Preview</b> mostra o resultado antes do commit. No VS Code, o atalho <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> (no macOS, <kbd>Command</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd>) abre uma prévia.</p>
+
+<h2 id="modelo">4. Modelo de README</h2>
+<p>Um bom README responde, nesta ordem: <b>o que é isto?</b>, <b>como eu uso?</b> e <b>quem fez?</b>. Copie o modelo abaixo para o seu <code>README.md</code> e troque cada <code>TROCAR</code> pelo seu conteúdo. Apague as seções que não fizerem sentido no seu projeto.</p>
+<pre><code># TROCAR: Nome do projeto
+
+TROCAR: uma ou duas frases dizendo o que é o projeto e para que serve.
+
+## Demonstração
+
+TROCAR: um print ou GIF do projeto funcionando (opcional, mas ajuda muito).
+![Tela do projeto](TROCAR-caminho-da-imagem.png)
+
+## O que tem aqui
+
+- `TROCAR-arquivo`: TROCAR para que serve
+- `TROCAR-pasta/`: TROCAR o que tem dentro
+
+## Como usar
+
+1. Clone o repositório:
+
+```bash
+git clone https://github.com/TROCAR-seu-usuario/TROCAR-nome-do-repo.git
+cd TROCAR-nome-do-repo
+```
+
+2. TROCAR: como abrir ou rodar (por exemplo, `python main.py` ou abrir o `index.html` no navegador).
+
+## Tecnologias
+
+- TROCAR (por exemplo: Git, Python 3, HTML e CSS)
+
+## O que aprendi
+
+- TROCAR: duas ou três coisas que você aprendeu fazendo este projeto.
+
+## Próximos passos
+
+- [ ] TROCAR: uma melhoria que você quer fazer
+
+## Autoria
+
+Feito por TROCAR seu nome. Me encontre no [GitHub](https://github.com/TROCAR-seu-usuario).</code></pre>
+
+<div class="ideia"><b>Ideia central</b>
+O README é a vitrine do repositório. Escreva para alguém que nunca viu o projeto e tem dois minutos: o que é, como usar, quem fez. Um projeto simples com um README claro causa uma impressão melhor do que um projeto grande sem explicação.</div>
+
+<div class="armadilha"><b>Armadilhas comuns no README</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>README vazio</b> ou só com o título que o GitHub cria sozinho.</li>
+  <li><b>Instruções que não funcionam</b>: teste os comandos do “Como usar” numa pasta nova, clonando o repositório como uma visita faria.</li>
+  <li><b>Expor dados pessoais</b>: não coloque telefone, endereço ou e-mail pessoal. Um link para o seu GitHub ou LinkedIn basta.</li>
+  <li><b>Imagem quebrada</b>: o caminho em <code>![...](...)</code> precisa existir no repositório, com maiúsculas e minúsculas iguais.</li>
+</ul></div>
+
+<h3>Confira seu README no navegador</h3>
+<div class="py" data-id="git-github/09-projeto-publicar-portfolio-ex1" data-titulo="Exercício 1 · Revisor automático de README">
+  <p class="py-enunciado">Cole o seu README dentro das aspas triplas (ou preencha o modelo que já está lá) e clique em <b>Verificar</b>. O revisor confere: título com <code>#</code> na primeira linha, pelo menos 3 seções <code>##</code>, um bloco de código com <code>```</code>, pelo menos um link <code>[texto](https://...)</code>, nenhum <code>TROCAR</code> esquecido, um tamanho mínimo e nenhum e-mail pessoal à vista.</p>
+  <textarea class="py-codigo">readme = """# TROCAR: Nome do projeto
+
+TROCAR: uma ou duas frases dizendo o que é o projeto.
+
+## Como usar
+
+```bash
+git clone https://github.com/TROCAR-seu-usuario/TROCAR-nome-do-repo.git
+```
+
+## O que aprendi
+
+- TROCAR
+
+## Autoria
+
+Feito por TROCAR. Me encontre no [GitHub](https://github.com/TROCAR-seu-usuario).
+"""
+
+print(readme)</textarea>
+  <script type="text/x-python" class="py-testes">
+import re
+linhas = readme.strip().splitlines()
+assert linhas and linhas[0].startswith("# "), "A primeira linha deve ser o título, começando com '# ' (cerquilha e espaço)."
+assert "TROCAR" not in readme, "Ainda há algum TROCAR no texto. Substitua todos pelo seu conteúdo."
+secoes = [l for l in linhas if l.startswith("## ")]
+assert len(secoes) >= 3, f"O README tem {len(secoes)} seções com '## '. Use pelo menos 3 (por exemplo: Como usar, O que aprendi, Autoria)."
+assert readme.count("```") >= 2, "Inclua um bloco de código, abrindo e fechando com três crases (```), com os comandos de uso."
+assert re.search(r"\]\(https?://", readme), "Inclua pelo menos um link no formato [texto](https://...)."
+assert len(readme.strip()) >= 300, f"O README tem só {len(readme.strip())} caracteres. Explique um pouco mais (mínimo de 300)."
+assert not re.search(r"[\w.+-]+@(gmail|hotmail|outlook|yahoo|icloud|live|bol|uol)\.", readme), "Parece haver um e-mail pessoal no README. Troque por um link para o seu perfil."
+  </script>
+  <details><summary>Dica</summary><p>As três seções podem ser “Como usar”, “O que aprendi” e “Autoria”. Se o revisor reclamar do tamanho, descreva melhor o projeto ou acrescente a seção “O que tem aqui”.</p></details>
+  <details><summary>Ver um exemplo que passa</summary><pre><code>readme = """# Diário de estudos
+
+Anotações do que aprendi no curso Terminal, Git e GitHub, um arquivo por aula.
+
+## O que tem aqui
+
+- `dia-01.txt` a `dia-08.txt`: resumo de cada aula
+- `.gitignore`: arquivos que não entram no repositório
+
+## Como usar
+
+```bash
+git clone https://github.com/ana-souza/diario-de-estudos.git
+cd diario-de-estudos
+cat dia-01.txt
+```
+
+## O que aprendi
+
+- Navegar pelo terminal e manipular arquivos
+- Fazer commits, branches, merges e pull requests
+
+## Autora
+
+Feito por Ana Souza. Me encontre no [GitHub](https://github.com/ana-souza).
+"""
+
+print(readme)</code></pre></details>
+</div>
+
+<h2 id="passos">5. Passo a passo sugerido</h2>
+<p>Comandos no formato do macOS, Linux e Git Bash (Windows). Troque <code>meu-projeto</code> pelo nome que você escolheu.</p>
+
+<div class="atividade" data-id="git-github/09-projeto-publicar-portfolio-at1"><b>Etapa 1 · Pasta, git init e .gitignore</b>
+<pre><code>$ cd ~
+$ mkdir meu-projeto
+$ cd meu-projeto
+$ git init
+$ printf ".env\n.DS_Store\nThumbs.db\n__pycache__/\n" &gt; .gitignore
+$ git add .gitignore
+$ git commit -m "Adiciona .gitignore"</code></pre>
+(O <code>printf</code> com <code>\n</code> escreve várias linhas de uma vez. Se preferir, crie o arquivo no editor.)<br>
+<b>Resultado esperado:</b> <code>[main (root-commit) xxxxxxx] Adiciona .gitignore</code>. Se aparecer <code>master</code>, rode <code>git branch -M main</code>.</div>
+
+<div class="atividade" data-id="git-github/09-projeto-publicar-portfolio-at2"><b>Etapa 2 · Conteúdo em commits pequenos</b>
+Copie ou crie os arquivos do seu projeto. Faça <b>um commit por assunto</b>, não um commitão no final. Por exemplo:
+<pre><code>$ git add dia-01.txt dia-02.txt
+$ git commit -m "Adiciona anotações sobre terminal"
+$ git add dia-03.txt dia-04.txt
+$ git commit -m "Adiciona anotações sobre commits"
+$ git status
+$ git log --oneline</code></pre>
+<b>Resultado esperado:</b> o <code>git log --oneline</code> conta uma história que dá para entender só lendo as mensagens, e o <code>git status</code> está limpo.</div>
+
+<div class="atividade" data-id="git-github/09-projeto-publicar-portfolio-at3"><b>Etapa 3 · README e publicação</b>
+<ol>
+  <li>Crie o <code>README.md</code> a partir do modelo da seção 4 (use o revisor acima para conferir) e faça o commit: <code>git add README.md</code> e <code>git commit -m "Adiciona README"</code>.</li>
+  <li>Crie no GitHub um repositório <b>público e vazio</b> com o mesmo nome (sem README, sem .gitignore).</li>
+  <li>Conecte e envie:
+<pre><code>$ git remote add origin https://github.com/seu-usuario/meu-projeto.git
+$ git push -u origin main</code></pre>
+(Ou, com o GitHub CLI: <code>gh repo create meu-projeto --public --source=. --push</code>.)</li>
+</ol>
+<b>Resultado esperado:</b> a página do repositório mostra seus arquivos e, logo abaixo, o README formatado, com títulos, listas, bloco de código e link funcionando.</div>
+
+<div class="atividade" data-id="git-github/09-projeto-publicar-portfolio-at4"><b>Etapa 4 · Uma melhoria via pull request</b>
+<ol>
+  <li>Abra uma issue no seu repositório com uma melhoria (por exemplo, “Adicionar seção Próximos passos ao README”).</li>
+  <li>Faça a melhoria numa branch:
+<pre><code>$ git switch -c melhora-readme
+<span class="c"># edite o README.md</span>
+$ git commit -am "Adiciona próximos passos ao README"
+$ git push -u origin melhora-readme</code></pre></li>
+  <li>Abra o PR com <code>Closes #1</code> na descrição, revise na aba <b>Files changed</b> e faça o merge.</li>
+  <li>Atualize o computador: <code>git switch main</code>, <code>git pull</code> e <code>git branch -d melhora-readme</code>.</li>
+</ol>
+<b>Resultado esperado:</b> a aba <b>Pull requests</b> mostra 1 PR com o selo <b>Merged</b>, e a issue aparece como <b>Closed</b>.</div>
+
+<div class="atividade" data-id="git-github/09-projeto-publicar-portfolio-at5"><b>Etapa 5 · Acabamento e conferência como visitante</b>
+<ol>
+  <li>Na página do repositório, clique na engrenagem ao lado de <b>About</b>. Escreva uma descrição de uma linha e adicione 3 a 5 <b>topics</b>. Salve.</li>
+  <li>Abra o repositório numa <b>janela anônima</b> do navegador (sem login) e leia como se fosse uma recrutadora: o README explica o projeto? Os links funcionam?</li>
+  <li>Teste o “Como usar” do README de verdade, clonando numa pasta temporária:
+<pre><code>$ cd ~
+$ git clone https://github.com/seu-usuario/meu-projeto.git teste-clone
+$ cd teste-clone
+$ ls
+$ cd ~ &amp;&amp; rm -rf ~/teste-clone</code></pre></li>
+  <li>Confira os autores dos commits: na lista de commits do GitHub, cada um deve aparecer com a sua foto e o seu usuário (sinal de que o e-mail noreply está certo).</li>
+</ol>
+<b>Resultado esperado:</b> na janela anônima, a página mostra descrição, topics e README completos, e o clone traz todos os arquivos.</div>
+
+<h2 id="perfil">6. Opcional: o README do seu perfil</h2>
+<p>O GitHub tem um recurso especial: se você criar um repositório <b>com exatamente o mesmo nome do seu usuário</b>, o <code>README.md</code> dele aparece no topo do seu perfil (<code>github.com/seu-usuario</code>). É uma apresentação pessoal.</p>
+
+<div class="atividade" data-id="git-github/09-projeto-publicar-portfolio-at6"><b>Desafio · Crie o seu perfil README</b>
+<ol>
+  <li>No GitHub, crie um repositório novo com o nome <b>igual ao seu usuário</b> (por exemplo, <code>ana-souza</code>). O GitHub avisa que é um repositório especial.</li>
+  <li>Deixe-o <b>público</b> e, desta vez, marque <b>Add a README file</b> (aqui não há histórico local para preservar).</li>
+  <li>Edite o <code>README.md</code> pelo site (ícone de lápis) ou clone e edite no computador. Um ponto de partida:
+<pre><code>## Olá! Eu sou a Ana
+
+Estou aprendendo programação do zero e registrando tudo por aqui.
+
+- Estudando agora: Git, GitHub e Python
+- Projeto em destaque: [diario-de-estudos](https://github.com/ana-souza/diario-de-estudos)
+- Objetivo: TROCAR (por exemplo, meu primeiro estágio em desenvolvimento)
+- Fale comigo: TROCAR (link do LinkedIn ou de outra rede profissional)</code></pre></li>
+  <li>Faça o commit e abra <code>github.com/seu-usuario</code>.</li>
+</ol>
+<b>Resultado esperado:</b> o texto aparece no topo do seu perfil, acima dos repositórios. Aproveite e, no perfil, use <b>Customize your pins</b> para fixar o repositório do projeto.</div>
+
+<h2 id="pronto">7. Critérios de “pronto”</h2>
+<p>Seu projeto está pronto quando você puder marcar todos os itens:</p>
+<ul class="checklist">
+  <li>O repositório é público e tem um nome descritivo, sem espaços.</li>
+  <li>O README tem título, descrição, “Como usar”, “O que aprendi” e autoria, sem nenhum <code>TROCAR</code>.</li>
+  <li>O README aparece formatado no GitHub, e os links e imagens funcionam.</li>
+  <li>Existe um <code>.gitignore</code>, e nenhum arquivo sensível foi enviado.</li>
+  <li>Há pelo menos 5 commits com mensagens claras.</li>
+  <li>Há pelo menos 1 pull request com o selo <b>Merged</b> e uma issue fechada por ele.</li>
+  <li>A seção About tem descrição e topics.</li>
+  <li>Os commits aparecem ligados ao seu usuário (e-mail noreply).</li>
+  <li>O <code>git status</code> no seu computador está limpo, e o <code>git log</code> local é igual ao do GitHub.</li>
+</ul>
+
+<h2 id="alem">8. Para ir além</h2>
+<ul>
+  <li><b>Licença</b>: diz o que outras pessoas podem fazer com o seu código. No GitHub, use <b>Add file › Create new file</b>, digite o nome <code>LICENSE</code> e clique em <b>Choose a license template</b>. O site <a href="https://choosealicense.com/" target="_blank" rel="noopener">choosealicense.com</a> ajuda a escolher (a licença MIT é uma escolha comum e simples).</li>
+  <li><b>Publicar uma página</b>: se o seu projeto tem um <code>index.html</code>, o <a href="https://docs.github.com/pt/pages/getting-started-with-github-pages/creating-a-github-pages-site" target="_blank" rel="noopener">GitHub Pages</a> o coloca no ar de graça, num endereço como <code>seu-usuario.github.io/meu-projeto</code>.</li>
+  <li><b>Badges</b>: selos como “feito com Python”, gerados por sites como o <a href="https://shields.io/" target="_blank" rel="noopener">shields.io</a>, deixam o README mais visual.</li>
+  <li><b>Primeira contribuição em código aberto</b>: procure issues com a etiqueta <code>good first issue</code> em projetos que você usa e siga o fluxo da aula 8.</li>
+  <li><b>Treinar com o próprio GitHub</b>: o <a href="https://skills.github.com/" target="_blank" rel="noopener">GitHub Skills</a> tem cursos práticos e gratuitos que acontecem dentro de repositórios, como o <a href="https://github.com/skills/introduction-to-github" target="_blank" rel="noopener">Introduction to GitHub</a> (em inglês).</li>
+</ul>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=LntSB-gl-ZI" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/LntSB-gl-ZI/hqdefault.jpg" alt="" loading="lazy"><span>Guia da Linguagem Markdown - Curso de Git e GitHub<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=dqXgY1sYXpE" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/dqXgY1sYXpE/hqdefault.jpg" alt="" loading="lazy"><span>Curso Git/Github #28 - Como criar um README bonitão para o seu portifólio no Github (Parte 1)<small>Geofisicando · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=McP8rU3UYNw" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/McP8rU3UYNw/hqdefault.jpg" alt="" loading="lazy"><span>Como criar um README para seu perfil do GitHub - 2024<small>Maiazin Tech · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.github.com/pt/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes" target="_blank" rel="noopener">Sobre os READMEs (GitHub Docs, em português)</a>.</li>
+  <li><a href="https://docs.github.com/pt/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax" target="_blank" rel="noopener">Sintaxe básica de escrita e formatação (GitHub Docs, em português)</a>: o guia completo de Markdown no GitHub.</li>
+  <li><a href="https://docs.github.com/pt/account-and-profile/how-tos/profile-customization/managing-your-profile-readme" target="_blank" rel="noopener">Gerenciar o README do seu perfil (GitHub Docs, em português)</a>.</li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="O README deve explicar, para quem nunca viu o projeto, o que ele é, como usar e quem fez.">
+  <div class="q">1. Quais perguntas um bom README responde primeiro?</div>
+  <button class="op">Quantas linhas de código o projeto tem e em quantos dias foi feito</button>
+  <button class="op">Quais comandos do Git foram usados em cada um dos commits</button>
+  <button class="op">O que é o projeto, como usar e quem fez</button>
+  <button class="op">Qual é o e-mail pessoal e o telefone da pessoa autora</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O repositório especial do perfil precisa ter exatamente o mesmo nome do usuário e ser público, com um README.md.">
+  <div class="q">2. Como fazer um README aparecer no topo do seu perfil do GitHub?</div>
+  <button class="op">Criar um repositório público com o mesmo nome do seu usuário</button>
+  <button class="op">Criar um repositório chamado <code>profile</code> e deixá-lo privado</button>
+  <button class="op">Colocar um arquivo <code>PERFIL.md</code> em qualquer repositório</button>
+  <button class="op">Fixar o repositório mais antigo usando o botão de pins</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Em Markdown, [texto](endereço) vira um link clicável. Com ! na frente, vira imagem.">
+  <div class="q">3. Como escrever um link em Markdown?</div>
+  <button class="op"><code>&lt;link&gt;GitHub = https://github.com&lt;/link&gt;</code></button>
+  <button class="op"><code>## GitHub (https://github.com)</code></button>
+  <button class="op"><code>**GitHub** https://github.com</code></button>
+  <button class="op"><code>[GitHub](https://github.com)</code></button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Um histórico com commits pequenos e mensagens claras conta a história do projeto e mostra organização.">
+  <div class="q">4. Por que fazer vários commits pequenos em vez de um grande no final?</div>
+  <button class="op">Porque o GitHub cobra menos por commits pequenos</button>
+  <button class="op">Porque o histórico conta a história do projeto e facilita desfazer</button>
+  <button class="op">Porque o Git não aceita commits com mais de um arquivo</button>
+  <button class="op">Porque commits grandes não podem ser enviados com push</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Abrir o repositório sem login e clonar numa pasta nova mostra exatamente o que outra pessoa vai ver e se as instruções funcionam.">
+  <div class="q">5. Qual a melhor forma de conferir se o projeto está bom para quem visita?</div>
+  <button class="op">Olhar só o <code>git status</code> no seu computador</button>
+  <button class="op">Pedir para o GitHub aprovar o repositório antes de publicar</button>
+  <button class="op">Abrir numa janela anônima e clonar numa pasta nova para testar</button>
+  <button class="op">Conferir se o repositório tem mais estrelas que os outros</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 210" font-family="IBM Plex Sans, Arial, sans-serif" role="img" aria-labelledby="t">
+  <title id="t">Lista frutas com quatro itens e seus índices positivos e negativos</title>
+  <rect width="640" height="210" fill="#ffffff"/>
+  <text x="20" y="32" font-size="18" fill="#14213D" font-family="monospace">frutas = ["maçã", "banana", "uva", "pera"]</text>
+  <text x="20" y="85" font-size="14" fill="#0B7A75" font-weight="600">índice</text>
+  <g font-size="16" fill="#14213D" text-anchor="middle">
+    <text x="170" y="85">0</text><text x="300" y="85">1</text><text x="430" y="85">2</text><text x="560" y="85">3</text>
+  </g>
+  <g fill="#E3EEF0" stroke="#0B7A75" stroke-width="2">
+    <rect x="110" y="98" width="120" height="50" rx="6"/><rect x="240" y="98" width="120" height="50" rx="6"/>
+    <rect x="370" y="98" width="120" height="50" rx="6"/><rect x="500" y="98" width="120" height="50" rx="6"/>
+  </g>
+  <g font-size="17" fill="#14213D" text-anchor="middle" font-family="monospace">
+    <text x="170" y="129">"maçã"</text><text x="300" y="129">"banana"</text><text x="430" y="129">"uva"</text><text x="560" y="129">"pera"</text>
+  </g>
+  <text x="20" y="180" font-size="14" fill="#B5530B" font-weight="600">negativo</text>
+  <g font-size="16" fill="#B5530B" text-anchor="middle">
+    <text x="170" y="180">-4</text><text x="300" y="180">-3</text><text x="430" y="180">-2</text><text x="560" y="180">-1</text>
+  </g>
+</svg>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Variáveis e tipos de dados · Lógica e programação com Python</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Lógica e programação com Python · Aula 2 de 9</p>
+  <h1>Variáveis e tipos de dados</h1>
+  <p class="lead">Nesta aula você vai aprender a guardar informações na memória do programa com variáveis, conhecer os quatro tipos de dados mais usados (números inteiros, números com vírgula, textos e verdadeiro/falso) e montar frases com valores usando f-strings.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#variavel">O que é uma variável</a></li>
+    <li><a href="#tipos">Os quatro tipos básicos</a></li>
+    <li><a href="#type">Descobrindo o tipo com type()</a></li>
+    <li><a href="#nomes">Como dar nomes às variáveis</a></li>
+    <li><a href="#mudar">O valor pode mudar</a></li>
+    <li><a href="#fstring">Juntando texto e valores: f-strings</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="variavel">1. O que é uma variável</h2>
+<p>Na aula 1 você usou <code>print("Olá, mundo!")</code> para mostrar um texto fixo. Mas programas de verdade lidam com informações que mudam: o nome de quem está usando, o saldo da conta, a nota da prova. Para guardar essas informações, usamos <b>variáveis</b>.</p>
+<p>Uma <b>variável</b> é um nome que aponta para um valor guardado na memória do computador. Você cria uma variável escrevendo o nome, o sinal <code>=</code> e o valor:</p>
+<pre><code>nome = "Ana"
+idade = 25
+print(nome)
+print(idade)</code></pre>
+<p>A saída é <code>Ana</code> e depois <code>25</code>. Repare que <code>print(nome)</code> <b>não</b> tem aspas: queremos o valor guardado em <code>nome</code>, e não a palavra “nome”.</p>
+
+<div class="analogia"><b>Analogia</b>
+Pense em uma caixa com uma etiqueta. A etiqueta é o nome da variável (<code>idade</code>) e o que está dentro da caixa é o valor (<code>25</code>). Quando você escreve <code>idade</code> no código, o Python vai até a caixa com essa etiqueta e pega o que está dentro.</div>
+
+<div class="ideia"><b>Ideia central</b>
+Em Python, o <code>=</code> não significa “é igual a” como na matemática. Ele significa <b>“guarde o valor da direita no nome da esquerda”</b>. Por isso se lê <code>idade = 25</code> como “idade recebe 25”.</div>
+
+<h2 id="tipos">2. Os quatro tipos básicos</h2>
+<p>Todo valor tem um <b>tipo</b>, que diz que espécie de dado ele é. O tipo importa porque define o que dá para fazer com o valor: dá para somar dois números, mas não dá para somar um número com um texto. Estes são os quatro tipos que você vai usar o tempo todo:</p>
+<table>
+  <thead><tr><th>Tipo</th><th>O que guarda</th><th>Exemplos</th></tr></thead>
+  <tbody>
+    <tr><td><code>int</code> (inteiro)</td><td>Números sem parte decimal</td><td><code>25</code>, <code>-3</code>, <code>0</code>, <code>1500</code></td></tr>
+    <tr><td><code>float</code> (ponto flutuante)</td><td>Números com parte decimal</td><td><code>1.68</code>, <code>9.5</code>, <code>-0.25</code></td></tr>
+    <tr><td><code>str</code> (string, texto)</td><td>Texto, sempre entre aspas</td><td><code>"Ana"</code>, <code>'São Paulo'</code>, <code>"42"</code></td></tr>
+    <tr><td><code>bool</code> (booleano)</td><td>Verdadeiro ou falso</td><td><code>True</code>, <code>False</code></td></tr>
+  </tbody>
+</table>
+
+<figure>
+  <img src="assets/02-variaveis.svg" alt="Quatro variáveis apontando para seus valores: nome aponta para 'Ana' do tipo str, idade para 25 do tipo int, altura para 1.68 do tipo float e estudante para True do tipo bool.">
+  <figcaption>Cada nome (à esquerda) aponta para um valor, e cada valor tem um tipo.</figcaption>
+</figure>
+
+<p>Detalhes que pegam muita gente:</p>
+<ul>
+  <li>Em Python, a parte decimal usa <b>ponto</b>, não vírgula: <code>1.68</code>, e não <code>1,68</code>.</li>
+  <li><code>True</code> e <code>False</code> começam com letra maiúscula e não têm aspas.</li>
+  <li>Texto pode usar aspas duplas <code>"..."</code> ou simples <code>'...'</code>. Escolha uma e mantenha.</li>
+</ul>
+
+<div class="armadilha"><b>Armadilha: número entre aspas é texto</b>
+<code>"42"</code> (com aspas) é um <code>str</code>, um texto que por acaso tem os caracteres 4 e 2. Já <code>42</code> (sem aspas) é um <code>int</code>. Veja a diferença:
+<pre><code>print(42 + 1)      <span class="c"># 43</span>
+print("42" + "1")  <span class="c"># 421  (juntou os textos)</span>
+print("42" + 1)    <span class="c"># TypeError: não dá para somar texto com número</span></code></pre></div>
+
+<h2 id="type">3. Descobrindo o tipo com type()</h2>
+<p>Quando ficar em dúvida, pergunte ao Python. A <b>função</b> <code>type()</code> (função é um comando que recebe algo entre parênteses e faz um trabalho, como o <code>print</code>) diz o tipo de um valor:</p>
+
+<div class="py" data-id="python-basico/02-demo" data-titulo="Experimente">
+  <p class="py-enunciado">Rode o código e veja o tipo de cada valor. Depois troque <code>1.68</code> por <code>"1.68"</code> e rode de novo.</p>
+  <textarea class="py-codigo">nome = "Ana"
+idade = 25
+altura = 1.68
+estudante = True
+
+print(type(nome))
+print(type(idade))
+print(type(altura))
+print(type(estudante))</textarea>
+</div>
+
+<p>A saída mostra algo como <code>&lt;class 'str'&gt;</code>. Por enquanto, leia só a parte entre aspas: <code>str</code>, <code>int</code>, <code>float</code>, <code>bool</code>.</p>
+
+<h2 id="nomes">4. Como dar nomes às variáveis</h2>
+<p>O Python tem algumas <b>regras</b> (se não seguir, dá erro):</p>
+<ul>
+  <li>O nome pode ter letras, números e o sublinhado <code>_</code>.</li>
+  <li>Não pode começar com número: <code>2nota</code> dá erro, <code>nota2</code> funciona.</li>
+  <li>Não pode ter espaço nem hífen: <code>nota final</code> e <code>nota-final</code> dão erro.</li>
+  <li>Maiúsculas importam: <code>Idade</code> e <code>idade</code> são variáveis diferentes.</li>
+  <li>Não pode ser uma palavra reservada do Python, como <code>if</code>, <code>for</code> ou <code>True</code>.</li>
+</ul>
+<p>E algumas <b>boas práticas</b> (funciona sem elas, mas o código fica mais fácil de ler):</p>
+<ul>
+  <li>Use nomes que dizem o que a variável guarda: <code>preco_total</code> é melhor do que <code>x</code> ou <code>pt</code>.</li>
+  <li>Use letras minúsculas e separe palavras com <code>_</code>. Esse estilo se chama <b>snake_case</b> e é o padrão em Python: <code>nota_final</code>, <code>nome_completo</code>.</li>
+  <li>Evite acentos e cedilha nos nomes (<code>preço</code> funciona em Python 3, mas muita ferramenta e muita equipe evitam).</li>
+</ul>
+
+<h2 id="mudar">5. O valor pode mudar</h2>
+<p>Por isso se chama <b>variável</b>: você pode guardar um valor novo na mesma etiqueta. O valor antigo é substituído.</p>
+<pre><code>saldo = 100
+print(saldo)       <span class="c"># 100</span>
+saldo = 80
+print(saldo)       <span class="c"># 80</span>
+saldo = saldo + 50
+print(saldo)       <span class="c"># 130</span></code></pre>
+<p>A linha <code>saldo = saldo + 50</code> parece estranha na matemática, mas lembre que <code>=</code> significa “recebe”. O Python primeiro calcula o lado direito (<code>80 + 50</code>, que dá <code>130</code>) e só depois guarda o resultado em <code>saldo</code>.</p>
+<p>Também existe um atalho: <code>saldo += 50</code> faz o mesmo que <code>saldo = saldo + 50</code>.</p>
+
+<h2 id="fstring">6. Juntando texto e valores: f-strings</h2>
+<p>Quase sempre você vai querer mostrar uma frase com valores dentro, como “Ana tem 25 anos”. O jeito mais simples em Python é a <b>f-string</b>: coloque um <code>f</code> antes das aspas e escreva as variáveis entre chaves <code>{ }</code>.</p>
+<pre><code>nome = "Ana"
+idade = 25
+print(f"{nome} tem {idade} anos.")   <span class="c"># Ana tem 25 anos.</span></code></pre>
+<p>Dentro das chaves também pode ir uma conta: <code>f"Ano que vem: {idade + 1}"</code>. E, para números com vírgula, dá para escolher quantas casas decimais mostrar com <code>:.2f</code> (duas casas):</p>
+<pre><code>preco = 7.5
+print(f"Preço: R$ {preco:.2f}")      <span class="c"># Preço: R$ 7.50</span></code></pre>
+
+<div class="armadilha"><b>Armadilhas com f-strings</b>
+<ul style="margin:.3rem 0 0">
+  <li>Esquecer o <code>f</code>: <code>print("{nome} tem {idade} anos")</code> imprime as chaves literalmente.</li>
+  <li>Usar o nome errado dentro das chaves: <code>{Nome}</code> em vez de <code>{nome}</code> dá <code>NameError</code>.</li>
+</ul></div>
+
+<div class="py" data-id="python-basico/02-demo2" data-titulo="Experimente">
+  <p class="py-enunciado">Troque os valores das variáveis pelos seus e rode.</p>
+  <textarea class="py-codigo">cidade = "Recife"
+ano = 2026
+temperatura = 29.5
+print(f"Em {ano}, faz {temperatura} graus em {cidade}.")</textarea>
+</div>
+
+<h2 id="praticar">7. Pratique</h2>
+
+<div class="py" data-id="python-basico/02-ex1" data-titulo="Exercício 1 · Ficha do produto">
+  <p class="py-enunciado">Crie quatro variáveis com estes nomes e valores, cada uma com o tipo certo:<br>
+  <code>produto</code> com o texto <code>caderno</code>;<br>
+  <code>preco</code> com o número <code>12.5</code>;<br>
+  <code>quantidade</code> com o número inteiro <code>3</code>;<br>
+  <code>em_estoque</code> com o valor verdadeiro.</p>
+  <textarea class="py-codigo"># Crie as variáveis abaixo
+</textarea>
+  <script type="text/x-python" class="py-testes">
+for _n in ["produto", "preco", "quantidade", "em_estoque"]:
+    assert _n in globals(), f"A variável {_n} não foi criada. Confira se o nome está escrito igual."
+assert produto == "caderno", "produto deveria guardar o texto caderno (entre aspas)."
+assert type(preco) is float and preco == 12.5, "preco deveria ser o número 12.5 (com ponto, sem aspas)."
+assert type(quantidade) is int and quantidade == 3, "quantidade deveria ser o número inteiro 3, sem aspas."
+assert em_estoque is True, "em_estoque deveria ser True (com T maiúsculo e sem aspas)."
+  </script>
+  <details><summary>Dica</summary><p>Texto vai entre aspas; números e <code>True</code> vão sem aspas. Use ponto no número decimal.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>produto = "caderno"
+preco = 12.5
+quantidade = 3
+em_estoque = True</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/02-ex2" data-titulo="Exercício 2 · Conserte os tipos">
+  <p class="py-enunciado">Quem escreveu este código colocou tudo entre aspas, então tudo virou texto. Conserte para que <code>idade</code> seja <code>int</code>, <code>altura</code> seja <code>float</code> e <code>ativo</code> seja <code>bool</code>. O <code>nome</code> deve continuar sendo texto. Rode e confira a saída do <code>type()</code>.</p>
+  <textarea class="py-codigo">nome = "Carla"
+idade = "30"
+altura = "1,75"
+ativo = "True"
+
+print(type(nome), type(idade), type(altura), type(ativo))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert nome == "Carla", "nome deve continuar sendo o texto Carla."
+assert type(idade) is int and idade == 30, "idade deveria ser o número inteiro 30. Tire as aspas."
+assert type(altura) is float and altura == 1.75, "altura deveria ser 1.75. Tire as aspas e troque a vírgula por ponto."
+assert ativo is True, "ativo deveria ser True, sem aspas."
+  </script>
+  <details><summary>Dica</summary><p>São três consertos: tirar aspas, e no caso da altura também trocar a vírgula por ponto. O que acontece se você só tirar as aspas de <code>1,75</code>? Experimente e veja o tipo que aparece.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>nome = "Carla"
+idade = 30
+altura = 1.75
+ativo = True
+
+print(type(nome), type(idade), type(altura), type(ativo))</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/02-ex3" data-titulo="Exercício 3 · Frase com f-string">
+  <p class="py-enunciado">Use as variáveis já criadas e uma <b>f-string</b> para imprimir exatamente:<br><code>Olá, Bruno! Você tem 28 anos e mora em Natal.</code><br>Não escreva o nome, a idade nem a cidade diretamente no <code>print</code>: use as variáveis.</p>
+  <textarea class="py-codigo">nome = "Bruno"
+idade = 28
+cidade = "Natal"
+# Escreva o print abaixo
+</textarea>
+  <script type="text/x-python" class="py-testes">
+linhas = [l.strip() for l in saida.strip().splitlines()]
+assert len(linhas) == 1, f"O programa deveria imprimir 1 linha, mas imprimiu {len(linhas)}."
+esperado = f"Olá, {nome}! Você tem {idade} anos e mora em {cidade}."
+assert nome == "Bruno" and idade == 28 and cidade == "Natal", "Não altere os valores das variáveis."
+assert linhas[0] == esperado, f"A linha deveria ser exatamente: {esperado}"
+  </script>
+  <details><summary>Dica</summary><p>Comece com <code>print(f"Olá, {nome}! ...")</code> e continue colocando as outras variáveis entre chaves. Cuidado com a vírgula, a exclamação e o ponto final.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>nome = "Bruno"
+idade = 28
+cidade = "Natal"
+print(f"Olá, {nome}! Você tem {idade} anos e mora em {cidade}.")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/02-ex4" data-titulo="Exercício 4 · Placar do jogo">
+  <p class="py-enunciado">A variável <code>pontos</code> começa em 0. Escreva as linhas que atualizam o placar nesta ordem: o jogador <b>ganha 10</b> pontos, depois <b>ganha 5</b>, depois <b>perde 3</b>. No final imprima <code>Pontos: 12</code> usando uma f-string com a variável.</p>
+  <textarea class="py-codigo">pontos = 0
+# ganha 10
+
+# ganha 5
+
+# perde 3
+
+# imprima o placar
+</textarea>
+  <script type="text/x-python" class="py-testes">
+assert pontos == 12, f"No final, pontos deveria valer 12, mas vale {pontos}. Confira cada atualização."
+linhas = [l.strip() for l in saida.strip().splitlines()]
+assert linhas and linhas[-1] == "Pontos: 12", "A última linha impressa deveria ser: Pontos: 12"
+  </script>
+  <details><summary>Dica</summary><p>Para ganhar pontos: <code>pontos = pontos + 10</code> (ou <code>pontos += 10</code>). Para perder, use o sinal de menos.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>pontos = 0
+pontos = pontos + 10
+pontos = pontos + 5
+pontos = pontos - 3
+print(f"Pontos: {pontos}")</code></pre></details>
+</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=hdDHg1p3YVc" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/hdDHg1p3YVc/hqdefault.jpg" alt="" loading="lazy"><span>Curso Python #06 - Tipos Primitivos e Saída de Dados<small>Curso em Vídeo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.python.org/pt-br/3/tutorial/introduction.html" target="_blank" rel="noopener">Uma introdução informal ao Python</a> (tutorial oficial, em português): números, textos e variáveis.</li>
+  <li><a href="https://docs.python.org/pt-br/3/tutorial/inputoutput.html#formatted-string-literals" target="_blank" rel="noopener">Strings formatadas (f-strings)</a> no tutorial oficial.</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="O = em Python guarda o valor da direita no nome da esquerda. Para comparar igualdade existe outro operador, o ==, que você verá na próxima aula.">
+  <div class="q">1. O que faz a linha <code>idade = 25</code>?</div>
+  <button class="op">Verifica se a variável idade é igual a 25</button>
+  <button class="op">Imprime o número 25 na tela do usuário</button>
+  <button class="op">Guarda o valor 25 na variável chamada idade</button>
+  <button class="op">Cria um texto com as palavras idade e 25</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Com aspas, o valor é texto (str), mesmo que só tenha dígitos.">
+  <div class="q">2. Qual é o tipo de <code>"42"</code>?</div>
+  <button class="op">str, porque está entre aspas</button>
+  <button class="op">int, porque só tem dígitos</button>
+  <button class="op">float, porque é um número</button>
+  <button class="op">bool, porque tem dois dígitos</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Nomes não podem começar com número nem ter espaço ou hífen. nota_final segue as regras e o estilo snake_case.">
+  <div class="q">3. Qual destes nomes de variável é válido e segue o estilo do Python?</div>
+  <button class="op"><code>2nota</code></button>
+  <button class="op"><code>nota final</code></button>
+  <button class="op"><code>nota-final</code></button>
+  <button class="op"><code>nota_final</code></button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O lado direito é calculado primeiro (10 + 5 = 15) e o resultado é guardado de volta em x.">
+  <div class="q">4. Depois de <code>x = 10</code> e <code>x = x + 5</code>, quanto vale <code>x</code>?</div>
+  <button class="op">10, porque o primeiro valor não muda</button>
+  <button class="op">15, porque soma e guarda de novo em x</button>
+  <button class="op">105, porque junta os dois números</button>
+  <button class="op">Dá erro, porque x não pode ser igual a x + 5</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Sem o f antes das aspas, o Python não substitui as chaves pelo valor da variável e imprime o texto como está.">
+  <div class="q">5. O que imprime <code>print("Oi, {nome}")</code>, sem o <code>f</code>, se <code>nome = "Ana"</code>?</div>
+  <button class="op">Oi, Ana</button>
+  <button class="op">Um erro de nome não definido</button>
+  <button class="op">Oi, {nome}</button>
+  <button class="op">Oi, "Ana"</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

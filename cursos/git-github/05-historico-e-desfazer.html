@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Histórico e como desfazer · Terminal, Git e GitHub</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+kbd { font-family: "IBM Plex Mono", Consolas, monospace; font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: .05em .35em; background: var(--surface); }
+pre .add { color: #8FD694; }
+pre .del { color: #F2A0A0; }
+.tabela-rolavel { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Terminal, Git e GitHub · Aula 5 de 9</p>
+  <h1>Histórico e como desfazer</h1>
+  <p class="lead">Nesta aula você vai ler o histórico do projeto, comparar versões, e aprender a desfazer erros em cada etapa, do arquivo editado até o commit já publicado, sem perder trabalho.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#log">Lendo o histórico: <code>git log</code> e <code>git show</code></a></li>
+    <li><a href="#diff">Vendo o que mudou: <code>git diff</code></a></li>
+    <li><a href="#head">HEAD: “você está aqui”</a></li>
+    <li><a href="#desfazer">Desfazendo, área por área</a></li>
+    <li><a href="#perder">Como não perder trabalho</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<p>Na aula passada você criou o repositório <code>diario-de-estudos</code> e fez vários commits. Agora vamos usar esse histórico: olhar para trás, comparar e, quando necessário, voltar atrás. Abra o terminal (Git Bash no Windows) e entre nele: <code>cd ~/diario-de-estudos</code>.</p>
+
+<h2 id="log">1. Lendo o histórico: <code>git log</code> e <code>git show</code></h2>
+<pre><code>$ git log
+commit 671ec0dd8259275a5fa005aeeba7179fc8cd0420
+Author: Ana Souza &lt;ana@example.com&gt;
+Date:   Fri Dec 4 14:47:04 2026 -0300
+
+    Ignora .env e arquivos de log
+
+commit 887b7c3d4ffe5ca0aeba3bb3dd316a9a9d12d8eb
+Author: Ana Souza &lt;ana@example.com&gt;
+Date:   Fri Dec 4 14:47:04 2026 -0300
+
+    Adiciona anotações do dia 1
+...</code></pre>
+<p>Cada bloco é um commit, do <b>mais novo</b> para o mais antigo: identificador completo, autor, data e mensagem. Variações úteis:</p>
+<table>
+  <tr><th>Comando</th><th>O que mostra</th></tr>
+  <tr><td><code>git log --oneline</code></td><td>Um commit por linha: identificador curto e mensagem. O mais usado no dia a dia.</td></tr>
+  <tr><td><code>git log -n 3</code></td><td>Só os 3 commits mais recentes.</td></tr>
+  <tr><td><code>git log --stat</code></td><td>Quais arquivos cada commit mudou e quantas linhas.</td></tr>
+  <tr><td><code>git log -p</code></td><td>O conteúdo exato de cada mudança (o “patch”).</td></tr>
+  <tr><td><code>git log -- dia-01.txt</code></td><td>Só os commits que mexeram nesse arquivo.</td></tr>
+  <tr><td><code>git show 887b7c3</code></td><td>Os detalhes e as mudanças de um commit específico.</td></tr>
+</table>
+<pre><code>$ git log --oneline
+671ec0d Ignora .env e arquivos de log
+887b7c3 Adiciona anotações do dia 1
+df115be Cria README do diário</code></pre>
+
+<div class="armadilha"><b>Armadilha: “o terminal travou” depois do <code>git log</code></b>
+Quando a saída é longa, o Git a mostra num <b>paginador</b> (um leitor de texto chamado <code>less</code>). Você vê <code>:</code> ou <code>(END)</code> no pé da tela e o prompt não volta. Não travou: use as setas ou a barra de espaço para rolar, e aperte <kbd>q</kbd> para sair.</div>
+
+<h2 id="diff">2. Vendo o que mudou: <code>git diff</code></h2>
+<p><code>git diff</code> mostra as diferenças, linha por linha. Edite um arquivo e experimente:</p>
+<pre><code>$ echo "linha errada" &gt;&gt; dia-01.txt
+$ git diff
+diff --git a/dia-01.txt b/dia-01.txt
+index 8d719d8..300065c 100644
+--- a/dia-01.txt
++++ b/dia-01.txt
+@@ -1 +1,2 @@
+ Dia 1: aprendi pwd, ls e cd.
+<span class="add">+linha errada</span></code></pre>
+<p>Como ler: as linhas com <code>+</code> (em verde no terminal) foram <b>acrescentadas</b>; com <code>-</code> (em vermelho), foram <b>removidas</b>; sem sinal, são contexto e não mudaram. Uma linha alterada aparece como uma remoção seguida de uma adição.</p>
+<p>O <code>git diff</code> compara áreas diferentes, dependendo de como você chama:</p>
+<ul>
+  <li><code>git diff</code>: diretório de trabalho × staging (o que você mudou e <b>ainda não</b> deu <code>add</code>);</li>
+  <li><code>git diff --staged</code>: staging × último commit (o que <b>vai entrar</b> no próximo commit). Ótimo para revisar antes do <code>git commit</code>;</li>
+  <li><code>git diff df115be 671ec0d</code>: entre dois commits quaisquer.</li>
+</ul>
+
+<h2 id="head">3. HEAD: “você está aqui”</h2>
+<p>Antes de desfazer coisas, falta um nome. <b>HEAD</b> é o jeito do Git dizer “o commit onde você está agora”, normalmente o mais recente da linha em que você trabalha. É como o marcador “você está aqui” do mapa de um shopping.</p>
+<ul>
+  <li><code>HEAD</code>: o commit atual;</li>
+  <li><code>HEAD~1</code>: um commit antes do atual;</li>
+  <li><code>HEAD~2</code>: dois antes, e assim por diante.</li>
+</ul>
+<p>Esses nomes funcionam no lugar de um identificador: <code>git show HEAD~1</code> mostra o penúltimo commit.</p>
+
+<h2 id="desfazer">4. Desfazendo, área por área</h2>
+<p>Lembra das áreas da aula 4? A pergunta certa para desfazer é: <b>onde está o que eu quero desfazer?</b></p>
+
+<figure>
+  <img src="assets/desfazer.svg" alt="Guia de decisão: se a mudança está só no arquivo, use git restore arquivo; se está no staging, git restore --staged arquivo; se está no último commit ainda não enviado, git reset --soft HEAD~1; se está num commit já enviado ao GitHub, git revert com o identificador do commit.">
+  <figcaption>Qual comando usar para desfazer, conforme a área onde a mudança está.</figcaption>
+</figure>
+
+<h3>a) Mudança no arquivo, sem <code>git add</code>: <code>git restore</code></h3>
+<p>Você editou, não gostou, e quer o arquivo como estava no último commit:</p>
+<pre><code>$ git restore dia-01.txt</code></pre>
+<p>Atenção: isso <b>descarta</b> a edição de verdade. O que você tinha digitado (e não estava em nenhum commit) não volta.</p>
+
+<h3>b) Mudança no staging: <code>git restore --staged</code></h3>
+<p>Você deu <code>git add</code> num arquivo que não queria no próximo commit. Para tirá-lo do staging <b>sem perder a edição</b>:</p>
+<pre><code>$ git restore --staged dia-01.txt</code></pre>
+<p>A mudança volta para o diretório de trabalho, intacta. É o contrário do <code>git add</code>.</p>
+
+<h3>c) Errei a mensagem do último commit: <code>git commit --amend</code></h3>
+<pre><code>$ git commit -m "Adciona dia 3"
+$ git commit --amend -m "Adiciona anotações do dia 3"
+[main e8be509] Adiciona anotações do dia 3</code></pre>
+<p>O <code>--amend</code> (“emendar”) substitui o último commit por um novo, com a mensagem corrigida. Se você esqueceu um arquivo, faça <code>git add</code> nele antes do <code>--amend</code> e ele entra no mesmo commit.</p>
+
+<h3>d) Quero desfazer o último commit, mas manter o trabalho: <code>git reset --soft</code></h3>
+<pre><code>$ git reset --soft HEAD~1
+$ git status
+On branch main
+Changes to be committed:
+  (use "git restore --staged &lt;file&gt;..." to unstage)
+	modified:   dia-03.txt</code></pre>
+<p>O commit some do histórico, mas as mudanças dele voltam para o staging, prontas para um novo commit (talvez dividido em dois, ou com outra mensagem). Nada do seu trabalho é perdido. Por isso este “reset suave” é a forma segura de desfazer commits <b>que ainda só existem no seu computador</b>.</p>
+
+<h3>e) O commit já foi enviado e compartilhado: <code>git revert</code></h3>
+<p>Quando um commit já está no GitHub (aula 7) e outras pessoas podem ter baixado, <b>não apague</b> o histórico. Em vez disso, crie um commit novo que faz o contrário:</p>
+<pre><code>$ git revert 26dbc79 --no-edit
+[main 0d6ad45] Revert "Completa dia 3 com restore e revert"
+ 1 file changed, 1 deletion(-)
+$ git log --oneline -n 2
+0d6ad45 Revert "Completa dia 3 com restore e revert"
+26dbc79 Completa dia 3 com restore e revert</code></pre>
+<p>O commit errado continua no histórico (todo mundo vê o que aconteceu), e o commit novo desfaz o efeito dele. Sem o <code>--no-edit</code>, o Git abre o editor com uma mensagem pronta: é só salvar e fechar.</p>
+
+<h3>Bônus: recuperar a versão antiga de um arquivo</h3>
+<pre><code>$ git restore --source=df115be README.md</code></pre>
+<p>Traz o <code>README.md</code> como ele era no commit <code>df115be</code>, sem mexer no resto do projeto. Depois é só <code>git add</code> e <code>git commit</code> se quiser ficar com ela.</p>
+
+<div class="ideia"><b>Ideia central</b>
+<code>restore</code> mexe em <b>arquivos</b>; <code>reset --soft</code> desfaz <b>commits locais</b> mantendo o trabalho; <code>revert</code> desfaz <b>commits publicados</b> criando um commit novo. Antes de qualquer um deles, rode <code>git status</code>.</div>
+
+<div class="analogia"><b>Analogia</b>
+Pense num caderno de contabilidade. Enquanto a página é só sua, você pode apagar a lápis e reescrever (<code>reset --soft</code>, <code>--amend</code>). Depois que a página foi entregue e outras pessoas copiaram, apagar seria confuso e desonesto: o certo é escrever um <b>lançamento de estorno</b> na página seguinte, que anula o anterior. Esse é o <code>git revert</code>.</div>
+
+<div class="armadilha"><b>Armadilha: <code>git reset --hard</code></b>
+Você vai encontrar <code>git reset --hard</code> em muitos tutoriais. Ele volta o commit <b>e apaga</b> as mudanças dos arquivos, inclusive as que você não tinha commitado. O que não estava em commit nenhum é perdido para sempre. Prefira <code>--soft</code>. Use <code>--hard</code> só quando tiver certeza de que quer jogar tudo fora.</div>
+
+<h2 id="perder">5. Como não perder trabalho</h2>
+<ul>
+  <li><b>Faça commits pequenos e frequentes.</b> O Git só consegue devolver o que esteve em algum commit. Terminou uma parte que funciona? Commit.</li>
+  <li><b>Rode <code>git status</code> antes de comandos que desfazem.</b> Veja em que área está cada mudança.</li>
+  <li><b>Revise antes de commitar</b> com <code>git diff --staged</code>.</li>
+  <li><b>Conheça a rede de segurança: <code>git reflog</code>.</b> O Git anota cada lugar por onde o HEAD passou, inclusive commits que “sumiram” depois de um reset. Se você fez besteira, olhe o reflog, ache o identificador e volte com <code>git reset --soft</code> ou <code>git switch -c resgate identificador</code>.
+<pre><code>$ git reflog -n 4
+671ec0d HEAD@{0}: reset: moving to HEAD~1
+bec6a79 HEAD@{1}: commit: Adiciona dia 3
+671ec0d HEAD@{2}: commit: Ignora .env e arquivos de log
+887b7c3 HEAD@{3}: commit: Adiciona anotações do dia 1</code></pre></li>
+  <li><b>Guarde uma cópia fora do computador</b>: enviar o repositório para o GitHub (aula 7) também é um backup.</li>
+  <li><b>Precisa parar no meio?</b> <code>git stash</code> guarda as mudanças não commitadas numa “gaveta” e limpa a área de trabalho; <code>git stash pop</code> traz de volta. Útil, mas não substitui o commit.</li>
+</ul>
+
+<h2 id="praticar">6. Pratique</h2>
+<p>Use o repositório <code>diario-de-estudos</code> da aula 4. Os identificadores que aparecem aqui são exemplos: use os <b>seus</b>, que você vê no <code>git log --oneline</code>.</p>
+
+<div class="atividade" data-id="git-github/05-historico-e-desfazer-at1"><b>Atividade 1 · Explore o histórico</b>
+<pre><code>$ git log
+$ git log --oneline
+$ git log --stat -n 2
+$ git show HEAD~1</code></pre>
+<b>Resultado esperado:</b> você vê todos os commits das atividades da aula 4. O <code>--stat</code> mostra linhas como <code> .gitignore | 2 ++</code>. O <code>git show HEAD~1</code> mostra o penúltimo commit e as linhas que ele mudou. Se a tela não voltar ao prompt, aperte <kbd>q</kbd>.</div>
+
+<div class="atividade" data-id="git-github/05-historico-e-desfazer-at2"><b>Atividade 2 · Estrague e conserte com <code>restore</code></b>
+<pre><code>$ echo "linha errada" &gt;&gt; dia-01.txt
+$ git diff
+<span class="add">+linha errada</span>
+$ git restore dia-01.txt
+$ git status
+On branch main
+nothing to commit, working tree clean
+$ cat dia-01.txt</code></pre>
+<b>Resultado esperado:</b> o <code>git diff</code> mostra a linha acrescentada com <code>+</code>. Depois do <code>restore</code>, a linha some do arquivo e o <code>git status</code> fica limpo.</div>
+
+<div class="atividade" data-id="git-github/05-historico-e-desfazer-at3"><b>Atividade 3 · Tire do staging sem perder</b>
+<pre><code>$ echo "Dia 3: aprendi git log." &gt; dia-03.txt
+$ echo "rascunho que não era para entrar" &gt;&gt; README.md
+$ git add .
+$ git status
+$ git restore --staged README.md
+$ git status
+$ git diff --staged</code></pre>
+<b>Resultado esperado:</b> depois do <code>restore --staged</code>, o <code>dia-03.txt</code> continua em <code>Changes to be committed</code>, e o <code>README.md</code> passa para <code>Changes not staged for commit</code>, com a edição ainda no arquivo. O <code>git diff --staged</code> mostra só o <code>dia-03.txt</code>. Faça o commit dele e depois descarte a edição do README com <code>git restore README.md</code>.</div>
+
+<div class="atividade" data-id="git-github/05-historico-e-desfazer-at4"><b>Atividade 4 · Corrija a mensagem e desfaça um commit</b>
+<pre><code>$ echo "Dia 3: aprendi restore e revert." &gt;&gt; dia-03.txt
+$ git add dia-03.txt
+$ git commit -m "Completa dai 3"
+$ git commit --amend -m "Completa anotações do dia 3"
+$ git log --oneline -n 2
+$ git reset --soft HEAD~1
+$ git status
+$ git commit -m "Completa anotações do dia 3 com restore e revert"</code></pre>
+<b>Resultado esperado:</b> depois do <code>--amend</code>, o <code>git log</code> mostra só a mensagem corrigida (a errada sumiu). Depois do <code>reset --soft</code>, o commit sai do log, mas o <code>git status</code> mostra <code>dia-03.txt</code> em <code>Changes to be committed</code>: nada se perdeu. O último commit grava tudo de novo.</div>
+
+<div class="atividade" data-id="git-github/05-historico-e-desfazer-at5"><b>Atividade 5 · Desfaça com <code>revert</code> e use o reflog</b>
+<pre><code>$ git log --oneline -n 1
+26dbc79 Completa anotações do dia 3 com restore e revert
+$ git revert HEAD --no-edit
+$ git log --oneline -n 3
+$ cat dia-03.txt
+$ git reflog -n 6</code></pre>
+<b>Resultado esperado:</b> um commit novo <code>Revert "Completa anotações do dia 3..."</code> aparece no topo do log, e o commit original continua logo abaixo. O <code>cat</code> mostra o arquivo sem a linha que aquele commit tinha acrescentado. O <code>reflog</code> lista tudo o que você fez: commits, amend, reset e revert. Se quiser a linha de volta, adivinhe: <code>git revert HEAD --no-edit</code> de novo (um revert do revert).</div>
+
+<h3>Treine no navegador</h3>
+<div class="py" data-id="git-github/05-historico-e-desfazer-ex1" data-titulo="Exercício 1 · Conte as linhas como o Git">
+  <p class="py-enunciado">Depois de um commit, o Git mostra um resumo como <code>1 file changed, 1 insertion(+), 1 deletion(-)</code>. Complete a função <code>contar(antes, depois)</code> para devolver uma tupla <code>(insercoes, delecoes)</code>. O <code>difflib.ndiff</code>, da biblioteca padrão do Python, já compara as linhas: ele marca com <code>"+ "</code> as acrescentadas e com <code>"- "</code> as removidas.</p>
+  <textarea class="py-codigo">import difflib
+
+def contar(antes, depois):
+    ins = 0
+    dele = 0
+    for linha in difflib.ndiff(antes.splitlines(), depois.splitlines()):
+        print(repr(linha))   # veja o que o ndiff produz (pode apagar depois)
+        # complete: some 1 em ins ou em dele conforme o começo da linha
+    return ins, dele
+
+antes = "Forno: 180 graus\nCobertura: chocolate\n"
+depois = "Forno: 200 graus\nCobertura: chocolate\nServe 8 pessoas\n"
+print(contar(antes, depois))   # esperado: (2, 1)</textarea>
+  <script type="text/x-python" class="py-testes">
+casos = [
+    (("a\nb\n", "a\nb\nc\n"), (1, 0)),
+    (("a\nb\nc\n", "a\nc\n"), (0, 1)),
+    (("Forno: 180\nCobertura\n", "Forno: 200\nCobertura\n"), (1, 1)),
+    (("x\n", "x\n"), (0, 0)),
+    (("", "um\ndois\n"), (2, 0)),
+    (("Forno: 180 graus\nCobertura: chocolate\n", "Forno: 200 graus\nCobertura: chocolate\nServe 8 pessoas\n"), (2, 1)),
+]
+for (a, d), esperado in casos:
+    obtido = contar(a, d)
+    assert obtido == esperado, f"contar({a!r}, {d!r}) deveria dar {esperado}, mas deu {obtido}."
+  </script>
+  <details><summary>Dica</summary><p>O <code>ndiff</code> também produz linhas começando com <code>"  "</code> (iguais) e <code>"? "</code> (dicas). Conte só as que começam com <code>"+ "</code> e <code>"- "</code>, usando <code>linha.startswith(...)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import difflib
+
+def contar(antes, depois):
+    ins = 0
+    dele = 0
+    for linha in difflib.ndiff(antes.splitlines(), depois.splitlines()):
+        if linha.startswith("+ "):
+            ins += 1
+        elif linha.startswith("- "):
+            dele += 1
+    return ins, dele
+
+antes = "Forno: 180 graus\nCobertura: chocolate\n"
+depois = "Forno: 200 graus\nCobertura: chocolate\nServe 8 pessoas\n"
+print(contar(antes, depois))</code></pre></details>
+</div>
+
+<h2 id="videos">7. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=ts-H3W1uLMM" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/ts-H3W1uLMM/hqdefault.jpg" alt="" loading="lazy"><span>GIT: Minicurso para Você Sair do Zero! (Aprenda em 45 Minutos)<small>Código Fonte TV · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=065NQCDSMb0" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/065NQCDSMb0/hqdefault.jpg" alt="" loading="lazy"><span>Versionando seus projetos antigos - Curso de Git e GitHub<small>Curso em Vídeo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://git-scm.com/book/pt-br/v2/Fundamentos-do-Git-Visualizando-o-Hist%c3%b3rico-de-Commits" target="_blank" rel="noopener">Pro Git, “Visualizando o Histórico de Commits” (em português)</a>.</li>
+  <li><a href="https://git-scm.com/book/pt-br/v2/Fundamentos-do-Git-Desfazendo-Coisas" target="_blank" rel="noopener">Pro Git, “Desfazendo Coisas” (em português)</a>.</li>
+  <li><a href="https://git-scm.com/docs/git-restore" target="_blank" rel="noopener">Documentação oficial do <code>git restore</code> (em inglês)</a>.</li>
+</ul>
+
+<h2 id="quiz">8. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="git restore --staged tira o arquivo do staging, mas mantém a edição no diretório de trabalho.">
+  <div class="q">1. Você deu <code>git add</code> num arquivo por engano e quer tirá-lo do staging sem perder a edição. Qual comando?</div>
+  <button class="op"><code>git restore arquivo</code></button>
+  <button class="op"><code>git reset --hard</code></button>
+  <button class="op"><code>git restore --staged arquivo</code></button>
+  <button class="op"><code>git revert arquivo</code></button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O revert cria um commit novo que desfaz o anterior, sem reescrever o histórico que outras pessoas já têm.">
+  <div class="q">2. Um commit errado já está no GitHub e outras pessoas baixaram. Como desfazer?</div>
+  <button class="op">Com <code>git revert</code>, que cria um commit que desfaz o anterior</button>
+  <button class="op">Com <code>git reset --hard</code>, apagando o commit do histórico</button>
+  <button class="op">Com <code>git restore</code>, que apaga o commit do GitHub</button>
+  <button class="op">Apagando a pasta <code>.git</code> e criando o repositório de novo</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="git diff sem opções compara o diretório de trabalho com o staging: mostra o que você mudou e ainda não adicionou.">
+  <div class="q">3. O que o <code>git diff</code> (sem opções) mostra?</div>
+  <button class="op">A lista de commits do mais novo para o mais antigo</button>
+  <button class="op">As mudanças que já estão no staging, prontas para o commit</button>
+  <button class="op">As diferenças entre o seu computador e o GitHub</button>
+  <button class="op">As mudanças nos arquivos que ainda não foram adicionadas</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="reset --soft HEAD~1 tira o último commit do histórico e devolve as mudanças para o staging.">
+  <div class="q">4. O que faz <code>git reset --soft HEAD~1</code>?</div>
+  <button class="op">Apaga o último commit e todas as mudanças que ele tinha</button>
+  <button class="op">Desfaz o último commit e deixa as mudanças no staging</button>
+  <button class="op">Cria um commit novo que desfaz o último commit</button>
+  <button class="op">Volta todos os arquivos para o primeiro commit do projeto</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O git log usa um paginador quando a saída é longa. A tecla q sai dele e devolve o prompt.">
+  <div class="q">5. Depois de <code>git log</code>, o prompt não volta e aparece <code>(END)</code>. O que fazer?</div>
+  <button class="op">Fechar o terminal, porque o Git travou</button>
+  <button class="op">Digitar <code>exit</code> e apertar Enter</button>
+  <button class="op">Apertar a tecla <kbd>q</kbd> para sair do paginador</button>
+  <button class="op">Rodar <code>git reset</code> para destravar</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

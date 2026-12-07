@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pull requests e colaboração · Terminal, Git e GitHub</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+kbd { font-family: "IBM Plex Mono", Consolas, monospace; font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: .05em .35em; background: var(--surface); }
+.lado { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 1rem 0; }
+.lado > div { border: 1px solid var(--line); border-radius: 6px; padding: .7rem .9rem; background: var(--surface); }
+.lado h4 { margin: 0 0 .4rem; font-size: .98rem; }
+.lado ul { margin: .3rem 0; padding-left: 1.1rem; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Terminal, Git e GitHub · Aula 8 de 9</p>
+  <h1>Pull requests e colaboração</h1>
+  <p class="lead">Nesta aula você vai entender como pessoas trabalham juntas no GitHub: issues para combinar o que fazer, branches e pull requests para propor mudanças, code review para melhorar o código antes do merge, e forks para contribuir com projetos de outras pessoas.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#issues">Issues: o lugar de combinar o trabalho</a></li>
+    <li><a href="#pr">Pull request: “por favor, junte isto”</a></li>
+    <li><a href="#review">Code review: revisar com cuidado e gentileza</a></li>
+    <li><a href="#fork">Fork: contribuindo com projetos de outras pessoas</a></li>
+    <li><a href="#boas">Boas práticas de colaboração</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<p>Você já sabe criar branches e fazer merge no seu computador (aula 6) e enviar commits para o GitHub (aula 7). Agora vamos juntar essas peças do jeito que equipes de verdade fazem: o merge acontece <b>no GitHub</b>, depois que outras pessoas olharam a mudança.</p>
+
+<h2 id="issues">1. Issues: o lugar de combinar o trabalho</h2>
+<p>Uma <b>issue</b> (em português, “questão” ou “tópico”) é um registro de algo a fazer num repositório: um erro encontrado, uma ideia de melhoria, uma dúvida. Cada repositório do GitHub tem uma aba <b>Issues</b>, e cada issue ganha um número: <code>#1</code>, <code>#2</code>...</p>
+<p>Uma boa issue de erro (<i>bug</i>) responde a quatro perguntas:</p>
+<pre><code><b>Título:</b> Botão "Enviar" não funciona no celular
+
+<b>Passos para reproduzir:</b>
+1. Abrir a página de contato no celular
+2. Preencher o formulário
+3. Tocar em "Enviar"
+
+<b>O que eu esperava:</b> ver a mensagem "Recebemos seu contato".
+<b>O que aconteceu:</b> nada acontece, e o formulário continua preenchido.
+<b>Ambiente:</b> Android 14, navegador Chrome.</code></pre>
+<ul>
+  <li>Antes de abrir uma issue num projeto alheio, <b>procure</b> se alguém já abriu uma igual.</li>
+  <li>Issues também servem como lista de tarefas para você mesmo, nos seus projetos.</li>
+  <li>Dá para organizar com <b>labels</b> (etiquetas, como <code>bug</code> e <code>good first issue</code>) e atribuir uma pessoa responsável (<b>Assignees</b>).</li>
+</ul>
+<p>Dica de quem está começando: a etiqueta <code>good first issue</code> marca tarefas que os mantenedores separaram para iniciantes. É um ótimo lugar para a primeira contribuição em código aberto.</p>
+
+<h2 id="pr">2. Pull request: “por favor, junte isto”</h2>
+<p>Um <b>pull request</b> (PR) é um pedido para juntar os commits de uma branch em outra, normalmente na <code>main</code>. Em vez de você mesmo rodar <code>git merge</code>, você abre o pedido no GitHub, e ele vira uma página com:</p>
+<ul>
+  <li>um <b>título</b> e uma <b>descrição</b> explicando o que muda e por quê;</li>
+  <li>a lista de <b>commits</b> e a aba <b>Files changed</b>, com o <code>diff</code> da aula 5;</li>
+  <li>um espaço para <b>conversa</b> e <b>revisão</b>;</li>
+  <li>o botão <b>Merge pull request</b>, para quando estiver tudo certo.</li>
+</ul>
+
+<div class="analogia"><b>Analogia</b>
+Pense num jornal. A repórter escreve a matéria num rascunho (a branch) e entrega para a editora com um bilhete: “matéria sobre a enchente, com as entrevistas de ontem”. Isso é o pull request. A editora lê, pede ajustes, a repórter corrige no mesmo rascunho, e só então a matéria vai para a edição impressa (a <code>main</code>).</div>
+
+<h3>O fluxo completo, em 6 passos</h3>
+<ol>
+  <li><b>Atualize a main:</b> <code>git switch main</code> e <code>git pull</code>.</li>
+  <li><b>Crie uma branch</b> para a tarefa: <code>git switch -c adiciona-dia-08</code>.</li>
+  <li><b>Faça commits</b> nela, como sempre.</li>
+  <li><b>Envie a branch</b>: <code>git push -u origin adiciona-dia-08</code>. O próprio GitHub responde com um link para abrir o PR:
+<pre><code>remote: Create a pull request for 'adiciona-dia-08' on GitHub by visiting:
+remote:      https://github.com/seu-usuario/diario-de-estudos/pull/new/adiciona-dia-08</code></pre></li>
+  <li><b>Abra o pull request</b>: pelo link acima, pelo botão amarelo <b>Compare &amp; pull request</b> que aparece no repositório, ou pelo terminal com o <code>gh</code>:
+<pre><code>$ gh pr create --title "Adiciona anotações do dia 8" --body "Closes #1"</code></pre></li>
+  <li><b>Revisão e merge</b>: depois da aprovação, clique em <b>Merge pull request</b> e em <b>Delete branch</b>. No seu computador, atualize:
+<pre><code>$ git switch main
+$ git pull
+$ git branch -d adiciona-dia-08</code></pre></li>
+</ol>
+<p>Esse jeito de trabalhar (main sempre estável, uma branch por tarefa, PR para revisar e juntar) é chamado de <b>GitHub Flow</b>.</p>
+
+<h3>Ligando o PR à issue</h3>
+<p>Se a descrição do PR tiver <code>Closes #1</code> (ou <code>Fixes #1</code>, ou <code>Resolves #1</code>), a issue <code>#1</code> é <b>fechada automaticamente</b> quando o PR for juntado na branch principal. Assim, quem olhar a issue vê exatamente qual mudança a resolveu.</p>
+
+<div class="ideia"><b>Ideia central</b>
+Issue diz <b>o que</b> precisa ser feito; a branch é <b>onde</b> você faz; o pull request é <b>o pedido</b> para juntar, com espaço para revisão. O merge só acontece depois da conversa.</div>
+
+<h2 id="review">3. Code review: revisar com cuidado e gentileza</h2>
+<p><b>Code review</b> (revisão de código) é quando outra pessoa lê as mudanças antes do merge. Ela pega erros, sugere melhorias e espalha conhecimento pela equipe. Na aba <b>Files changed</b> de um PR, quem revisa pode:</p>
+<ul>
+  <li>clicar no <b>+</b> ao lado de uma linha e deixar um <b>comentário</b> exatamente ali;</li>
+  <li>propor uma <b>sugestão</b> de código que o autor aceita com um clique;</li>
+  <li>finalizar com <b>Review changes</b>, escolhendo <b>Comment</b> (só comentar), <b>Approve</b> (aprovar) ou <b>Request changes</b> (pedir mudanças).</li>
+</ul>
+<p>Se pedirem mudanças, você não abre outro PR: faz novos commits <b>na mesma branch</b> e dá <code>git push</code>. O PR se atualiza sozinho. (O GitHub não deixa você aprovar o seu próprio PR; em projetos pessoais, você pode fazer o merge mesmo sem aprovação.)</p>
+
+<div class="lado">
+  <div>
+    <h4>Comentários que ajudam</h4>
+    <ul>
+      <li>“Se a lista vier vazia, esta linha dá erro. Que tal testar antes com <code>if itens:</code>?”</li>
+      <li>“Não entendi por que o valor é 7. Vale um comentário ou uma constante com nome?”</li>
+      <li>“Gostei de como você separou essa função, ficou fácil de ler.”</li>
+    </ul>
+  </div>
+  <div>
+    <h4>Comentários que atrapalham</h4>
+    <ul>
+      <li>“Isso está errado.” (errado como? o que fazer?)</li>
+      <li>“Eu faria tudo diferente.” (sem dizer como nem por quê)</li>
+      <li>“Óbvio que isso não funciona.” (o tom afasta as pessoas)</li>
+    </ul>
+  </div>
+</div>
+<p>Regra de ouro: comente sobre o <b>código</b>, não sobre a pessoa. Explique o motivo, sugira um caminho e reconheça o que está bom. E quando for você a receber a revisão, lembre que o objetivo é o projeto ficar melhor, não um julgamento sobre você.</p>
+
+<h2 id="fork">4. Fork: contribuindo com projetos de outras pessoas</h2>
+<p>Nos seus repositórios, você pode criar branches à vontade. Mas e num projeto de outra pessoa, onde você não tem permissão de escrita? Para isso existe o <b>fork</b>: uma cópia do repositório inteiro <b>na sua conta</b> do GitHub. No fork você tem permissão total, e dele você abre um pull request para o repositório original.</p>
+
+<figure>
+  <img src="assets/fork-pr.svg" alt="Fluxo de contribuição: o repositório original vira, com fork, uma cópia na sua conta. Você clona o fork para o seu computador, cria uma branch, faz commits e dá push para o fork. Do fork, abre um pull request para o original, que passa por code review e, com o merge aprovado, o original recebe sua contribuição." style="max-width:460px;margin:0 auto">
+  <figcaption>O caminho de uma contribuição em código aberto: fork, clone, branch, push, pull request, revisão e merge.</figcaption>
+</figure>
+
+<ol>
+  <li>No repositório original, clique em <b>Fork</b> (canto superior direito) e confirme em <b>Create fork</b>.</li>
+  <li>Clone o <b>seu fork</b> (não o original): <code>git clone https://github.com/seu-usuario/projeto.git</code>.</li>
+  <li>Crie uma branch, faça commits e dê <code>git push -u origin nome-da-branch</code> (o <code>origin</code>, agora, é o seu fork).</li>
+  <li>No GitHub, o seu fork mostra o botão <b>Compare &amp; pull request</b>. Confira que o destino (<b>base repository</b>) é o repositório original e abra o PR.</li>
+</ol>
+
+<h3>Mantendo o fork atualizado</h3>
+<p>O repositório original continua recebendo commits de outras pessoas. Para trazer essas novidades para o seu fork:</p>
+<ul>
+  <li>pelo site: no seu fork, clique em <b>Sync fork</b> e depois em <b>Update branch</b>; em seguida, <code>git pull</code> no seu computador;</li>
+  <li>pelo terminal: cadastre o original como um segundo remoto, por tradição chamado <code>upstream</code>, e traga dele:
+<pre><code>$ git remote add upstream https://github.com/dono-original/projeto.git
+$ git remote -v
+origin    https://github.com/seu-usuario/projeto.git (fetch)
+origin    https://github.com/seu-usuario/projeto.git (push)
+upstream  https://github.com/dono-original/projeto.git (fetch)
+upstream  https://github.com/dono-original/projeto.git (push)
+$ git switch main
+$ git pull upstream main
+$ git push</code></pre></li>
+</ul>
+
+<div class="armadilha"><b>Armadilhas comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Clonar o original em vez do fork</b>: o <code>git push</code> falha com erro de permissão. Confira com <code>git remote -v</code> se o <code>origin</code> aponta para a sua conta.</li>
+  <li><b>Trabalhar direto na <code>main</code> do fork</b>: se o PR for pedido em outra direção ou demorar, sua <code>main</code> fica diferente da original e atualizar vira dor de cabeça. Use sempre uma branch por contribuição.</li>
+  <li><b>PR gigante</b>: um PR que muda 40 arquivos e mistura três assuntos dificilmente é revisado. Prefira PRs pequenos, de um assunto só.</li>
+  <li><b>Abrir PR sem ler o <code>CONTRIBUTING.md</code></b>: muitos projetos explicam nesse arquivo como querem receber contribuições (formato de commits, testes, como abrir issues). Leia antes.</li>
+</ul></div>
+
+<h2 id="boas">5. Boas práticas de colaboração</h2>
+<ul>
+  <li><b>Combine antes de codar</b>: para mudanças grandes, abra (ou comente numa) issue e pergunte se a ideia é bem-vinda.</li>
+  <li><b>Uma branch e um PR por assunto</b>, com nome e título claros.</li>
+  <li><b>Descreva o PR</b>: o que muda, por quê, como testar, e <code>Closes #N</code> quando resolver uma issue. Prints ajudam em mudanças visuais.</li>
+  <li><b>Revise o próprio PR</b> na aba <b>Files changed</b> antes de pedir revisão: muitas vezes você mesmo acha o erro.</li>
+  <li><b>Mantenha a branch atualizada</b> com a <code>main</code> para evitar conflitos grandes.</li>
+  <li><b>Nunca envie segredos</b> (senhas, tokens, <code>.env</code>). Lembra do <code>.gitignore</code>?</li>
+  <li><b>Seja paciente e educado</b>: mantenedores de código aberto muitas vezes são voluntários. Siga o código de conduta do projeto (arquivo <code>CODE_OF_CONDUCT.md</code>).</li>
+</ul>
+
+<h2 id="praticar">6. Pratique</h2>
+<p>Você vai treinar o fluxo completo no seu repositório <code>diario-de-estudos</code>, que já está no GitHub desde a aula 7, e depois fazer um fork de um repositório de demonstração do próprio GitHub.</p>
+
+<div class="atividade" data-id="git-github/08-pull-requests-e-colaboracao-at1"><b>Atividade 1 · Abra uma issue</b>
+<ol>
+  <li>No GitHub, abra o repositório <code>diario-de-estudos</code> e vá na aba <b>Issues</b> › <b>New issue</b>.</li>
+  <li>Título: <code>Adicionar anotações do dia 8</code>. Descrição: o que você quer registrar (por exemplo, “resumo de issues, PR e fork”).</li>
+  <li>Clique em <b>Create</b> (ou <b>Submit new issue</b>).</li>
+</ol>
+Pelo terminal, o mesmo pode ser feito com <code>gh issue create --title "Adicionar anotações do dia 8" --body "Resumo de issues, PR e fork"</code>.<br>
+<b>Resultado esperado:</b> uma issue aberta com o número <code>#1</code> (ou o próximo número livre), com o selo verde <b>Open</b>.</div>
+
+<div class="atividade" data-id="git-github/08-pull-requests-e-colaboracao-at2"><b>Atividade 2 · Branch, commit e push</b>
+<pre><code>$ cd ~/diario-de-estudos
+$ git switch main
+$ git pull
+$ git switch -c adiciona-dia-08
+$ echo "Dia 8: issues, pull requests, code review e fork." &gt; dia-08.txt
+$ git add dia-08.txt
+$ git commit -m "Adiciona anotações do dia 8"
+$ git push -u origin adiciona-dia-08</code></pre>
+<b>Resultado esperado:</b> a saída do push inclui <code>* [new branch] adiciona-dia-08 -&gt; adiciona-dia-08</code> e as linhas <code>remote: Create a pull request for 'adiciona-dia-08' on GitHub by visiting:</code> seguidas de um link. No site, aparece uma faixa amarela com o botão <b>Compare &amp; pull request</b>.</div>
+
+<div class="atividade" data-id="git-github/08-pull-requests-e-colaboracao-at3"><b>Atividade 3 · Abra o pull request</b>
+<ol>
+  <li>Clique em <b>Compare &amp; pull request</b> (ou abra o link que o push mostrou).</li>
+  <li>Confira o topo: <b>base: main</b> ← <b>compare: adiciona-dia-08</b>.</li>
+  <li>Título: <code>Adiciona anotações do dia 8</code>. Na descrição, explique em uma ou duas frases e termine com <code>Closes #1</code> (use o número da sua issue).</li>
+  <li>Clique em <b>Create pull request</b>.</li>
+</ol>
+Alternativa pelo terminal: <code>gh pr create --title "Adiciona anotações do dia 8" --body "Resumo da aula 8. Closes #1"</code>.<br>
+<b>Resultado esperado:</b> uma página de PR com o selo verde <b>Open</b>, as abas <b>Conversation</b>, <b>Commits</b> e <b>Files changed</b>, e a issue citada na descrição.</div>
+
+<div class="atividade" data-id="git-github/08-pull-requests-e-colaboracao-at4"><b>Atividade 4 · Revise, ajuste e faça o merge</b>
+<ol>
+  <li>Na aba <b>Files changed</b>, passe o mouse na linha do <code>dia-08.txt</code>, clique no <b>+</b> azul e escreva um comentário de revisão (por exemplo, “Acrescentar o que é GitHub Flow”). Clique em <b>Start a review</b> e depois em <b>Review changes</b> › <b>Comment</b> › <b>Submit review</b>.</li>
+  <li>Atenda ao seu próprio comentário no terminal, na mesma branch:
+<pre><code>$ echo "GitHub Flow: main estável, branch por tarefa, PR para revisar." &gt;&gt; dia-08.txt
+$ git commit -am "Explica o GitHub Flow nas anotações do dia 8"
+$ git push</code></pre></li>
+  <li>Volte ao PR: o commit novo apareceu sozinho. Clique em <b>Merge pull request</b>, <b>Confirm merge</b> e depois em <b>Delete branch</b>.</li>
+  <li>No terminal:
+<pre><code>$ git switch main
+$ git pull
+$ git branch -d adiciona-dia-08
+$ git log --oneline -n 4</code></pre></li>
+</ol>
+<b>Resultado esperado:</b> o PR fica roxo, com o selo <b>Merged</b>. A issue <code>#1</code> aparece como <b>Closed</b>, fechada pelo PR. No seu <code>git log</code>, aparecem os dois commits do dia 8 e um commit <code>Merge pull request #2 from seu-usuario/adiciona-dia-08</code>.</div>
+
+<div class="atividade" data-id="git-github/08-pull-requests-e-colaboracao-at5"><b>Atividade 5 · Seu primeiro fork</b>
+O GitHub mantém um repositório só para treinar forks: <a href="https://github.com/octocat/Spoon-Knife" target="_blank" rel="noopener">octocat/Spoon-Knife</a>.
+<ol>
+  <li>Abra o link, clique em <b>Fork</b> e em <b>Create fork</b>.</li>
+  <li>Clone o <b>seu</b> fork e configure o <code>upstream</code>:
+<pre><code>$ cd ~
+$ git clone https://github.com/seu-usuario/Spoon-Knife.git
+$ cd Spoon-Knife
+$ git remote add upstream https://github.com/octocat/Spoon-Knife.git
+$ git remote -v</code></pre></li>
+  <li>Crie uma branch, mude uma linha do <code>README.md</code>, faça commit e <code>git push -u origin minha-branch</code>.</li>
+  <li>No seu fork, clique em <b>Compare &amp; pull request</b> e observe a tela: o destino (<b>base repository</b>) é o <code>octocat/Spoon-Knife</code>.</li>
+</ol>
+<b>Resultado esperado:</b> o <code>git remote -v</code> lista quatro linhas, duas do <code>origin</code> (sua conta) e duas do <code>upstream</code> (octocat). A tela de comparação mostra que o PR iria do seu fork para o original. Como é um repositório de demonstração, você pode parar aqui, sem clicar em <b>Create pull request</b>. Para treinar um PR de verdade com revisão de outra pessoa, combine com um colega: cada um faz fork do <code>diario-de-estudos</code> do outro, propõe uma mudança e revisa o PR recebido.</div>
+
+<h2 id="videos">7. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=b32O0dJkUHE" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/b32O0dJkUHE/hqdefault.jpg" alt="" loading="lazy"><span>#09 - Como fazer um Fork e um Pull Request - Curso de Git e GitHub<small>Polimorfismo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=mUZOySyVcuQ" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/mUZOySyVcuQ/hqdefault.jpg" alt="" loading="lazy"><span>Você sabe usar Issues? - Curso de Git e GitHub<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=HtRb_7ST6zE" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/HtRb_7ST6zE/hqdefault.jpg" alt="" loading="lazy"><span>Como contribuir com projetos open-source<small>Mateus Guimarães · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.github.com/pt/get-started/using-github/github-flow" target="_blank" rel="noopener">GitHub Flow (GitHub Docs, em português)</a>.</li>
+  <li><a href="https://docs.github.com/pt/get-started/exploring-projects-on-github/contributing-to-a-project" target="_blank" rel="noopener">Contribuir para um projeto: fork, clone, branch e pull request (GitHub Docs, em português)</a>.</li>
+  <li><a href="https://docs.github.com/pt/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue" target="_blank" rel="noopener">Vincular uma solicitação de pull a um problema (GitHub Docs, em português)</a>: todas as palavras como <code>Closes</code> e <code>Fixes</code>.</li>
+</ul>
+
+<h2 id="quiz">8. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="Um pull request é um pedido para juntar os commits de uma branch em outra, com espaço para conversa e revisão antes do merge.">
+  <div class="q">1. O que é um pull request?</div>
+  <button class="op">Um comando que baixa as mudanças do GitHub, igual ao <code>git pull</code></button>
+  <button class="op">Um pedido para juntar uma branch em outra, com espaço para revisão</button>
+  <button class="op">Uma cópia de um repositório alheio feita na sua conta do GitHub</button>
+  <button class="op">Um registro de erro ou ideia, numerado na aba Issues</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="O fork cria uma cópia do repositório na sua conta, onde você tem permissão para fazer push. Dele você abre o PR para o original.">
+  <div class="q">2. Quando você precisa de um fork?</div>
+  <button class="op">Sempre que for criar uma branch nova no seu próprio repositório</button>
+  <button class="op">Para desfazer um commit que já foi enviado ao GitHub</button>
+  <button class="op">Para resolver um conflito de merge sem usar o terminal</button>
+  <button class="op">Para contribuir com um repositório em que você não tem permissão</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Palavras como Closes, Fixes e Resolves seguidas do número ligam o PR à issue e a fecham quando o PR é juntado na branch principal.">
+  <div class="q">3. O que acontece se a descrição do PR tiver <code>Closes #4</code>?</div>
+  <button class="op">A issue #4 é fechada sozinha quando o PR for juntado</button>
+  <button class="op">O PR #4 é fechado e substituído por este novo</button>
+  <button class="op">O GitHub apaga os 4 últimos commits da branch</button>
+  <button class="op">Só as 4 primeiras pessoas podem revisar o PR</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Basta fazer novos commits na mesma branch e dar push: o pull request se atualiza sozinho.">
+  <div class="q">4. Pediram mudanças no seu PR. O que fazer?</div>
+  <button class="op">Fechar o PR e abrir outro com as correções</button>
+  <button class="op">Fazer as correções direto na <code>main</code> do repositório</button>
+  <button class="op">Fazer commits na mesma branch e dar <code>git push</code></button>
+  <button class="op">Apagar a branch e criar um fork novo do projeto</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Um bom comentário fala do código, explica o motivo e sugere um caminho.">
+  <div class="q">5. Qual é o melhor comentário de code review?</div>
+  <button class="op">“Isso está errado, refaça tudo.”</button>
+  <button class="op">“Se a lista vier vazia, esta linha quebra. Que tal testar antes?”</button>
+  <button class="op">“Eu teria feito de um jeito completamente diferente.”</button>
+  <button class="op">“Óbvio que isso não ia funcionar.”</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

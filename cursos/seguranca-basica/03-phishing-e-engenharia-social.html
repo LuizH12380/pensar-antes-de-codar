@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phishing e engenharia social · Segurança básica</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+  .msg { border: 1px solid var(--line); border-radius: 10px; background: #F7F7F2; padding: .7rem 1rem; margin: .8rem 0; font-size: .95rem; }
+  .msg .de { display: block; font-size: .8rem; color: var(--muted); margin-bottom: .3rem; }
+  .msg.zap { background: #E7F6E9; }
+  .msg.sms { background: #EEF1F7; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Segurança básica · Aula 3 de 8</p>
+  <h1>Phishing e engenharia social</h1>
+  <p class="lead">Nesta aula você vai aprender a reconhecer golpes por e-mail, SMS, WhatsApp e ligação, a ler um link para descobrir o site de verdade e o que fazer se você (ou alguém próximo) cair em um golpe.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#oque">O que é engenharia social e phishing</a></li>
+    <li><a href="#sinais">Os sinais de golpe</a></li>
+    <li><a href="#exemplos">Golpes comuns no Brasil</a></li>
+    <li><a href="#link">Como ler um link</a></li>
+    <li><a href="#fazer">O que fazer</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="oque">1. O que é engenharia social e phishing</h2>
+<p>Na aula 2 você protegeu suas contas com senha forte e MFA. Então o golpista muda de estratégia: em vez de atacar o sistema, ele ataca <b>a pessoa</b>. Isso se chama <b>engenharia social</b>: manipular alguém para que ele mesmo entregue a senha, o código ou o dinheiro.</p>
+<p><b>Phishing</b> (vem de <i>fishing</i>, “pescaria” em inglês) é a forma mais comum: uma mensagem falsa joga uma “isca” para você clicar num link, digitar dados num site falso ou fazer um pagamento. Há variações pelo canal:</p>
+<ul>
+  <li><b>E-mail</b>: phishing clássico.</li>
+  <li><b>SMS</b>: às vezes chamado de <i>smishing</i>.</li>
+  <li><b>Ligação</b>: chamado de <i>vishing</i> (de <i>voice</i>, voz). O golpe da falsa central é desse tipo.</li>
+  <li><b>WhatsApp e redes sociais</b>: perfis falsos, clonagem de conta, pedidos de Pix.</li>
+</ul>
+<div class="analogia"><b>Analogia</b>
+É como um vendedor que bate na sua porta vestindo um uniforme falso da companhia de luz. A porta é forte e tem tranca, mas é <b>você</b> quem abre. A engenharia social tenta convencer você a abrir a porta.</div>
+
+<h2 id="sinais">2. Os sinais de golpe</h2>
+<p>Os golpes mudam de roupa toda semana, mas os <b>truques psicológicos</b> são quase sempre os mesmos:</p>
+<ul>
+  <li><b>Urgência</b>: “sua conta será bloqueada em 2 horas”, “última chance”.</li>
+  <li><b>Medo ou prêmio</b>: “compra suspeita de R$ 3.000”, “você ganhou”, “dívida em seu nome”.</li>
+  <li><b>Autoridade</b>: diz ser banco, governo, polícia, chefe ou suporte técnico.</li>
+  <li><b>Pedido de algo sensível</b>: senha, código de verificação, foto de documento, dados do cartão, instalar um aplicativo.</li>
+  <li><b>Pagamento fora do normal</b>: Pix para pessoa física, “conta segura”, boleto que chegou por mensagem.</li>
+  <li><b>Segredo</b>: “não conte para ninguém”, “não desligue a ligação”.</li>
+  <li><b>Link ou remetente estranho</b>: endereço parecido com o oficial, link encurtado, número desconhecido.</li>
+</ul>
+<div class="ideia"><b>Ideia central</b>
+Urgência + pedido de dinheiro, código ou senha = <b>pare</b>. Golpes funcionam porque não dão tempo para pensar. Ganhar tempo é sua melhor defesa.</div>
+
+<h2 id="exemplos">3. Golpes comuns no Brasil</h2>
+<p>Os exemplos abaixo são <b>inventados</b> para estudo (o “Banco Fictício” não existe), mas imitam golpes reais muito comuns. Tente achar os sinais antes de ler a explicação.</p>
+
+<div class="msg sms"><span class="de">SMS de 29 99999-0000</span>BANCO FICTICIO: Compra de R$ 2.849,90 aprovada no seu cartao. Nao reconhece? Cancele agora: bancoficticio.com.br.cancelar-compra.top/seg</div>
+<p><b>Sinais:</b> medo (compra alta), urgência (“agora”) e um link cujo site real <b>não</b> é o do banco (você vai aprender a ler isso na seção 4). O site falso pede senha e código.</p>
+
+<div class="msg zap"><span class="de">WhatsApp de número desconhecido, com a foto do seu filho</span>Oi mãe, troquei de número, salva esse. Tô com um problema, preciso pagar um boleto hoje e meu app do banco travou. Consegue fazer um Pix pra mim? Te devolvo amanhã</div>
+<p><b>Sinais:</b> número novo, pedido de dinheiro, pressa, desculpa para não usar o canal de sempre. A foto é copiada da rede social. <b>Defesa:</b> ligue para o número antigo ou faça uma pergunta que só a pessoa saberia responder.</p>
+
+<div class="msg zap"><span class="de">WhatsApp de “Loja de Anúncios”</span>Olá! Vi seu anúncio do sofá. Para validar seu cadastro na plataforma, enviei um código de 6 dígitos por SMS. Pode me passar?</div>
+<p><b>Sinais:</b> pede o código que chegou por SMS. Esse código é o de ativação do <b>seu</b> WhatsApp em outro aparelho. Se você passar, o golpista assume sua conta e pede dinheiro aos seus contatos. É a regra de ouro da aula 2: <b>código não se passa para ninguém</b>.</p>
+
+<div class="msg"><span class="de">Ligação: aparece o nome do banco no identificador</span>“Aqui é do setor de segurança do Banco Fictício. Detectamos um Pix suspeito na sua conta. Para proteger seu dinheiro, vamos transferir o saldo para uma conta segura. Também preciso que instale um aplicativo para nossa equipe acompanhar.”</div>
+<p><b>Este é o golpe da falsa central.</b> Segundo a FEBRABAN (federação dos bancos), os golpistas imitam a música de espera, passam a ligação de “setor” em “setor” e conseguem até fazer aparecer o número do banco na tela. Mas bancos <b>não</b> ligam pedindo senha ou código, <b>não</b> pedem transferência para “conta segura” e <b>não</b> pedem para instalar aplicativo de acesso remoto. <b>Defesa:</b> desligue e ligue você mesmo para o número que está no verso do cartão ou no app oficial, de preferência de outro telefone.</p>
+
+<p>Outras iscas frequentes: boleto falso enviado por e-mail, “taxa” para liberar uma entrega, falso emprego que pede pagamento, QR code de Pix colado por cima do verdadeiro, “Pix enviado por engano” pedindo devolução para outra chave e anúncios com preço bom demais.</p>
+
+<h2 id="link">4. Como ler um link</h2>
+<p>O nome do site, chamado <b>domínio</b>, fica entre o <code>://</code> e a <b>primeira</b> barra <code>/</code>. E ele se lê <b>de trás para frente</b>: o que manda é o final.</p>
+<pre><code>https://bancoficticio.com.br/cartoes         → site: bancoficticio.com.br  ✔
+https://app.bancoficticio.com.br/login       → site: bancoficticio.com.br  ✔ (subdomínio "app")
+https://bancoficticio.com.br.cancelar-compra.top/seg
+                                             → site: cancelar-compra.top   ✘
+https://bancoficticlo.com.br/login           → "cl" no lugar de "ci"      ✘</code></pre>
+<p>No terceiro exemplo, <code>bancoficticio.com.br</code> está no começo só para enganar. O site real é <code>cancelar-compra.top</code>. No quarto, trocaram uma letra parecida.</p>
+<figure>
+  <img src="assets/golpe.svg" alt="Fluxo de decisão: mensagem inesperada; se pede pressa, dinheiro, código, senha ou link, pare; confirme por outro canal; se não era verdade, bloqueie, denuncie e avise.">
+  <figcaption>O caminho seguro diante de qualquer mensagem suspeita: parar e confirmar por um canal que <b>você</b> escolheu.</figcaption>
+</figure>
+<div class="armadilha"><b>Armadilhas comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li>Achar que o cadeado no navegador garante que o site é honesto. Ele só garante que a conexão é criptografada (aula 4). Site de golpe também tem cadeado.</li>
+  <li>Confiar no nome que aparece no identificador de chamadas ou no remetente do e-mail: ambos podem ser falsificados.</li>
+  <li>Clicar no link “só para ver”. Na dúvida, abra o app oficial ou digite o endereço você mesmo.</li>
+</ul></div>
+
+<h2 id="fazer">5. O que fazer</h2>
+<p><b>Antes</b> (prevenção):</p>
+<ul>
+  <li>Ative a verificação em duas etapas no WhatsApp (procure por “verificação em duas etapas” nas configurações da conta).</li>
+  <li>Combine uma <b>palavra-código</b> com a família para pedidos de dinheiro.</li>
+  <li>Acesse banco e lojas pelo app oficial ou digitando o endereço, nunca pelo link da mensagem.</li>
+</ul>
+<p><b>Se caiu no golpe</b> (vale para você e para quem pedir ajuda):</p>
+<ol>
+  <li><b>Avise o banco imediatamente</b> pelo canal oficial. Se foi Pix, peça a contestação pelo <b>MED</b> (Mecanismo Especial de Devolução, criado pelo Banco Central). Quanto mais rápido, maior a chance de recuperar o dinheiro.</li>
+  <li><b>Troque as senhas</b> que foram digitadas no site falso, começando pelo e-mail, e confira se o MFA continua ativo.</li>
+  <li><b>Registre um boletim de ocorrência</b> (muitos estados permitem pela internet).</li>
+  <li><b>Avise seus contatos</b> se sua conta de WhatsApp ou rede social foi clonada.</li>
+  <li>Sem vergonha: golpes são feitos por profissionais. Falar sobre o caso ajuda outras pessoas.</li>
+</ol>
+<div class="armadilha"><b>E simular golpes para “testar” os amigos?</b>
+Não envie mensagens falsas para ninguém, nem “de brincadeira”. Empresas fazem simulações de phishing apenas com autorização e regras claras. Usar dados ou contas de outras pessoas sem autorização pode configurar crime.</div>
+
+<h2 id="praticar">6. Pratique</h2>
+<p>Vamos ensinar o computador a ler um link do jeito que você aprendeu. O Python tem o módulo <code>urllib.parse</code>, que separa as partes de um endereço.</p>
+
+<div class="py" data-id="seguranca-basica/03-phishing-e-engenharia-social-demo" data-titulo="Experimente">
+  <p class="py-enunciado">Rode e observe que <code>hostname</code> é exatamente o nome do site, entre <code>://</code> e a primeira barra. Teste outros endereços.</p>
+  <textarea class="py-codigo">from urllib.parse import urlparse
+
+partes = urlparse("https://bancoficticio.com.br.cancelar-compra.top/seg?id=9")
+print("protocolo:", partes.scheme)
+print("site:", partes.hostname)
+print("caminho:", partes.path)</textarea>
+</div>
+
+<div class="py" data-id="seguranca-basica/03-phishing-e-engenharia-social-ex1" data-titulo="Exercício 1 · Extraia o site">
+  <p class="py-enunciado">Escreva <code>extrair_site(url)</code> que devolve o <code>hostname</code> do endereço, em letras minúsculas. Exemplo: <code>extrair_site("https://App.BancoFicticio.com.br/login")</code> devolve <code>"app.bancoficticio.com.br"</code>.</p>
+  <textarea class="py-codigo">from urllib.parse import urlparse
+
+def extrair_site(url):
+    pass
+
+print(extrair_site("https://App.BancoFicticio.com.br/login"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert extrair_site("https://App.BancoFicticio.com.br/login") == "app.bancoficticio.com.br", "Deveria devolver 'app.bancoficticio.com.br'."
+assert extrair_site("https://bancoficticio.com.br.cancelar-compra.top/seg") == "bancoficticio.com.br.cancelar-compra.top", "O site completo vai até a primeira barra."
+assert extrair_site("http://exemplo.com.br") == "exemplo.com.br", "Funciona também sem caminho no fim."
+  </script>
+  <details><summary>Dica</summary><p><code>urlparse(url).hostname</code> já devolve o site. Em geral ele já vem em minúsculas, mas use <code>.lower()</code> para garantir.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>from urllib.parse import urlparse
+
+def extrair_site(url):
+    return urlparse(url).hostname.lower()
+
+print(extrair_site("https://App.BancoFicticio.com.br/login"))</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/03-phishing-e-engenharia-social-ex2" data-titulo="Exercício 2 · É do site oficial?">
+  <p class="py-enunciado">Escreva <code>e_oficial(url, oficial)</code> que devolve <code>True</code> se o site do link for <b>igual</b> ao oficial ou um <b>subdomínio</b> dele (termina com <code>"." + oficial</code>), e <code>False</code> nos outros casos. Atenção: <code>bancoficticio.com.br.cancelar-compra.top</code> <b>não</b> é oficial, e <code>falsobancoficticio.com.br</code> também não.</p>
+  <textarea class="py-codigo">from urllib.parse import urlparse
+
+def e_oficial(url, oficial):
+    site = urlparse(url).hostname.lower()
+    # compare site com oficial
+
+
+links = [
+    "https://bancoficticio.com.br/cartoes",
+    "https://app.bancoficticio.com.br/login",
+    "https://bancoficticio.com.br.cancelar-compra.top/seg",
+    "https://falsobancoficticio.com.br/login",
+]
+for link in links:
+    print(e_oficial(link, "bancoficticio.com.br"), link)</textarea>
+  <script type="text/x-python" class="py-testes">
+of = "bancoficticio.com.br"
+assert e_oficial("https://bancoficticio.com.br/cartoes", of) is True, "O próprio domínio oficial deveria dar True."
+assert e_oficial("https://app.bancoficticio.com.br/login", of) is True, "Subdomínio (app.) do oficial deveria dar True."
+assert e_oficial("https://bancoficticio.com.br.cancelar-compra.top/seg", of) is False, "Domínio oficial no COMEÇO não vale: o site real é cancelar-compra.top."
+assert e_oficial("https://falsobancoficticio.com.br/login", of) is False, "'falsobancoficticio.com.br' só termina com o texto do oficial, mas não é subdomínio. Use '.' + oficial."
+assert e_oficial("https://BANCOFICTICIO.com.br/", of) is True, "Compare em minúsculas."
+assert e_oficial("https://bancoficticlo.com.br/login", of) is False, "Letra trocada não é oficial."
+  </script>
+  <details><summary>Dica</summary><p>Devolva <code>site == oficial or site.endswith("." + oficial)</code>. O ponto antes do oficial é o que impede o caso <code>falsobancoficticio.com.br</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>from urllib.parse import urlparse
+
+def e_oficial(url, oficial):
+    site = urlparse(url).hostname.lower()
+    return site == oficial or site.endswith("." + oficial)
+
+links = [
+    "https://bancoficticio.com.br/cartoes",
+    "https://app.bancoficticio.com.br/login",
+    "https://bancoficticio.com.br.cancelar-compra.top/seg",
+    "https://falsobancoficticio.com.br/login",
+]
+for link in links:
+    print(e_oficial(link, "bancoficticio.com.br"), link)</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/03-phishing-e-engenharia-social-ex3" data-titulo="Exercício 3 · Detector de sinais de golpe">
+  <p class="py-enunciado">O dicionário <code>SINAIS</code> liga cada tipo de sinal a palavras que costumam aparecer nele. Escreva <code>sinais_encontrados(mensagem)</code> que devolve a <b>lista dos tipos de sinal</b> presentes na mensagem (comparando em minúsculas), na ordem do dicionário. Depois escreva <code>parece_golpe(mensagem)</code> que devolve <code>True</code> se houver <b>2 ou mais</b> tipos de sinal.</p>
+  <textarea class="py-codigo">SINAIS = {
+    "urgência": ["agora", "hoje", "urgente", "bloqueada", "última chance"],
+    "dinheiro": ["pix", "boleto", "transferência", "conta segura"],
+    "código ou senha": ["código", "senha", "token"],
+    "link": ["http", "clique", "acesse"],
+}
+
+def sinais_encontrados(mensagem):
+    texto = mensagem.lower()
+    encontrados = []
+    # para cada tipo e lista de palavras em SINAIS.items():
+    #   se alguma palavra estiver no texto, adicione o tipo em encontrados
+    return encontrados
+
+def parece_golpe(mensagem):
+    pass
+
+msg = "URGENTE: sua conta será bloqueada. Acesse http://exemplo.top e confirme sua senha."
+print(sinais_encontrados(msg))
+print(parece_golpe(msg))</textarea>
+  <script type="text/x-python" class="py-testes">
+m1 = "URGENTE: sua conta será bloqueada. Acesse http://exemplo.top e confirme sua senha."
+assert sinais_encontrados(m1) == ["urgência", "código ou senha", "link"], f"Esperado ['urgência', 'código ou senha', 'link'], veio {sinais_encontrados(m1)}"
+assert parece_golpe(m1) is True, "Com 3 sinais, parece_golpe deveria devolver True."
+m2 = "Oi! Vamos almoçar amanhã?"
+assert sinais_encontrados(m2) == [], "Uma mensagem comum não deveria ter sinais."
+assert parece_golpe(m2) is False, "Sem sinais, parece_golpe deveria devolver False."
+m3 = "Me passa o código que chegou aí, por favor"
+assert sinais_encontrados(m3) == ["código ou senha"], "Só um sinal aqui."
+assert parece_golpe(m3) is False, "Com 1 sinal só, devolva False (mas desconfie mesmo assim!)."
+assert parece_golpe("Preciso de um PIX hoje") is True, "Pix + hoje são 2 sinais: deveria ser True."
+  </script>
+  <details><summary>Dica</summary><p>Use dois laços: <code>for tipo, palavras in SINAIS.items():</code> e, dentro, <code>for p in palavras:</code> com <code>if p in texto:</code>. Ao achar, faça <code>encontrados.append(tipo)</code> e <code>break</code> para não repetir o tipo. Em <code>parece_golpe</code>, use <code>len(sinais_encontrados(mensagem)) &gt;= 2</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>SINAIS = {
+    "urgência": ["agora", "hoje", "urgente", "bloqueada", "última chance"],
+    "dinheiro": ["pix", "boleto", "transferência", "conta segura"],
+    "código ou senha": ["código", "senha", "token"],
+    "link": ["http", "clique", "acesse"],
+}
+
+def sinais_encontrados(mensagem):
+    texto = mensagem.lower()
+    encontrados = []
+    for tipo, palavras in SINAIS.items():
+        for p in palavras:
+            if p in texto:
+                encontrados.append(tipo)
+                break
+    return encontrados
+
+def parece_golpe(mensagem):
+    return len(sinais_encontrados(mensagem)) &gt;= 2
+
+msg = "URGENTE: sua conta será bloqueada. Acesse http://exemplo.top e confirme sua senha."
+print(sinais_encontrados(msg))
+print(parece_golpe(msg))</code></pre></details>
+</div>
+<p>Um detector de palavras como esse é só um ponto de partida: golpistas mudam o texto o tempo todo, e mensagens legítimas também falam “hoje” e “Pix”. Filtros reais combinam muitos sinais. Para você, a regra continua sendo: <b>na dúvida, confirme por outro canal</b>.</p>
+
+<div class="atividade" data-id="seguranca-basica/03-phishing-e-engenharia-social-at1"><b>Atividade 1 · Caça aos sinais na sua caixa de entrada</b>
+<ol>
+  <li>Abra a pasta de spam do seu e-mail ou as mensagens de SMS de números desconhecidos. <b>Não clique em nenhum link.</b></li>
+  <li>Escolha 3 mensagens suspeitas. Para cada uma, anote os sinais da seção 2 que aparecem.</li>
+  <li>No computador, passe o mouse sobre um link (sem clicar) e veja na barra inferior do navegador o endereço real. Use a regra da seção 4 para dizer qual é o site de verdade.</li>
+  <li>Marque as mensagens como spam ou phishing e apague-as.</li>
+</ol>
+<b>Resultado esperado:</b> você encontra pelo menos 2 sinais por mensagem e percebe que o site real do link quase nunca é o da empresa citada.</div>
+
+<div class="atividade" data-id="seguranca-basica/03-phishing-e-engenharia-social-at2"><b>Atividade 2 · Blinde seu WhatsApp e combine uma palavra-código</b>
+<ol>
+  <li>No WhatsApp, vá em Configurações → Conta e procure <b>verificação em duas etapas</b>. Ative e crie o PIN (ou senha) e cadastre um e-mail de recuperação.</li>
+  <li>Combine com sua família uma palavra-código para qualquer pedido de dinheiro por mensagem.</li>
+  <li>Explique para uma pessoa próxima (de preferência alguém mais velho ou menos acostumado com tecnologia) o golpe da falsa central e a regra “desligue e ligue você mesmo”.</li>
+</ol>
+<b>Resultado esperado:</b> ao reinstalar o WhatsApp em outro aparelho, ele pedirá o PIN além do código por SMS. E você terá compartilhado o que aprendeu.</div>
+
+<h2 id="videos">7. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=y_SsYor1tsA" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/y_SsYor1tsA/hqdefault.jpg" alt="" loading="lazy"><span>Fantástico: Como funciona o golpe da 'falsa central bancária'<small>g1 · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=tpnyERekUzA" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/tpnyERekUzA/hqdefault.jpg" alt="" loading="lazy"><span>Como funciona o Golpe da Falsa Central Telefônica<small>FEBRABAN · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=qnlnvGGZWR4" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/qnlnvGGZWR4/hqdefault.jpg" alt="" loading="lazy"><span>Cyber Segurança: O que é Phishing?<small>Senai São Paulo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://cartilha.cert.br/fasciculos/golpes/fasciculo-golpes.pdf" target="_blank" rel="noopener">Fascículo “Golpes” da Cartilha do CERT.br</a> (PDF): os golpes mais comuns e como se proteger.</li>
+  <li><a href="https://cartilha.cert.br/fasciculos/golpes-o-que-fazer/fasciculo-golpes-o-que-fazer.pdf" target="_blank" rel="noopener">Fascículo “Golpes: o que fazer” da Cartilha do CERT.br</a> (PDF): passo a passo para quem caiu em golpe.</li>
+  <li><a href="https://portal.febraban.org.br/noticia/4471/pt-br/" target="_blank" rel="noopener">FEBRABAN: golpe da falsa central e suas versões</a>: como o golpe funciona, segundo os bancos.</li>
+</ul>
+
+<h2 id="quiz">8. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="0" data-porque="Engenharia social é manipular a pessoa para que ela mesma entregue acesso, dados ou dinheiro.">
+  <div class="q">1. O que é engenharia social?</div>
+  <button class="op">Manipular pessoas para que entreguem dados ou acesso</button>
+  <button class="op">Construir redes sociais usando técnicas de engenharia</button>
+  <button class="op">Invadir servidores explorando falhas de programação</button>
+  <button class="op">Criar senhas fortes a partir de dados das redes sociais</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O domínio é lido de trás para frente até a primeira barra. Aqui, o site real é golpe-seguro.top; o nome do banco no começo é só disfarce.">
+  <div class="q">2. Em <code>https://bancoficticio.com.br.golpe-seguro.top/login</code>, qual é o site de verdade?</div>
+  <button class="op">bancoficticio.com.br, que aparece primeiro</button>
+  <button class="op">login, que vem depois da última barra</button>
+  <button class="op">golpe-seguro.top, que fica no final do nome</button>
+  <button class="op">https, que indica a segurança do site</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Bancos não pedem transferência para conta segura nem código por telefone. Desligue e ligue você mesmo para o número oficial.">
+  <div class="q">3. Uma “central do banco” liga pedindo para você transferir o saldo para uma conta segura. O que fazer?</div>
+  <button class="op">Transferir, já que o número do banco apareceu na tela</button>
+  <button class="op">Transferir só metade do saldo para diminuir o risco</button>
+  <button class="op">Pedir o nome do atendente e seguir as instruções</button>
+  <button class="op">Desligar e ligar você mesmo no número do cartão</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O cadeado só indica que a conexão é criptografada. Sites de golpe também podem ter cadeado.">
+  <div class="q">4. O que o cadeado na barra do navegador garante?</div>
+  <button class="op">Que o site pertence a uma empresa honesta</button>
+  <button class="op">Que a conexão com aquele site é criptografada</button>
+  <button class="op">Que o site foi aprovado pelo Banco Central</button>
+  <button class="op">Que o site não tem nenhum vírus escondido</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Agir rápido aumenta a chance de bloquear o dinheiro. O banco pode abrir a contestação pelo MED do Pix.">
+  <div class="q">5. Você fez um Pix para um golpista. Qual é o primeiro passo?</div>
+  <button class="op">Esperar alguns dias para ver se o dinheiro volta</button>
+  <button class="op">Mandar mensagem ao golpista pedindo a devolução</button>
+  <button class="op">Avisar o banco na hora e pedir a contestação (MED)</button>
+  <button class="op">Apagar a conversa para não cair de novo no golpe</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

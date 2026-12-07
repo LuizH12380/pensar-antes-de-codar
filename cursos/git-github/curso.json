@@ -1,0 +1,66 @@
+{
+  "id": "git-github",
+  "titulo": "Terminal, Git e GitHub",
+  "nivel": "Para quem está começando",
+  "ordem": 2,
+  "cor": "#6B5BA8",
+  "descricao": "Use o terminal sem medo, versione seu código com Git e publique e colabore no GitHub.",
+  "extra": "atividades no seu computador",
+  "aulas": [
+    {
+      "id": "01-o-terminal",
+      "titulo": "O terminal: o que é e por que usar",
+      "arquivo": "cursos/git-github/01-o-terminal.html",
+      "minutos": 20
+    },
+    {
+      "id": "02-arquivos-e-pastas-no-terminal",
+      "titulo": "Arquivos e pastas pelo terminal",
+      "arquivo": "cursos/git-github/02-arquivos-e-pastas-no-terminal.html",
+      "minutos": 30
+    },
+    {
+      "id": "03-por-que-controle-de-versao",
+      "titulo": "Por que controle de versão",
+      "arquivo": "cursos/git-github/03-por-que-controle-de-versao.html",
+      "minutos": 15
+    },
+    {
+      "id": "04-primeiro-repositorio-e-commits",
+      "titulo": "Primeiro repositório e commits",
+      "arquivo": "cursos/git-github/04-primeiro-repositorio-e-commits.html",
+      "minutos": 30
+    },
+    {
+      "id": "05-historico-e-desfazer",
+      "titulo": "Histórico e como desfazer",
+      "arquivo": "cursos/git-github/05-historico-e-desfazer.html",
+      "minutos": 25
+    },
+    {
+      "id": "06-branches-e-merge",
+      "titulo": "Branches e merge",
+      "arquivo": "cursos/git-github/06-branches-e-merge.html",
+      "minutos": 30
+    },
+    {
+      "id": "07-github-remotos-push-pull",
+      "titulo": "GitHub: remoto, push e pull",
+      "arquivo": "cursos/git-github/07-github-remotos-push-pull.html",
+      "minutos": 30
+    },
+    {
+      "id": "08-pull-requests-e-colaboracao",
+      "titulo": "Pull requests e colaboração",
+      "arquivo": "cursos/git-github/08-pull-requests-e-colaboracao.html",
+      "minutos": 25
+    },
+    {
+      "id": "09-projeto-publicar-portfolio",
+      "titulo": "Projeto: publique seu primeiro repositório",
+      "arquivo": "cursos/git-github/09-projeto-publicar-portfolio.html",
+      "minutos": 45,
+      "tipo": "projeto"
+    }
+  ]
+}

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projeto: sua página no ar · Web e redes</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Web e redes · Aula 8 de 8 · Projeto</p>
+  <h1>Projeto: sua página no ar</h1>
+  <p class="lead">Hora de juntar tudo. Você vai criar uma página pessoal (um cartão de visitas ou um pequeno portfólio) com HTML e CSS e publicá-la de graça no GitHub Pages, com um endereço HTTPS de verdade que você pode mandar para qualquer pessoa.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#enunciado">O projeto</a></li>
+    <li><a href="#requisitos">Requisitos</a></li>
+    <li><a href="#esqueleto">Esqueleto para começar</a></li>
+    <li><a href="#etapas">Passo a passo sugerido</a></li>
+    <li><a href="#publicar">Publicando no GitHub Pages</a></li>
+    <li><a href="#pronto">Critérios de pronto</a></li>
+    <li><a href="#alem">Para ir além</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="enunciado">1. O projeto</h2>
+<p>Crie uma página pessoal de <b>uma só página</b> que apresente você: quem é, o que está estudando, o que já fez (mesmo que sejam os exercícios deste curso) e como falar com você. Depois publique no endereço <code>https://seu-usuario.github.io</code>.</p>
+<p>Repare em quanto do curso aparece aqui: você vai escrever <b>HTML</b> (aula 6) e <b>CSS</b> (aula 7), enviar os arquivos para um <b>servidor</b> (aula 1), que vai responder por <b>HTTPS</b> na porta 443 (aulas 2 e 4), num <b>subdomínio</b> de <code>github.io</code> (aula 3).</p>
+<figure>
+  <img src="assets/publicar.svg" alt="Fluxo da esquerda para a direita: a pasta no seu computador com index.html e estilo.css vai, por upload ou git push, para o repositório no GitHub chamado seu-usuario.github.io. O GitHub Pages publica em até 10 minutos no servidor do GitHub, que entrega a página por HTTPS para qualquer pessoa que abrir https://seu-usuario.github.io.">
+  <figcaption>O caminho da sua página: do seu computador para o repositório, e dele para o servidor do GitHub Pages, que a entrega por HTTPS.</figcaption>
+</figure>
+
+<div class="armadilha"><b>Antes de começar: sua página será pública</b>
+Tudo o que você publicar poderá ser visto por qualquer pessoa, e o repositório também (no plano gratuito ele precisa ser público). <b>Não coloque</b> telefone, endereço de casa, CPF nem documentos. Para contato, prefira o link do seu GitHub, do LinkedIn ou um e-mail que você use para isso. Se não quiser mostrar o rosto, use um avatar ou ilustração.</div>
+
+<h2 id="requisitos">2. Requisitos</h2>
+<p>A página precisa ter:</p>
+<ol>
+  <li><b>Estrutura completa</b>: <code>&lt;!DOCTYPE html&gt;</code>, <code>&lt;html lang="pt-BR"&gt;</code>, <code>meta charset</code>, <code>meta viewport</code> e um <code>title</code> com o seu nome.</li>
+  <li><b>Tags semânticas</b>: um <code>header</code> com o seu nome num <code>h1</code>, um <code>main</code> com pelo menos <b>duas</b> <code>section</code> (cada uma com <code>h2</code>) e um <code>footer</code>.</li>
+  <li><b>Uma imagem</b> (foto, avatar ou ilustração) com <code>alt</code> descritivo.</li>
+  <li><b>Uma lista</b> (por exemplo, o que você está estudando ou suas habilidades).</li>
+  <li><b>Pelo menos dois links</b> com texto descritivo (por exemplo, para o seu perfil do GitHub e para um projeto).</li>
+  <li><b>CSS num arquivo separado</b> (<code>estilo.css</code>), com: uma fonte escolhida, cores com bom contraste, uso de <code>padding</code>/<code>margin</code>, e <b>flexbox</b> em algum lugar (os links de contato ou os cards de projeto).</li>
+  <li><b>Responsiva</b>: legível no celular, sem barra de rolagem lateral, com pelo menos uma <b>media query</b>.</li>
+  <li><b>Publicada</b> no GitHub Pages, abrindo em <code>https://seu-usuario.github.io</code>.</li>
+</ol>
+
+<h2 id="esqueleto">3. Esqueleto para começar</h2>
+<p>Use este esqueleto no laboratório para experimentar. Aqui o CSS está num <code>&lt;style&gt;</code> só para você ver o resultado ao vivo; no seu computador, ele vai para o arquivo <code>estilo.css</code> (etapa 3).</p>
+
+<div class="html-lab" data-titulo="Esqueleto do projeto">
+<textarea><!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seu Nome · Página pessoal</title>
+  <!-- No seu computador, troque o <style> abaixo por:
+       <link rel="stylesheet" href="estilo.css"> -->
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      line-height: 1.6;
+      color: #1d2433;
+      background: #F4F7FB;
+    }
+    header, main, footer { max-width: 720px; margin: 0 auto; padding: 16px; }
+    header { display: flex; align-items: center; gap: 16px; }
+    header img { width: 96px; height: 96px; border-radius: 50%; }
+    h1 { margin: 0; color: #2F6DB5; }
+    section { background: white; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .contatos { display: flex; gap: 12px; flex-wrap: wrap; }
+    @media (max-width: 500px) {
+      header { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <!-- No seu projeto: src="foto.jpg" (o arquivo na mesma pasta) -->
+    <img src="https://github.com/octocat.png" alt="Descreva aqui a sua foto ou avatar">
+    <div>
+      <h1>Seu Nome</h1>
+      <p>Estudante de programação</p>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2>Sobre mim</h2>
+      <p>Escreva duas ou três frases sobre você e o que quer construir.</p>
+    </section>
+    <section>
+      <h2>O que estou estudando</h2>
+      <ul>
+        <li>Python</li>
+        <li>HTML e CSS</li>
+        <li>Como a web funciona</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Contato</h2>
+      <div class="contatos">
+        <a href="https://github.com/">Meu perfil no GitHub</a>
+        <a href="https://www.linkedin.com/">Meu LinkedIn</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Feito por Seu Nome, com HTML e CSS.</p>
+  </footer>
+</body>
+</html></textarea>
+</div>
+
+<h2 id="etapas">4. Passo a passo sugerido</h2>
+
+<div class="atividade" data-id="web-redes/08-at1"><b>Etapa 1 · Planeje no papel</b>
+<p>Antes de abrir o editor, rabisque num papel como a página vai ficar: o que vai no topo, quais seções, onde entram foto e links. Escreva os textos (o “Sobre mim” e a lista do que você estuda). Escolha duas ou três cores e uma fonte.</p>
+<p><b>Resultado esperado:</b> um rascunho com as seções em ordem e os textos prontos. Decidir o conteúdo antes economiza muito tempo depois.</p></div>
+
+<div class="atividade" data-id="web-redes/08-at2"><b>Etapa 2 · Escreva o HTML</b>
+<ol>
+  <li>Use a pasta <code>minha-pagina</code> das aulas 6 e 7 (ou crie uma nova). O arquivo principal precisa se chamar exatamente <code>index.html</code>: é o arquivo que o servidor entrega quando ninguém pede um caminho específico.</li>
+  <li>Copie o esqueleto, apague o <code>&lt;style&gt;</code> e coloque no lugar <code>&lt;link rel="stylesheet" href="estilo.css"&gt;</code>.</li>
+  <li>Troque os textos pelos seus. Coloque a sua imagem na pasta (por exemplo <code>foto.jpg</code>) e use <code>src="foto.jpg"</code>, com um <code>alt</code> que descreva a imagem.</li>
+  <li>Abra o <code>index.html</code> no navegador (dois cliques) e confira.</li>
+</ol>
+<p><b>Resultado esperado:</b> a página com todo o conteúdo, ainda sem estilo (fundo branco, fonte padrão). Isso é bom sinal: a estrutura funciona sozinha.</p></div>
+
+<div class="atividade" data-id="web-redes/08-at3"><b>Etapa 3 · Escreva o CSS</b>
+<ol>
+  <li>Crie <code>estilo.css</code> na mesma pasta e copie as regras do <code>&lt;style&gt;</code> do esqueleto como ponto de partida.</li>
+  <li>Mude cores, fontes e espaçamentos para ficar com a sua cara. Use o DevTools (painel Estilos) para testar valores ao vivo e depois copie os que gostar para o arquivo.</li>
+  <li>Use flexbox nos links de contato ou numa fileira de cards de projetos.</li>
+</ol>
+<p><b>Resultado esperado:</b> ao recarregar, a página aparece com o novo visual. Se nada mudou, confira o <code>href</code> do <code>link</code> e o nome do arquivo.</p></div>
+
+<div class="atividade" data-id="web-redes/08-at4"><b>Etapa 4 · Teste no tamanho de celular e revise</b>
+<ol>
+  <li>No DevTools, ligue o modo de dispositivo (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>; no macOS, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>) e escolha um celular.</li>
+  <li>Se algo estourar a largura ou ficar apertado, ajuste com uma <code>@media (max-width: ...)</code>.</li>
+  <li>Revise a acessibilidade: todas as imagens têm <code>alt</code>? Os títulos estão em ordem (<code>h1</code>, depois <code>h2</code>)? Os links dizem para onde levam? O texto tem bom contraste?</li>
+</ol>
+<p><b>Resultado esperado:</b> a página legível no tamanho de celular, sem barra de rolagem lateral.</p></div>
+
+<h2 id="publicar">5. Publicando no GitHub Pages</h2>
+<p>O <b>GitHub Pages</b> é um serviço gratuito do GitHub que hospeda sites estáticos (feitos só de HTML, CSS, imagens e JavaScript), direto de um repositório. Um <b>repositório</b> é uma pasta de projeto guardada no GitHub, com o histórico de todas as mudanças.</p>
+<p>O GitHub pode aparecer em inglês ou em português na sua conta; abaixo os nomes dos botões aparecem nas duas línguas.</p>
+
+<div class="atividade" data-id="web-redes/08-at5"><b>Etapa 5 · Publique pelo site do GitHub (sem terminal)</b>
+<ol>
+  <li><b>Crie uma conta</b> em <a href="https://github.com/" target="_blank" rel="noopener">github.com</a>, se ainda não tiver, e confirme o seu e-mail. Escolha o nome de usuário com cuidado: ele vai aparecer no endereço do site.</li>
+  <li><b>Crie o repositório</b>: no canto superior direito, clique em <b>+</b> e depois em <b>New repository</b> (Novo repositório).
+    <ul>
+      <li>Em <b>Repository name</b>, escreva exatamente <code>seu-usuario.github.io</code>, trocando <code>seu-usuario</code> pelo seu nome de usuário, <b>em letras minúsculas</b>. Ex.: se o usuário é <code>AnaSouza</code>, o nome é <code>anasouza.github.io</code>.</li>
+      <li>Deixe como <b>Public</b> (Público).</li>
+      <li>Clique em <b>Create repository</b> (Criar repositório).</li>
+    </ul></li>
+  <li><b>Envie os arquivos</b>: na página do repositório novo, clique no link <b>uploading an existing file</b> (ou em <b>Add file → Upload files</b>). Arraste <code>index.html</code>, <code>estilo.css</code> e a sua imagem. <b>Não</b> arraste a pasta inteira, só os arquivos de dentro dela: o <code>index.html</code> precisa ficar na raiz do repositório. Embaixo, clique em <b>Commit changes</b> (Confirmar alterações).</li>
+  <li><b>Ligue o Pages</b>: clique na aba <b>Settings</b> (Configurações) do repositório. Na barra lateral, em “Code and automation” (Código, planejamento e automação), clique em <b>Pages</b> (Páginas). Em <b>Build and deployment</b> → <b>Source</b>, escolha <b>Deploy from a branch</b> (Fazer implantação de um branch). Em <b>Branch</b>, escolha <code>main</code> e a pasta <code>/ (root)</code>, e clique em <b>Save</b> (Salvar).</li>
+  <li><b>Espere a publicação</b>: pode levar alguns minutos (a documentação fala em até 10). Na aba <b>Actions</b> do repositório você vê o andamento: um círculo amarelo enquanto publica e um ✓ verde quando termina. Volte em Settings → Pages: aparece o endereço do site e o botão <b>Visit site</b> (Visitar site).</li>
+  <li><b>Abra</b> <code>https://seu-usuario.github.io</code> no computador e no celular.</li>
+</ol>
+<p><b>Resultado esperado:</b> a sua página no ar, com o cadeado do HTTPS. Para atualizar depois, edite os arquivos no computador e envie de novo (Add file → Upload files, com os mesmos nomes); em poucos minutos o site muda.</p></div>
+
+<div class="atividade" data-id="web-redes/08-at6"><b>Etapa 6 (opcional) · Publique com git pelo terminal</b>
+<p>Se você já tem o <code>git</code> instalado e configurado (veja o curso de Git e GitHub da plataforma), pode publicar pelo terminal. Depois de criar o repositório vazio no site (passo 2 da etapa anterior), dentro da pasta <code>minha-pagina</code>:</p>
+<pre><code>git init
+git add index.html estilo.css foto.jpg
+git commit -m "Primeira versão da minha página"
+git branch -M main
+git remote add origin https://github.com/seu-usuario/seu-usuario.github.io.git
+git push -u origin main</code></pre>
+<p>Depois ligue o Pages em Settings → Pages (passo 4 da etapa anterior). Nas próximas mudanças, basta <code>git add</code>, <code>git commit</code> e <code>git push</code>.</p>
+<p><b>Resultado esperado:</b> os arquivos aparecem na página do repositório no GitHub e, alguns minutos depois do push, o site é atualizado.</p></div>
+
+<div class="armadilha"><b>Se o site não aparecer</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Erro 404 do GitHub</b>: o <code>index.html</code> não está na raiz (você enviou uma pasta), o nome não é exatamente <code>index.html</code>, ou a publicação ainda não terminou (confira a aba Actions).</li>
+  <li><b>Página sem estilo ou imagem quebrada</b>: o servidor do GitHub diferencia maiúsculas de minúsculas. <code>Foto.JPG</code> e <code>foto.jpg</code> são arquivos diferentes, mesmo que no seu computador funcionasse. Use nomes em minúsculas, sem espaços e sem acentos.</li>
+  <li><b>Caminhos do seu computador</b>: <code>src="C:\Users\ana\foto.jpg"</code> não existe no servidor. Use caminhos relativos, como <code>src="foto.jpg"</code>.</li>
+  <li><b>Mudança que não aparece</b>: espere uns minutos e recarregue com <kbd>Ctrl</kbd>+<kbd>F5</kbd>. Pode ser cache (aula 3 e 4).</li>
+  <li><b>Endereço errado</b>: o nome do repositório precisa ser exatamente o seu usuário em minúsculas seguido de <code>.github.io</code>. Se tiver outro nome, o site fica em <code>https://seu-usuario.github.io/nome-do-repositorio/</code>.</li>
+</ul></div>
+
+<div class="atividade" data-id="web-redes/08-at7"><b>Etapa 7 · Olhe o seu site com olhos de rede</b>
+<p>Agora que a página está no ar, use o que aprendeu no curso para investigar o seu próprio site:</p>
+<ol>
+  <li>No terminal: <code>nslookup seu-usuario.github.io</code>. Você vai ver os IPs dos servidores do GitHub que entregam a sua página.</li>
+  <li>No terminal: <code>curl -I https://seu-usuario.github.io</code>. A primeira linha deve ter o status <code>200</code>, e os cabeçalhos mostram <code>content-type: text/html</code>.</li>
+  <li>No navegador, DevTools → aba Rede, recarregue: veja as requisições para <code>index.html</code> (ou só <code>/</code>), <code>estilo.css</code> e a imagem, cada uma com o seu status.</li>
+</ol>
+<p><b>Resultado esperado:</b> você reconhecendo, no seu próprio site, o DNS, o HTTP, os códigos de status e os cabeçalhos que estudou.</p></div>
+
+<h2 id="pronto">6. Critérios de pronto</h2>
+<p>O projeto está pronto quando você consegue marcar todos os itens:</p>
+<ul>
+  <li>☐ O endereço <code>https://seu-usuario.github.io</code> abre a página, com cadeado, no computador e no celular.</li>
+  <li>☐ O <code>title</code> da aba tem o seu nome e o <code>html</code> tem <code>lang="pt-BR"</code>.</li>
+  <li>☐ Há <code>header</code>, <code>main</code> com duas ou mais <code>section</code>, e <code>footer</code>; um único <code>h1</code>; títulos em ordem.</li>
+  <li>☐ Toda imagem tem <code>alt</code> descritivo e todos os links têm texto que faz sentido sozinho.</li>
+  <li>☐ O CSS está em <code>estilo.css</code>, usa flexbox em algum lugar e tem pelo menos uma media query.</li>
+  <li>☐ No modo celular do DevTools não aparece barra de rolagem lateral.</li>
+  <li>☐ O console do DevTools (aba Console) não mostra erros, e a aba Rede não mostra nenhum <code>404</code>.</li>
+  <li>☐ Não há dados pessoais sensíveis na página.</li>
+</ul>
+
+<h2 id="alem">7. Para ir além</h2>
+<ul>
+  <li><b>Uma seção de projetos</b> com cards (flexbox com <code>flex-wrap</code>), cada um com título, descrição curta e link.</li>
+  <li><b>Fonte do Google Fonts</b>: escolha uma em fonts.google.com e siga as instruções para incluir o <code>&lt;link&gt;</code> no <code>head</code>.</li>
+  <li><b>Tema escuro automático</b>: pesquise a media query <code>prefers-color-scheme: dark</code> na MDN.</li>
+  <li><b>Uma segunda página</b> (por exemplo, <code>projetos.html</code>) com links entre as duas.</li>
+  <li><b>Favicon</b>: o ícone da aba. Pesquise <code>&lt;link rel="icon"&gt;</code>.</li>
+  <li><b>Um README.md</b> no repositório explicando o que é o projeto.</li>
+  <li><b>Domínio próprio</b>: com um domínio registrado (como no Registro.br), dá para configurar o GitHub Pages para responder nele. Releia a aula 3 sobre registros DNS: o GitHub pede um CNAME ou registros A.</li>
+</ul>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=_jI3782DGDc" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/_jI3782DGDc/hqdefault.jpg" alt="" loading="lazy"><span>Hospedando site gratuitamente com GitHub Pages - @Curso em Vídeo HTML5 e CSS3<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=myQuetgSEsY" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/myQuetgSEsY/hqdefault.jpg" alt="" loading="lazy"><span>GITHUB // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+</div>
+<p>Atenção: a tela do GitHub mudou um pouco desde que o vídeo do Curso em Vídeo foi gravado. Se algo estiver diferente, siga o passo a passo desta aula e a documentação oficial abaixo.</p>
+<ul>
+  <li><a href="https://docs.github.com/pt/pages/quickstart" target="_blank" rel="noopener">Início rápido para GitHub Pages (documentação oficial, em português)</a></li>
+  <li><a href="https://docs.github.com/pt/pages/getting-started-with-github-pages/creating-a-github-pages-site" target="_blank" rel="noopener">Criar um site do GitHub Pages (documentação oficial, em português)</a></li>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Getting_started/Your_first_website/Publishing_your_website" target="_blank" rel="noopener">Publicando seu site (MDN, em português)</a></li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="Para um site de usuário, o repositório precisa se chamar seu-usuario.github.io, em minúsculas.">
+  <div class="q">1. Seu usuário no GitHub é <code>anasouza</code>. Qual deve ser o nome do repositório para o site abrir em <code>https://anasouza.github.io</code>?</div>
+  <button class="op"><code>minha-pagina</code></button>
+  <button class="op"><code>github-pages</code></button>
+  <button class="op"><code>anasouza.github.io</code></button>
+  <button class="op"><code>www.anasouza.com</code></button>
+</div>
+<div class="quiz" data-certa="0" data-porque="index.html é o arquivo que o servidor entrega quando o endereço não pede um arquivo específico. Ele precisa estar na raiz do repositório.">
+  <div class="q">2. Por que o arquivo principal precisa se chamar <code>index.html</code>?</div>
+  <button class="op">Porque é o arquivo entregue quando nenhum caminho é pedido</button>
+  <button class="op">Porque o GitHub apaga arquivos com outros nomes</button>
+  <button class="op">Porque só arquivos chamados index aceitam CSS</button>
+  <button class="op">Porque o DNS só encontra arquivos com esse nome</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="O servidor diferencia maiúsculas de minúsculas: Foto.JPG e foto.jpg são arquivos diferentes.">
+  <div class="q">3. No seu computador a imagem aparecia, mas no GitHub Pages ela está quebrada. O HTML usa <code>src="foto.jpg"</code> e o arquivo se chama <code>Foto.JPG</code>. O que houve?</div>
+  <button class="op">O GitHub Pages não aceita imagens no formato JPG</button>
+  <button class="op">Imagens só funcionam se estiverem numa pasta images</button>
+  <button class="op">O HTTPS bloqueia imagens enviadas pelo navegador</button>
+  <button class="op">O servidor diferencia maiúsculas de minúsculas nos nomes</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Na conta gratuita, o repositório do GitHub Pages precisa ser público, e o site também é público: qualquer pessoa pode ver.">
+  <div class="q">4. O que é importante lembrar sobre o que você coloca na página e no repositório?</div>
+  <button class="op">Só quem tem o link exato consegue ver a página</button>
+  <button class="op">Tudo fica público, então evite dados pessoais sensíveis</button>
+  <button class="op">O GitHub esconde automaticamente e-mails e telefones</button>
+  <button class="op">O conteúdo some sozinho depois de 30 dias no ar</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="A publicação leva alguns minutos (até 10, segundo a documentação) e o navegador pode estar mostrando a versão em cache.">
+  <div class="q">5. Você enviou uma mudança e o site continua igual. Qual é a primeira coisa a fazer?</div>
+  <button class="op">Apagar o repositório e criar outro com o mesmo nome</button>
+  <button class="op">Trocar o nome de usuário da sua conta no GitHub</button>
+  <button class="op">Ver na aba Actions se terminou e recarregar sem cache</button>
+  <button class="op">Registrar um domínio próprio para o site atualizar</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/html-lab.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Falhas comuns na web (OWASP Top 10) · Segurança básica</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+  .tabela-owasp { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .93rem; }
+  .tabela-owasp th, .tabela-owasp td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  .tabela-owasp th { background: var(--accent-soft); }
+  .tabela-owasp td:first-child { white-space: nowrap; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Segurança básica · Aula 6 de 8</p>
+  <h1>Falhas comuns na web (OWASP Top 10)</h1>
+  <p class="lead">Nesta aula você vai conhecer a lista mais famosa de falhas de segurança em aplicações web, o OWASP Top 10, na edição 2025. Para cada categoria importante, você verá um exemplo simples do erro e de como evitá-lo, e vai programar três defesas em Python.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#owasp">O que é a OWASP e o Top 10</a></li>
+    <li><a href="#lista">A lista de 2025 em uma tabela</a></li>
+    <li><a href="#a01">A01: Controle de Acesso Quebrado</a></li>
+    <li><a href="#a02">A02: Configuração Insegura</a></li>
+    <li><a href="#a03">A03: Cadeia de Suprimentos de Software</a></li>
+    <li><a href="#a04a05">A04 e A05: Criptografia e Injeção</a></li>
+    <li><a href="#a07">A07: Falhas de Autenticação</a></li>
+    <li><a href="#a10">A10: Condições Excepcionais</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="owasp">1. O que é a OWASP e o Top 10</h2>
+<p>A <b>OWASP</b> (<i>Open Worldwide Application Security Project</i>) é uma fundação sem fins lucrativos que produz material aberto e gratuito sobre segurança de aplicações. Seu documento mais conhecido é o <b>OWASP Top 10</b>: uma lista das dez categorias de risco mais importantes em aplicações web, montada a partir de dados de testes reais e de pesquisa com profissionais.</p>
+<p>A edição mais recente, publicada no site oficial <a href="https://top10.owasp.org/2025/pt-BR/" target="_blank" rel="noopener">top10.owasp.org</a> (que tem tradução para português do Brasil), é a <b>OWASP Top 10:2025</b>. Em relação à edição anterior, de 2021, ela trouxe duas categorias novas ou ampliadas (A03 e A10) e mudou a ordem de várias outras.</p>
+<div class="ideia"><b>Ideia central</b>
+O Top 10 não é uma lista de “ataques da moda”. É um mapa de <b>tipos de erro</b> que programadores repetem há anos. Conhecer o mapa ajuda você a não cair nos mesmos buracos.</div>
+<div class="armadilha"><b>Lembrete de ética e lei</b>
+Os exemplos desta aula mostram falhas para você <b>evitar no seu código</b>. Não saia testando sites de outras pessoas (por exemplo, trocando números na barra de endereço para ver dados alheios). Acessar sistemas de terceiros sem autorização é crime (art. 154-A do Código Penal, incluído pela Lei 12.737/2012). Para treinar ataque, use apenas ambientes seus ou laboratórios feitos para isso.</div>
+
+<h2 id="lista">2. A lista de 2025 em uma tabela</h2>
+<table class="tabela-owasp">
+  <tr><th>Código</th><th>Categoria (nome oficial em pt-BR)</th><th>Em uma frase</th></tr>
+  <tr><td>A01</td><td>Controle de Acesso Quebrado</td><td>O usuário consegue ver ou fazer o que não deveria.</td></tr>
+  <tr><td>A02</td><td>Configuração Insegura</td><td>O sistema foi instalado ou configurado de forma descuidada.</td></tr>
+  <tr><td>A03</td><td>Falhas na Cadeia de Suprimentos de Software</td><td>O problema vem das bibliotecas e ferramentas que você usa.</td></tr>
+  <tr><td>A04</td><td>Falhas Criptográficas</td><td>Dados sensíveis sem proteção, ou com proteção fraca.</td></tr>
+  <tr><td>A05</td><td>Injeção</td><td>Dados do usuário viram comandos (SQL, HTML, sistema).</td></tr>
+  <tr><td>A06</td><td>Design Inseguro</td><td>A falha está no projeto, antes mesmo do código.</td></tr>
+  <tr><td>A07</td><td>Falhas de Autenticação</td><td>Login fácil de burlar ou de adivinhar.</td></tr>
+  <tr><td>A08</td><td>Falhas de Integridade de Software ou de Dados</td><td>O sistema confia em código ou dados sem conferir a origem.</td></tr>
+  <tr><td>A09</td><td>Falhas de Registro e Monitoramento de Segurança</td><td>Ninguém registra nem percebe que um ataque está acontecendo.</td></tr>
+  <tr><td>A10</td><td>Tratamento Incorreto de Condições Excepcionais</td><td>Erros inesperados deixam o sistema num estado inseguro.</td></tr>
+</table>
+<p>Nas próximas seções, vamos ver as que mais aparecem no dia a dia de quem está começando.</p>
+
+<h2 id="a01">3. A01: Controle de Acesso Quebrado</h2>
+<p><b>Autenticação</b> responde “quem é você?”. <b>Autorização</b> (ou controle de acesso) responde “você pode fazer isto?”. A01 é quando a segunda pergunta não é feita direito. Ela está em primeiro lugar no Top 10.</p>
+<p><b>Exemplo:</b> numa loja virtual, você vê seu pedido em <code>/pedidos/1042</code>. Se o servidor só confere se você está logado, mas não se o pedido 1042 é <b>seu</b>, qualquer cliente logado vê os pedidos dos outros trocando o número.</p>
+<div class="analogia"><b>Analogia</b>
+É um hotel que confere se você é hóspede na entrada, mas cuja chave abre qualquer quarto. Estar dentro do hotel não deveria dar acesso ao quarto 305 se você está no 112.</div>
+<p><b>Como evitar:</b> em <b>toda</b> ação, o servidor confere se aquele usuário tem permissão sobre aquele recurso. Negar por padrão e liberar só o necessário (o <b>menor privilégio</b>, que você verá na aula 7). Esconder o botão na tela não basta: a verificação tem que estar no servidor. Na edição 2025, a falha chamada SSRF (quando o servidor é induzido a acessar endereços internos em nome do atacante) passou a fazer parte desta categoria.</p>
+
+<h2 id="a02">4. A02: Configuração Insegura</h2>
+<p>O código pode estar ótimo e o sistema, ainda assim, vulnerável por causa de <b>configuração</b>. Exemplos:</p>
+<ul>
+  <li>Painel de administração com usuário e senha padrão (<code>admin</code>/<code>admin</code>).</li>
+  <li>Modo de depuração ligado em produção, mostrando mensagens de erro detalhadas, com trechos de código e nomes de tabelas.</li>
+  <li>Arquivos de backup ou o <code>.env</code> acessíveis pela internet.</li>
+  <li>Permissões abertas demais num serviço de armazenamento na nuvem.</li>
+</ul>
+<p><b>Como evitar:</b> trocar todas as senhas padrão, desligar o que não usa, mostrar mensagens de erro genéricas para o usuário (o detalhe vai para o registro interno) e revisar configurações com uma lista de verificação.</p>
+
+<h2 id="a03">5. A03: Falhas na Cadeia de Suprimentos de Software</h2>
+<p>Quase todo projeto usa <b>dependências</b>: bibliotecas escritas por outras pessoas, instaladas com <code>pip</code> ou <code>npm</code>. A <b>cadeia de suprimentos</b> é tudo o que entra no seu software sem ser escrito por você: bibliotecas, ferramentas de build, extensões. Esta categoria amplia a antiga “componentes vulneráveis e desatualizados”.</p>
+<ul>
+  <li>Uma biblioteca antiga com falha conhecida e já corrigida em versões novas.</li>
+  <li>Um pacote malicioso com nome quase igual ao de um famoso, esperando um erro de digitação.</li>
+  <li>Uma biblioteca legítima cuja conta do mantenedor foi invadida, publicando uma versão adulterada.</li>
+</ul>
+<p><b>Como evitar:</b> instalar só o que precisa, conferir o nome exato do pacote, manter tudo atualizado e usar ferramentas que avisam sobre falhas conhecidas, como o <b>Dependabot</b> do GitHub, que você vai ativar na aula 8.</p>
+
+<h2 id="a04a05">6. A04 e A05: Criptografia e Injeção</h2>
+<p><b>A04 (Falhas Criptográficas)</b> você já conhece da aula 4: site sem HTTPS, senhas guardadas em texto puro ou com hash rápido sem salt, algoritmos antigos, chaves expostas no código (aula 5).</p>
+<p><b>A05 (Injeção)</b> acontece quando um dado digitado pelo usuário é colado dentro de um comando e passa a ser interpretado <b>como parte do comando</b>. O exemplo clássico é a <b>SQL injection</b>, em que alguém digita um pedaço de SQL num campo de login. Outro é o <b>XSS</b>, em que alguém injeta HTML ou JavaScript numa página. A aula 7 é dedicada a isso: você vai ver a SQL injection funcionar num banco de mentira e corrigir com consultas parametrizadas.</p>
+
+<h2 id="a07">7. A07: Falhas de Autenticação</h2>
+<p>Erros no processo de login, por exemplo:</p>
+<ul>
+  <li>Permitir tentativas infinitas de senha, o que facilita a força bruta e o teste de senhas vazadas (aula 2).</li>
+  <li>Aceitar senhas como <code>123456</code> e não oferecer MFA.</li>
+  <li>Mensagens que entregam pistas: “usuário não existe” versus “senha errada” revela quais e-mails têm conta.</li>
+  <li>Sessão que nunca expira, ou que continua válida depois do logout.</li>
+</ul>
+<p><b>Como evitar:</b> limitar tentativas, comparar senhas novas com listas de senhas vazadas, oferecer MFA, usar uma mensagem única como “usuário ou senha inválidos” e encerrar sessões de verdade.</p>
+
+<h2 id="a10">8. A10: Tratamento Incorreto de Condições Excepcionais</h2>
+<p>Categoria nova em 2025. Programas encontram situações inesperadas: banco fora do ar, arquivo faltando, valor estranho. A pergunta é: <b>quando dá erro, o sistema fica no lado seguro?</b></p>
+<pre><code>def pode_acessar(usuario):
+    try:
+        return consultar_permissao(usuario)
+    except Exception:
+        return True    <span class="c"># ✘ "falha aberta": deu erro, libera tudo</span></code></pre>
+<p>Se o serviço de permissões cair, esse código libera todo mundo. O correto é <b>falhar fechado</b>: diante de erro, negar o acesso, desfazer operações pela metade e registrar o problema. Outro erro desta categoria é mostrar o erro técnico completo para o usuário, o que dá pistas ao atacante.</p>
+<div class="analogia"><b>Analogia</b>
+Quando falta energia, a porta do cofre do banco deve continuar <b>trancada</b>, não abrir sozinha. Já a porta de saída de emergência deve abrir. Cada sistema precisa decidir qual é o lado seguro, e para dados e dinheiro quase sempre é ficar fechado.</div>
+<p><b>As outras três, rapidamente:</b> <b>A06 (Design Inseguro)</b>: a falha está na ideia, por exemplo um “esqueci minha senha” que só pergunta a cidade de nascimento. <b>A08 (Integridade)</b>: o sistema aceita atualizações ou dados sem conferir assinatura ou origem (lembra do hash e da assinatura da aula 4?). <b>A09 (Registro e Monitoramento)</b>: ninguém percebe 10 mil tentativas de login numa madrugada porque nada é registrado nem gera alerta.</p>
+
+<h2 id="praticar">9. Pratique</h2>
+<p>Três defesas do Top 10 em miniatura, com dados de mentira.</p>
+
+<div class="py" data-id="seguranca-basica/06-vulnerabilidades-web-owasp-ex1" data-titulo="Exercício 1 · A01: quem pode ver este pedido?">
+  <p class="py-enunciado">Escreva <code>pode_ver_pedido(usuario, pedido)</code> que devolve <code>True</code> só se o usuário for o <b>dono</b> do pedido ou tiver o papel <code>"admin"</code>. Usuário <code>None</code> (não logado) nunca pode.</p>
+  <textarea class="py-codigo">pedidos = {
+    1042: {"dono": "ana", "total": 89.90},
+    1043: {"dono": "bruno", "total": 15.00},
+}
+usuarios = {
+    "ana": {"papel": "cliente"},
+    "bruno": {"papel": "cliente"},
+    "carla": {"papel": "admin"},
+}
+
+def pode_ver_pedido(usuario, pedido):
+    # usuario é um nome (ou None); pedido é um dicionário como os de cima
+    pass
+
+print(pode_ver_pedido("ana", pedidos[1042]))    # True: é dela
+print(pode_ver_pedido("ana", pedidos[1043]))    # False: é do bruno
+print(pode_ver_pedido("carla", pedidos[1043]))  # True: admin</textarea>
+  <script type="text/x-python" class="py-testes">
+assert pode_ver_pedido("ana", pedidos[1042]) is True, "A dona do pedido deve poder ver."
+assert pode_ver_pedido("ana", pedidos[1043]) is False, "Um cliente não pode ver pedido de outro cliente."
+assert pode_ver_pedido("bruno", pedidos[1043]) is True, "O bruno deve ver o próprio pedido."
+assert pode_ver_pedido("carla", pedidos[1043]) is True, "Admin pode ver qualquer pedido."
+assert pode_ver_pedido(None, pedidos[1042]) is False, "Usuário não logado (None) nunca pode."
+assert pode_ver_pedido("zeca", pedidos[1042]) is False, "Usuário desconhecido não pode (negar por padrão)."
+  </script>
+  <details><summary>Dica</summary><p>Comece negando: <code>if usuario is None or usuario not in usuarios: return False</code>. Depois: <code>return pedido["dono"] == usuario or usuarios[usuario]["papel"] == "admin"</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>pedidos = {
+    1042: {"dono": "ana", "total": 89.90},
+    1043: {"dono": "bruno", "total": 15.00},
+}
+usuarios = {
+    "ana": {"papel": "cliente"},
+    "bruno": {"papel": "cliente"},
+    "carla": {"papel": "admin"},
+}
+
+def pode_ver_pedido(usuario, pedido):
+    if usuario is None or usuario not in usuarios:
+        return False
+    return pedido["dono"] == usuario or usuarios[usuario]["papel"] == "admin"
+
+print(pode_ver_pedido("ana", pedidos[1042]))
+print(pode_ver_pedido("ana", pedidos[1043]))
+print(pode_ver_pedido("carla", pedidos[1043]))</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/06-vulnerabilidades-web-owasp-ex2" data-titulo="Exercício 2 · A07: limite de tentativas de login">
+  <p class="py-enunciado">Complete o login para bloquear a conta depois de <b>5 falhas seguidas</b>. <code>tentar_login(usuario, senha)</code> deve: devolver <code>"bloqueado"</code> se o usuário já tiver 5 falhas; devolver <code>"ok"</code> e zerar as falhas se a senha estiver certa; senão, somar 1 falha e devolver <code>"inválido"</code> (a mesma mensagem para usuário inexistente, para não dar pistas).</p>
+  <textarea class="py-codigo">SENHAS = {"ana": "pipoca janela trovao sapato"}   # num sistema real seria hash com salt (aula 4)
+falhas = {}
+LIMITE = 5
+
+def tentar_login(usuario, senha):
+    if falhas.get(usuario, 0) &gt;= LIMITE:
+        return "bloqueado"
+    # complete: senha certa -&gt; zera falhas e devolve "ok"
+    #           senão -&gt; soma 1 em falhas[usuario] e devolve "inválido"
+
+
+for chute in ["123456", "senha", "ana123", "qwerty", "brasil", "pipoca janela trovao sapato"]:
+    print(chute, "-&gt;", tentar_login("ana", chute))</textarea>
+  <script type="text/x-python" class="py-testes">
+falhas.clear()
+assert tentar_login("ana", "pipoca janela trovao sapato") == "ok", "Senha certa deve dar 'ok'."
+for i in range(4):
+    assert tentar_login("ana", "errada") == "inválido", "Senha errada deve dar 'inválido'."
+assert tentar_login("ana", "pipoca janela trovao sapato") == "ok", "Antes do limite, a senha certa funciona e zera as falhas."
+assert falhas.get("ana", 0) == 0, "Login certo deve zerar as falhas."
+for i in range(5):
+    tentar_login("ana", "errada")
+assert tentar_login("ana", "pipoca janela trovao sapato") == "bloqueado", "Depois de 5 falhas seguidas, nem a senha certa entra."
+assert tentar_login("fantasma", "x") == "inválido", "Usuário inexistente deve receber a mesma mensagem 'inválido'."
+falhas.clear()
+  </script>
+  <details><summary>Dica</summary><p>Use <code>if SENHAS.get(usuario) == senha:</code> (o <code>.get</code> devolve <code>None</code> para usuário inexistente, então nunca bate). Dentro, <code>falhas[usuario] = 0</code> e <code>return "ok"</code>. Fora, <code>falhas[usuario] = falhas.get(usuario, 0) + 1</code> e <code>return "inválido"</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>SENHAS = {"ana": "pipoca janela trovao sapato"}
+falhas = {}
+LIMITE = 5
+
+def tentar_login(usuario, senha):
+    if falhas.get(usuario, 0) &gt;= LIMITE:
+        return "bloqueado"
+    if SENHAS.get(usuario) == senha:
+        falhas[usuario] = 0
+        return "ok"
+    falhas[usuario] = falhas.get(usuario, 0) + 1
+    return "inválido"
+
+for chute in ["123456", "senha", "ana123", "qwerty", "brasil", "pipoca janela trovao sapato"]:
+    print(chute, "-&gt;", tentar_login("ana", chute))</code></pre></details>
+</div>
+<p>Repare na saída: depois de 5 chutes errados, nem a senha certa entra. Sistemas reais costumam bloquear por um tempo (por exemplo, 15 minutos) ou pedir verificação extra, para que um atacante não consiga trancar a conta de alguém para sempre.</p>
+
+<div class="py" data-id="seguranca-basica/06-vulnerabilidades-web-owasp-ex3" data-titulo="Exercício 3 · A10: falhe fechado">
+  <p class="py-enunciado">A função <code>consultar_permissao</code> às vezes dá erro (simulando um serviço fora do ar). A versão abaixo <b>falha aberta</b>. Corrija <code>pode_acessar(usuario)</code> para que, em caso de erro, devolva <code>False</code> e guarde uma mensagem na lista <code>registro</code> (um “log” simples), sem mostrar detalhes técnicos ao usuário.</p>
+  <textarea class="py-codigo">registro = []
+servico_no_ar = True
+
+def consultar_permissao(usuario):
+    if not servico_no_ar:
+        raise ConnectionError("servidor de permissões 10.0.0.5 não respondeu")
+    return usuario in ["ana", "carla"]
+
+def pode_acessar(usuario):
+    try:
+        return consultar_permissao(usuario)
+    except Exception as erro:
+        return True   # ✘ falha aberta: corrija
+
+
+print(pode_acessar("ana"))
+servico_no_ar = False
+print(pode_acessar("intruso"))
+print(registro)</textarea>
+  <script type="text/x-python" class="py-testes">
+servico_no_ar = True
+registro.clear()
+assert pode_acessar("ana") is True, "Com o serviço no ar, ana deve ter acesso."
+assert pode_acessar("intruso") is False, "Com o serviço no ar, intruso não tem acesso."
+servico_no_ar = False
+assert pode_acessar("ana") is False, "Com o serviço fora do ar, o acesso deve ser NEGADO (falhar fechado)."
+assert pode_acessar("intruso") is False, "Com o serviço fora do ar, ninguém entra."
+assert len(registro) == 2, f"Cada erro deve ser registrado na lista registro (esperado 2 itens, veio {len(registro)})."
+servico_no_ar = True
+  </script>
+  <details><summary>Dica</summary><p>No <code>except</code>, troque o <code>return True</code> por <code>registro.append(f"erro ao consultar permissão de {usuario}: {erro}")</code> seguido de <code>return False</code>. O detalhe técnico vai para o registro interno, não para a tela.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>registro = []
+servico_no_ar = True
+
+def consultar_permissao(usuario):
+    if not servico_no_ar:
+        raise ConnectionError("servidor de permissões 10.0.0.5 não respondeu")
+    return usuario in ["ana", "carla"]
+
+def pode_acessar(usuario):
+    try:
+        return consultar_permissao(usuario)
+    except Exception as erro:
+        registro.append(f"erro ao consultar permissão de {usuario}: {erro}")
+        return False
+
+print(pode_acessar("ana"))
+servico_no_ar = False
+print(pode_acessar("intruso"))
+print(registro)</code></pre></details>
+</div>
+
+<div class="atividade" data-id="seguranca-basica/06-vulnerabilidades-web-owasp-at1"><b>Atividade 1 · Leia uma categoria na fonte oficial</b>
+<ol>
+  <li>Abra a versão em português do <a href="https://top10.owasp.org/2025/pt-BR/" target="_blank" rel="noopener">OWASP Top 10:2025</a>.</li>
+  <li>Escolha uma categoria que não foi detalhada nesta aula (A06, A08 ou A09) e leia a página dela, principalmente a parte de descrição e os cenários de exemplo.</li>
+  <li>Escreva, com suas palavras, 3 frases: o que é a falha, um exemplo e uma forma de prevenir.</li>
+</ol>
+<b>Resultado esperado:</b> um pequeno resumo que você entenda daqui a um mês. Se algum termo da página for difícil, pergunte ao Professor no chat.</div>
+
+<div class="atividade" data-id="seguranca-basica/06-vulnerabilidades-web-owasp-at2"><b>Atividade 2 · Suas dependências estão atualizadas? (A03)</b>
+<ol>
+  <li>Abra o terminal num projeto seu. Se for Python, rode <code>pip list --outdated</code>. Se for JavaScript, rode <code>npm outdated</code> e depois <code>npm audit</code>.</li>
+  <li>Anote quantos pacotes estão desatualizados e se algum aviso de segurança apareceu.</li>
+  <li>Não atualize tudo às cegas: atualize um pacote, rode o projeto e confira se continua funcionando.</li>
+</ol>
+<b>Resultado esperado:</b> uma lista de pacotes com versão atual e versão mais nova. Em projetos pequenos é comum aparecer pelo menos um desatualizado. O Dependabot (aula 8) faz esse acompanhamento automaticamente.</div>
+
+<h2 id="videos">10. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=8Ao-wCaBF6o" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/8Ao-wCaBF6o/hqdefault.jpg" alt="" loading="lazy"><span>O Que é o OWASP TOP 10?<small>Guia Anônima · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=WYSXGax0r5w" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/WYSXGax0r5w/hqdefault.jpg" alt="" loading="lazy"><span>Essas são as PIORES FALHAS! OWASP Top 10 2025 - Hacker Profissional Explica TUDO<small>Solyd Offensive Security · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=OzBy8nYLY-I" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/OzBy8nYLY-I/hqdefault.jpg" alt="" loading="lazy"><span>TOP 10 Ameaças de Segurança em Aplicações Web - DICAS DE PREVENÇÃO!<small>Código Fonte TV · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://top10.owasp.org/2025/pt-BR/" target="_blank" rel="noopener">OWASP Top 10:2025 em português</a>: a fonte oficial desta aula.</li>
+  <li><a href="https://top10.owasp.org/2025/pt-BR/A01_2025-Broken_Access_Control/" target="_blank" rel="noopener">A01:2025 Controle de Acesso Quebrado</a>: a categoria número 1, com exemplos.</li>
+  <li><a href="https://owasp.org/www-project-top-ten/" target="_blank" rel="noopener">Página do projeto OWASP Top Ten</a> (em inglês): histórico e edições anteriores.</li>
+</ul>
+
+<h2 id="quiz">11. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="O OWASP Top 10 lista as dez categorias de risco mais importantes em aplicações web, com base em dados e pesquisa.">
+  <div class="q">1. O que é o OWASP Top 10?</div>
+  <button class="op">Um ranking dos dez melhores antivírus do ano</button>
+  <button class="op">Uma lei internacional sobre crimes na internet</button>
+  <button class="op">Uma lista das dez categorias de risco mais importantes na web</button>
+  <button class="op">Um curso pago para formar profissionais de segurança</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O servidor deve conferir se o pedido pertence ao usuário logado. Trocar o número e ver dados alheios é controle de acesso quebrado (A01).">
+  <div class="q">2. Trocar <code>/pedidos/1042</code> por <code>/pedidos/1043</code> e ver o pedido de outra pessoa é exemplo de:</div>
+  <button class="op">A01: Controle de Acesso Quebrado</button>
+  <button class="op">A04: Falhas Criptográficas</button>
+  <button class="op">A09: Falhas de Registro e Monitoramento</button>
+  <button class="op">A03: Falhas na Cadeia de Suprimentos</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Falhar fechado significa que, diante de um erro, o sistema nega o acesso e volta a um estado seguro.">
+  <div class="q">3. Se o serviço de permissões cair, o que um sistema que “falha fechado” faz?</div>
+  <button class="op">Libera o acesso de todos até o serviço voltar</button>
+  <button class="op">Mostra o erro técnico completo na tela do usuário</button>
+  <button class="op">Libera apenas os usuários que já entraram antes</button>
+  <button class="op">Nega o acesso e registra o erro para investigação</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Senhas padrão como admin/admin são um caso clássico de configuração insegura (A02).">
+  <div class="q">4. Deixar o painel de administração com usuário e senha <code>admin</code>/<code>admin</code> é exemplo de:</div>
+  <button class="op">Injeção de comandos no banco de dados</button>
+  <button class="op">Configuração insegura do sistema</button>
+  <button class="op">Falha na cadeia de suprimentos de software</button>
+  <button class="op">Tratamento incorreto de condições excepcionais</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Uma mensagem única (“usuário ou senha inválidos”) não revela quais e-mails têm conta no sistema.">
+  <div class="q">5. Por que usar a mesma mensagem para “usuário não existe” e “senha errada”?</div>
+  <button class="op">Para o sistema ficar mais rápido no login</button>
+  <button class="op">Para economizar espaço no banco de dados</button>
+  <button class="op">Para não revelar quais usuários existem</button>
+  <button class="op">Para o usuário tentar mais vezes sem bloqueio</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

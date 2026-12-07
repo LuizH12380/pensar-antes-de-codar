@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Primeiro repositório e commits · Terminal, Git e GitHub</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+kbd { font-family: "IBM Plex Mono", Consolas, monospace; font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: .05em .35em; background: var(--surface); }
+.lado { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 1rem 0; }
+.lado > div { border: 1px solid var(--line); border-radius: 6px; padding: .7rem .9rem; background: var(--surface); }
+.lado h4 { margin: 0 0 .4rem; font-size: .98rem; }
+.lado ul { margin: .3rem 0; padding-left: 1.1rem; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Terminal, Git e GitHub · Aula 4 de 9</p>
+  <h1>Primeiro repositório e commits</h1>
+  <p class="lead">Nesta aula você vai criar seu primeiro repositório, entender as três áreas do Git (trabalho, staging e repositório), fazer commits com boas mensagens e usar o <code>.gitignore</code> para que arquivos que não devem ser guardados fiquem de fora.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#init">Criando o repositório: <code>git init</code></a></li>
+    <li><a href="#status">O painel do Git: <code>git status</code></a></li>
+    <li><a href="#areas">As três áreas: trabalho, staging e repositório</a></li>
+    <li><a href="#add-commit">Preparar e salvar: <code>git add</code> e <code>git commit</code></a></li>
+    <li><a href="#mensagens">Boas mensagens de commit</a></li>
+    <li><a href="#gitignore">O que não entra: <code>.gitignore</code></a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<p>Na aula passada você instalou o Git e disse a ele quem você é. Agora vamos usá-lo de verdade. Os comandos aparecem no formato do macOS, Linux e <b>Git Bash</b> (que é o que recomendamos no Windows). As saídas aparecem em inglês, que é como o Git vem na maioria das instalações. Se o seu Git estiver em português, as mensagens mudam, mas o sentido é o mesmo.</p>
+
+<h2 id="init">1. Criando o repositório: <code>git init</code></h2>
+<p>Qualquer pasta pode virar um repositório. Basta entrar nela e rodar <code>git init</code> (de <i>initialize</i>, “inicializar”):</p>
+<pre><code>$ cd ~
+$ mkdir diario-de-estudos
+$ cd diario-de-estudos
+$ git init
+Initialized empty Git repository in /home/ana/diario-de-estudos/.git/</code></pre>
+<p>O Git criou a pasta oculta <code>.git</code>, onde vai guardar todo o histórico. Ela não aparece no <code>ls</code> comum, mas aparece no <code>ls -a</code>:</p>
+<pre><code>$ ls -a
+.  ..  .git</code></pre>
+<p>Você não precisa (nem deve) mexer dentro da <code>.git</code>. Quem cuida dela é o Git.</p>
+
+<div class="armadilha"><b>Armadilha: <code>git init</code> na pasta errada</b>
+Rode <code>pwd</code> antes de <code>git init</code>. Se você rodar sem querer na sua pasta pessoal (<code>~</code>), o Git passa a acompanhar <b>tudo</b> que está nela, e o <code>git status</code> vira uma lista enorme. Para desfazer, apague só a pasta <code>.git</code> que foi criada ali: <code>rm -rf ~/.git</code>. Confira o caminho duas vezes antes de apertar Enter: o <code>.git</code> faz parte do nome.</div>
+
+<h2 id="status">2. O painel do Git: <code>git status</code></h2>
+<p><code>git status</code> é o comando que você mais vai usar. Ele responde: “em que situação estão os meus arquivos?”. Não muda nada, só mostra. Na dúvida, rode <code>git status</code>.</p>
+<pre><code>$ git status
+On branch main
+
+No commits yet
+
+nothing to commit (create/copy files and use "git add" to track)</code></pre>
+<p>Tradução: “Você está na linha <code>main</code>. Ainda não há commits. Não há nada para salvar”. Agora crie dois arquivos e pergunte de novo:</p>
+<pre><code>$ echo "# Diário de estudos" &gt; README.md
+$ echo "Dia 1: aprendi pwd, ls e cd." &gt; dia-01.txt
+$ git status
+On branch main
+
+No commits yet
+
+Untracked files:
+  (use "git add &lt;file&gt;..." to include in what will be committed)
+	README.md
+	dia-01.txt
+
+nothing added to commit but untracked files present (use "git add" to track)</code></pre>
+<p><b>Untracked files</b> quer dizer “arquivos não rastreados”: o Git está vendo que eles existem, mas ainda não está guardando versões deles. Repare que o próprio Git sugere o próximo passo: <code>git add</code>.</p>
+
+<h2 id="areas">3. As três áreas: trabalho, staging e repositório</h2>
+<p>Para entender <code>add</code> e <code>commit</code>, você precisa conhecer os “lugares” por onde uma mudança passa:</p>
+
+<figure>
+  <img src="assets/areas-git.svg" alt="Diagrama vertical: diretório de trabalho, seta git add para staging, seta git commit para repositório local, seta git push para repositório remoto no GitHub, e uma seta pontilhada git pull voltando do remoto para o diretório de trabalho." style="max-width:520px;margin:0 auto">
+  <figcaption>O caminho de uma mudança no Git. Nesta aula você usa as três primeiras áreas; o remoto (GitHub) chega na aula 7.</figcaption>
+</figure>
+
+<ol>
+  <li><b>Diretório de trabalho</b> (<i>working directory</i>): a pasta com os arquivos que você vê e edita. Mudanças aqui ainda não estão salvas no histórico.</li>
+  <li><b>Staging</b> (também chamada de <i>index</i> ou área de preparação): uma “sala de espera” onde você coloca as mudanças que quer incluir no <b>próximo</b> commit. Você coloca com <code>git add</code>.</li>
+  <li><b>Repositório local</b>: o histórico de commits, guardado na pasta <code>.git</code>. Você grava o que está no staging com <code>git commit</code>.</li>
+</ol>
+
+<div class="analogia"><b>Analogia</b>
+Pense numa <b>foto em grupo</b>. A sala cheia de gente é o diretório de trabalho. Antes de fotografar, você chama para a frente da câmera só quem vai sair na foto: isso é o <code>git add</code> (o staging é o espaço na frente da câmera). Quando todos estão posicionados, você aperta o botão: isso é o <code>git commit</code>. A foto vai para o álbum (o repositório) e não muda mais.</div>
+
+<p>Por que existe essa etapa no meio? Porque nem toda mudança que você fez combina com as outras. Talvez você tenha corrigido um erro <b>e</b> começado uma função nova. Com o staging, você faz dois commits separados, cada um com sua explicação, em vez de um commit bagunçado.</p>
+
+<h2 id="add-commit">4. Preparar e salvar: <code>git add</code> e <code>git commit</code></h2>
+<h3><code>git add</code>: coloque no staging</h3>
+<pre><code>$ git add README.md
+$ git status
+On branch main
+
+No commits yet
+
+Changes to be committed:
+  (use "git rm --cached &lt;file&gt;..." to unstage)
+	new file:   README.md
+
+Untracked files:
+  (use "git add &lt;file&gt;..." to include in what will be committed)
+	dia-01.txt</code></pre>
+<p>Agora o <code>README.md</code> está em <b>Changes to be committed</b> (“mudanças que vão entrar no commit”) e o <code>dia-01.txt</code> continua de fora. Formas comuns de usar o <code>git add</code>:</p>
+<ul>
+  <li><code>git add arquivo.txt</code>: um arquivo específico;</li>
+  <li><code>git add arquivo1.txt arquivo2.txt</code>: vários arquivos;</li>
+  <li><code>git add .</code>: tudo o que mudou na pasta atual e nas de dentro (o <code>.</code> é a “pasta atual” da aula 2). Prático, mas rode <code>git status</code> antes para ver o que vai entrar.</li>
+</ul>
+
+<h3><code>git commit</code>: grave a foto</h3>
+<pre><code>$ git commit -m "Cria README do diário"
+[main (root-commit) df115be] Cria README do diário
+ 1 file changed, 1 insertion(+)
+ create mode 100644 README.md</code></pre>
+<p>O <code>-m</code> (de <i>message</i>) traz a mensagem do commit entre aspas. A resposta diz: na linha <code>main</code>, foi criado o primeiro commit (<code>root-commit</code>), com o identificador <code>df115be</code>; 1 arquivo mudou, com 1 linha acrescentada. <b>O seu identificador vai ser diferente</b>, porque ele depende também do seu nome, do seu e-mail e da hora.</p>
+<p>Se você esquecer o <code>-m</code>, o Git abre o editor que você configurou na aula 3 para você escrever a mensagem. Escreva, salve e feche o editor (no nano: <kbd>Ctrl</kbd> + <kbd>O</kbd>, <kbd>Enter</kbd>, <kbd>Ctrl</kbd> + <kbd>X</kbd>) e o commit é feito.</p>
+
+<h3>O ciclo do dia a dia</h3>
+<p>Trabalhar com Git é repetir este ciclo:</p>
+<ol>
+  <li>edite os arquivos;</li>
+  <li><code>git status</code> para ver o que mudou;</li>
+  <li><code>git add</code> no que faz parte de uma mesma mudança;</li>
+  <li><code>git commit -m "mensagem"</code>;</li>
+  <li>volte ao passo 1.</li>
+</ol>
+<p>Quando tudo está salvo, o <code>git status</code> diz: <code>nothing to commit, working tree clean</code> (“nada para salvar, área de trabalho limpa”).</p>
+
+<div class="ideia"><b>Ideia central</b>
+<code>git add</code> escolhe <b>o que</b> vai entrar na foto; <code>git commit</code> <b>tira</b> a foto. E o <code>git status</code> mostra, a qualquer momento, em que área cada mudança está.</div>
+
+<div class="armadilha"><b>Armadilhas comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>“nothing added to commit”</b>: você rodou <code>git commit</code> sem ter feito <code>git add</code> antes. O staging estava vazio.</li>
+  <li><b>Pastas vazias não entram</b>: o Git guarda arquivos, não pastas. Uma pasta sem nenhum arquivo dentro é ignorada.</li>
+  <li><b>Aviso sobre LF e CRLF no Windows</b>: talvez apareça <code>warning: in the working copy of '...', LF will be replaced by CRLF</code>. É só o Git avisando que ajusta o tipo de quebra de linha entre sistemas. Pode seguir em frente.</li>
+  <li><b>Arquivos criados com <code>echo &gt;</code> no PowerShell do Windows</b> podem ficar numa codificação que o Git trata como binária. Por isso, no Windows, use o Git Bash ou crie os arquivos num editor.</li>
+</ul></div>
+
+<h2 id="mensagens">5. Boas mensagens de commit</h2>
+<p>A mensagem é para uma pessoa do futuro (provavelmente você mesmo, daqui a três meses) entender o que aconteceu sem abrir os arquivos. Compare:</p>
+<div class="lado">
+  <div>
+    <h4>Mensagens ruins</h4>
+    <ul>
+      <li><code>update</code></li>
+      <li><code>ajustes</code></li>
+      <li><code>agora vai</code></li>
+      <li><code>asdf</code></li>
+      <li><code>mudei umas coisas no arquivo e corrigi aquele erro e também adicionei a página nova.</code></li>
+    </ul>
+  </div>
+  <div>
+    <h4>Mensagens boas</h4>
+    <ul>
+      <li><code>Adiciona página de contato</code></li>
+      <li><code>Corrige cálculo do frete para o Norte</code></li>
+      <li><code>Remove arquivo de teste duplicado</code></li>
+      <li><code>Atualiza instruções de instalação no README</code></li>
+    </ul>
+  </div>
+</div>
+<p>Regras simples que a maioria dos projetos segue:</p>
+<ul>
+  <li><b>Diga o que o commit faz</b>, começando com um verbo: “Adiciona”, “Corrige”, “Remove”, “Atualiza”. (Em inglês, usa-se o imperativo: <i>Add</i>, <i>Fix</i>, <i>Remove</i>.)</li>
+  <li><b>Seja curto</b>: a primeira linha com até uns 50 caracteres, sem ponto final.</li>
+  <li><b>Um assunto por commit</b>. Se a mensagem precisa de “e também”, provavelmente eram dois commits.</li>
+  <li>Se precisar explicar o <b>porquê</b>, deixe uma linha em branco depois do título e escreva um parágrafo. Pelo terminal, dá para usar dois <code>-m</code>: <code>git commit -m "Remove arquivo duplicado" -m "O arquivo antigo confundia quem rodava o projeto."</code></li>
+</ul>
+
+<h2 id="gitignore">6. O que não entra: <code>.gitignore</code></h2>
+<p>Alguns arquivos <b>não devem</b> ir para o histórico:</p>
+<ul>
+  <li><b>senhas e chaves</b>, como arquivos <code>.env</code> (o que vai para o histórico é difícil de apagar, e no GitHub pode virar público);</li>
+  <li>arquivos <b>gerados automaticamente</b>, como <code>__pycache__/</code> (Python) e <code>node_modules/</code> (JavaScript), que qualquer pessoa pode recriar;</li>
+  <li><b>lixo do sistema</b>, como <code>.DS_Store</code> (macOS) e <code>Thumbs.db</code> (Windows);</li>
+  <li>arquivos de <b>log</b> e temporários.</li>
+</ul>
+<p>Para isso existe o <code>.gitignore</code>: um arquivo de texto, na raiz do repositório, com uma regra por linha. O Git passa a fingir que esses arquivos não existem.</p>
+<pre><code><span class="c"># Senhas e configurações locais</span>
+.env
+
+<span class="c"># Qualquer arquivo terminado em .log</span>
+*.log
+
+<span class="c"># Pastas inteiras (a barra no fim indica pasta)</span>
+__pycache__/
+node_modules/
+
+<span class="c"># Lixo do sistema</span>
+.DS_Store
+Thumbs.db</code></pre>
+<ul>
+  <li>Linhas começando com <code>#</code> são comentários.</li>
+  <li><code>*</code> significa “qualquer coisa”: <code>*.log</code> pega <code>erro.log</code>, <code>app.log</code> etc.</li>
+  <li>O próprio <code>.gitignore</code> <b>deve</b> entrar no repositório (faça commit dele), para valer para todo mundo que usar o projeto.</li>
+  <li>O GitHub mantém modelos prontos para cada linguagem em <a href="https://github.com/github/gitignore" target="_blank" rel="noopener">github.com/github/gitignore</a>.</li>
+</ul>
+
+<div class="armadilha"><b>Armadilha: o <code>.gitignore</code> não “esquece” o que já foi commitado</b>
+Se um arquivo já entrou num commit, colocar o nome dele no <code>.gitignore</code> não adianta: o Git continua acompanhando. Para parar de acompanhar (sem apagar o arquivo do seu computador), rode <code>git rm --cached nome-do-arquivo</code> e faça um commit. E se o arquivo era uma senha que já foi para o GitHub, considere a senha vazada: <b>troque a senha</b>.</div>
+
+<h2 id="praticar">7. Pratique</h2>
+<p>As atividades a seguir formam uma sequência: faça na ordem, no mesmo repositório. Você vai continuar usando o <code>diario-de-estudos</code> na próxima aula.</p>
+
+<div class="atividade" data-id="git-github/04-primeiro-repositorio-e-commits-at1"><b>Atividade 1 · Crie o repositório</b>
+<pre><code>$ cd ~
+$ mkdir diario-de-estudos
+$ cd diario-de-estudos
+$ git init
+Initialized empty Git repository in /home/ana/diario-de-estudos/.git/
+$ ls -a
+.  ..  .git
+$ git status
+On branch main
+
+No commits yet
+
+nothing to commit (create/copy files and use "git add" to track)</code></pre>
+<b>Resultado esperado:</b> a mensagem <code>Initialized empty Git repository</code> com o caminho da sua pasta (no Git Bash, algo como <code>C:/Users/Ana/diario-de-estudos/.git/</code>) e a pasta <code>.git</code> aparecendo no <code>ls -a</code>. Se o <code>git status</code> disser <code>On branch master</code>, tudo bem: você não rodou o <code>init.defaultBranch</code> da aula 3. Rode <code>git branch -M main</code> depois do primeiro commit.</div>
+
+<div class="atividade" data-id="git-github/04-primeiro-repositorio-e-commits-at2"><b>Atividade 2 · Primeiro e segundo commits</b>
+<pre><code>$ echo "# Diário de estudos" &gt; README.md
+$ echo "Dia 1: aprendi pwd, ls e cd." &gt; dia-01.txt
+$ git status
+$ git add README.md
+$ git status
+$ git commit -m "Cria README do diário"
+$ git add dia-01.txt
+$ git commit -m "Adiciona anotações do dia 1"
+$ git status
+On branch main
+nothing to commit, working tree clean</code></pre>
+<b>Resultado esperado:</b> observe como cada arquivo passa de <code>Untracked files</code> para <code>Changes to be committed</code> e depois some do <code>git status</code>. Cada commit responde com uma linha <code>[main xxxxxxx] mensagem</code>. No fim, a área de trabalho está limpa.</div>
+
+<div class="atividade" data-id="git-github/04-primeiro-repositorio-e-commits-at3"><b>Atividade 3 · Uma mudança num arquivo que já existe</b>
+<pre><code>$ echo "Dia 1: também aprendi mkdir e touch." &gt;&gt; dia-01.txt
+$ git status
+On branch main
+Changes not staged for commit:
+  (use "git add &lt;file&gt;..." to update what will be committed)
+  (use "git restore &lt;file&gt;..." to discard changes in working directory)
+	modified:   dia-01.txt
+
+no changes added to commit (use "git add" and/or "git commit -a")
+$ git add dia-01.txt
+$ git commit -m "Completa anotações do dia 1"</code></pre>
+<b>Resultado esperado:</b> agora o arquivo aparece como <code>modified</code> (modificado) em <code>Changes not staged for commit</code>: o Git já conhece o arquivo e percebeu que ele mudou. Depois do <code>add</code> e do <code>commit</code>, o <code>git status</code> volta a ficar limpo.</div>
+
+<div class="atividade" data-id="git-github/04-primeiro-repositorio-e-commits-at4"><b>Atividade 4 · Ignore o que não deve entrar</b>
+<pre><code>$ echo "SENHA=123" &gt; .env
+$ echo "erro qualquer" &gt; rascunho.log
+$ git status
+Untracked files:
+	.env
+	rascunho.log
+$ echo ".env" &gt; .gitignore
+$ echo "*.log" &gt;&gt; .gitignore
+$ git status
+Untracked files:
+	.gitignore
+$ git add .gitignore
+$ git commit -m "Ignora .env e arquivos de log"
+$ git status
+On branch main
+nothing to commit, working tree clean</code></pre>
+(As saídas do <code>git status</code> foram encurtadas.)<br>
+<b>Resultado esperado:</b> depois de criar o <code>.gitignore</code>, o <code>.env</code> e o <code>rascunho.log</code> <b>somem</b> do <code>git status</code>, mesmo continuando na pasta (confira com <code>ls -a</code>). Quer saber qual regra ignorou um arquivo? Rode <code>git check-ignore -v .env</code>.</div>
+
+<div class="atividade" data-id="git-github/04-primeiro-repositorio-e-commits-at5"><b>Atividade 5 · Dois commits a partir de duas mudanças</b>
+Crie <code>dia-02.txt</code> com uma anotação sobre esta aula <b>e</b>, ao mesmo tempo, acrescente uma linha ao <code>README.md</code> explicando o que é o diário. Agora, em vez de <code>git add .</code>, faça <b>dois commits separados</b>: um só com o <code>dia-02.txt</code> e outro só com o <code>README.md</code>, cada um com uma mensagem que siga as regras da seção 5.<br>
+<b>Resultado esperado:</b> dois commits novos, e <code>git status</code> limpo no fim. Para conferir, rode <code>git log --oneline</code>: deve aparecer uma lista com seus commits, do mais novo para o mais antigo (você vai aprender tudo sobre o <code>git log</code> na próxima aula).</div>
+
+<h3>Treine no navegador</h3>
+
+<div class="py" data-id="git-github/04-primeiro-repositorio-e-commits-ex1" data-titulo="Exercício 1 · Escreva o .gitignore">
+  <p class="py-enunciado">A função <code>ignorado</code> simula as regras do <code>.gitignore</code> vistas nesta aula (já está pronta, não mexa). Preencha a lista <code>padroes</code> com as regras certas para que os arquivos de <code>devem_ser_ignorados</code> fiquem de fora e os de <code>devem_entrar</code> continuem no repositório. Dica: “ignorar tudo” não vale.</p>
+  <textarea class="py-codigo">from fnmatch import fnmatch
+
+def ignorado(caminho, padroes):
+    partes = caminho.split("/")
+    for p in padroes:
+        p = p.strip()
+        if not p or p.startswith("#"):
+            continue
+        if p.endswith("/"):
+            if p[:-1] in partes[:-1]:
+                return True
+        elif fnmatch(partes[-1], p) or fnmatch(caminho, p):
+            return True
+    return False
+
+# Escreva aqui as linhas do seu .gitignore
+padroes = [
+]
+
+devem_ser_ignorados = [".env", "notas.log", "logs/erro.log",
+    "__pycache__/main.cpython-312.pyc", "app/__pycache__/x.pyc",
+    "node_modules/express/index.js", ".DS_Store"]
+devem_entrar = ["main.py", "README.md", ".gitignore",
+    "dados/clientes.csv", "app/env.py", "catalogo.txt"]
+
+for c in devem_ser_ignorados + devem_entrar:
+    print("IGNORADO " if ignorado(c, padroes) else "entra    ", c)</textarea>
+  <script type="text/x-python" class="py-testes">
+for c in devem_entrar:
+    assert not ignorado(c, padroes), f"{c} deveria entrar no repositório, mas uma das suas regras o ignorou."
+for c in devem_ser_ignorados:
+    assert ignorado(c, padroes), f"{c} deveria ser ignorado. Falta uma regra para ele."
+assert len(padroes) <= 8, "Dá para resolver com até 8 regras. Use * e a barra no fim para pastas."
+  </script>
+  <details><summary>Dica</summary><p>Você precisa de uma regra para o <code>.env</code>, uma com <code>*</code> para os logs, uma para cada pasta (com <code>/</code> no fim) e uma para o lixo do macOS.</p></details>
+  <details><summary>Ver uma solução</summary><p>Só a lista <code>padroes</code> muda; o resto do código fica igual:</p><pre><code>from fnmatch import fnmatch
+
+def ignorado(caminho, padroes):
+    partes = caminho.split("/")
+    for p in padroes:
+        p = p.strip()
+        if not p or p.startswith("#"):
+            continue
+        if p.endswith("/"):
+            if p[:-1] in partes[:-1]:
+                return True
+        elif fnmatch(partes[-1], p) or fnmatch(caminho, p):
+            return True
+    return False
+
+# Escreva aqui as linhas do seu .gitignore
+padroes = [
+    ".env",
+    "*.log",
+    "__pycache__/",
+    "node_modules/",
+    ".DS_Store",
+]
+
+devem_ser_ignorados = [".env", "notas.log", "logs/erro.log",
+    "__pycache__/main.cpython-312.pyc", "app/__pycache__/x.pyc",
+    "node_modules/express/index.js", ".DS_Store"]
+devem_entrar = ["main.py", "README.md", ".gitignore",
+    "dados/clientes.csv", "app/env.py", "catalogo.txt"]
+
+for c in devem_ser_ignorados + devem_entrar:
+    print("IGNORADO " if ignorado(c, padroes) else "entra    ", c)</code></pre></details>
+</div>
+
+<div class="py" data-id="git-github/04-primeiro-repositorio-e-commits-ex2" data-titulo="Exercício 2 · Revisor de mensagens de commit">
+  <p class="py-enunciado">Escreva a função <code>mensagem_boa(msg)</code>, que devolve <code>True</code> ou <code>False</code>. Olhe só para a <b>primeira linha</b> da mensagem (sem espaços nas pontas). Ela é ruim se: estiver vazia; tiver mais de 50 caracteres; terminar com ponto final; ou for, ignorando maiúsculas, uma destas palavras vagas: <code>update</code>, <code>ajustes</code>, <code>mudanças</code>, <code>wip</code>, <code>coisas</code>, <code>teste</code>, <code>fix</code>, <code>asdf</code>.</p>
+  <textarea class="py-codigo">def mensagem_boa(msg):
+    linhas = msg.strip().splitlines()
+    # complete aqui
+    return True
+
+print(mensagem_boa("Adiciona página de contato"))   # True
+print(mensagem_boa("update"))                       # False
+print(mensagem_boa("Corrige cálculo do frete."))    # False</textarea>
+  <script type="text/x-python" class="py-testes">
+casos = {
+    "Adiciona página de contato": True,
+    "Cria README com instruções de instalação": True,
+    "Remove arquivo duplicado\n\nO arquivo antigo confundia quem rodava o projeto.": True,
+    "update": False,
+    "Update": False,
+    "WIP": False,
+    "": False,
+    "   ": False,
+    "Corrige cálculo do frete.": False,
+    "Adiciona validação de e-mail no formulário de cadastro de clientes novos": False,
+}
+for m, esperado in casos.items():
+    obtido = mensagem_boa(m)
+    assert obtido == esperado, f"mensagem_boa({m!r}) deveria ser {esperado}, mas foi {obtido}."
+  </script>
+  <details><summary>Dica</summary><p>Se <code>linhas</code> estiver vazia, devolva <code>False</code>. Senão, <code>titulo = linhas[0].strip()</code>. Use <code>len(titulo)</code>, <code>titulo.endswith(".")</code> e <code>titulo.lower() in vagas</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def mensagem_boa(msg):
+    linhas = msg.strip().splitlines()
+    if not linhas:
+        return False
+    titulo = linhas[0].strip()
+    vagas = ["update", "ajustes", "mudanças", "wip", "coisas", "teste", "fix", "asdf"]
+    if titulo == "" or len(titulo) &gt; 50:
+        return False
+    if titulo.endswith("."):
+        return False
+    if titulo.lower() in vagas:
+        return False
+    return True
+
+print(mensagem_boa("Adiciona página de contato"))
+print(mensagem_boa("update"))
+print(mensagem_boa("Corrige cálculo do frete."))</code></pre></details>
+</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=5BYm7UdCrX0" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/5BYm7UdCrX0/hqdefault.jpg" alt="" loading="lazy"><span>Criando o primeiro Repositório - Curso de Git e GitHub<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=_hZf1teRFNg" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/_hZf1teRFNg/hqdefault.jpg" alt="" loading="lazy"><span>Git e Github Tutorial completo - Introdução prática para iniciantes<small>DevSuperior · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://git-scm.com/book/pt-br/v2/Fundamentos-do-Git-Gravando-Altera%c3%a7%c3%b5es-no-Reposit%c3%b3rio" target="_blank" rel="noopener">Pro Git, “Gravando Alterações no Repositório” (em português)</a>: status, add, commit e .gitignore em detalhes.</li>
+  <li><a href="https://docs.github.com/pt/get-started/git-basics/ignoring-files" target="_blank" rel="noopener">Ignorar arquivos (GitHub Docs, em português)</a>.</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="O git add coloca a mudança no staging; o git commit grava no histórico o que está no staging.">
+  <div class="q">1. Qual a ordem certa para salvar uma mudança no histórico?</div>
+  <button class="op"><code>git commit</code> e depois <code>git add</code></button>
+  <button class="op"><code>git add</code> e depois <code>git commit</code></button>
+  <button class="op"><code>git init</code> e depois <code>git status</code></button>
+  <button class="op"><code>git status</code> e depois <code>git init</code></button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Untracked quer dizer que o Git vê o arquivo, mas ainda não guarda versões dele. O git add passa a acompanhá-lo.">
+  <div class="q">2. O que significa um arquivo aparecer em <b>Untracked files</b>?</div>
+  <button class="op">Que o arquivo foi apagado e precisa ser restaurado</button>
+  <button class="op">Que o arquivo está no .gitignore e nunca vai entrar</button>
+  <button class="op">Que o arquivo já está salvo no último commit feito</button>
+  <button class="op">Que o Git vê o arquivo, mas ainda não o acompanha</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Começa com verbo, diz o que foi feito, é curta e não tem ponto final.">
+  <div class="q">3. Qual é a melhor mensagem de commit?</div>
+  <button class="op"><code>Corrige cálculo do frete para o Norte</code></button>
+  <button class="op"><code>ajustes finais agora vai</code></button>
+  <button class="op"><code>update</code></button>
+  <button class="op"><code>mudei várias coisas no código e no README.</code></button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Senhas (.env), arquivos gerados e lixo do sistema não devem ir para o histórico; o .gitignore faz o Git ignorá-los.">
+  <div class="q">4. Para que serve o arquivo <code>.gitignore</code>?</div>
+  <button class="op">Para apagar arquivos antigos do histórico automaticamente</button>
+  <button class="op">Para esconder o repositório de outras pessoas no GitHub</button>
+  <button class="op">Para listar arquivos que o Git não deve acompanhar</button>
+  <button class="op">Para desfazer o último commit feito por engano</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O staging permite escolher o que entra em cada commit, separando mudanças diferentes em commits diferentes.">
+  <div class="q">5. Para que serve a área de staging?</div>
+  <button class="op">Para guardar uma cópia de segurança do projeto na internet</button>
+  <button class="op">Para escolher quais mudanças vão entrar no próximo commit</button>
+  <button class="op">Para testar o código antes de rodar no computador</button>
+  <button class="op">Para guardar os arquivos ignorados pelo .gitignore</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

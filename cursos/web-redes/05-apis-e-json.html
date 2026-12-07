@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APIs e JSON · Web e redes</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+  table.tab { border-collapse: collapse; margin: .6rem 0 1rem; width: 100%; }
+  table.tab th, table.tab td { border: 1px solid #ccd; padding: .35rem .6rem; text-align: left; vertical-align: top; }
+  table.tab th { background: #E3EEF0; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Web e redes · Aula 5 de 8</p>
+  <h1>APIs e JSON</h1>
+  <p class="lead">Na aula passada o servidor devolvia páginas HTML para pessoas lerem. Agora você vai ver servidores que devolvem <b>dados</b> para programas lerem: as APIs. Você vai aprender o formato JSON, ler e montar JSON em Python e consultar uma API pública de verdade.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#api">O que é uma API</a></li>
+    <li><a href="#web">APIs na web</a></li>
+    <li><a href="#rest">REST: um jeito organizado de fazer API</a></li>
+    <li><a href="#json">JSON: o formato dos dados</a></li>
+    <li><a href="#python">JSON no Python</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="api">1. O que é uma API</h2>
+<p><b>API</b> (<i>Application Programming Interface</i>, interface de programação de aplicações) é um jeito combinado de <b>um programa pedir coisas a outro programa</b>. A API diz quais pedidos existem, como fazer cada um e o que volta como resposta.</p>
+<p>Você usa APIs o tempo todo sem perceber:</p>
+<ul>
+  <li>Ao digitar o CEP numa loja online e o endereço aparecer sozinho, o site consultou uma API de CEP.</li>
+  <li>O app de clima pergunta a previsão para uma API de meteorologia.</li>
+  <li>O botão “Entrar com Google” usa uma API do Google.</li>
+</ul>
+
+<div class="analogia"><b>Analogia</b>
+Num restaurante, você não entra na cozinha. Você olha o <b>cardápio</b> (o que pode ser pedido), faz o pedido ao <b>garçom</b> do jeito combinado e recebe o prato. A API é o cardápio mais o garçom: você não precisa saber como a cozinha funciona, só como pedir.</div>
+
+<h2 id="web">2. APIs na web</h2>
+<p>As APIs mais comuns hoje funcionam em cima do HTTP, exatamente o que você viu na aula 4: uma <b>URL</b>, um <b>método</b> (GET, POST…), um <b>código de status</b> e cabeçalhos. A diferença é o corpo da resposta: em vez de HTML para desenhar uma página, vêm <b>dados</b>, quase sempre em <b>JSON</b>, com o cabeçalho <code>Content-Type: application/json</code>.</p>
+<figure>
+  <img src="assets/api.svg" alt="Diagrama de sequência: seu programa envia GET /ws/01001000/json/ para a API (servidor). A API responde 200 OK com um JSON contendo cep 01001-000, uf SP e outros campos. O programa lê o JSON e usa os dados como quiser.">
+  <figcaption>Uma chamada de API é uma requisição HTTP comum. A diferença é que a resposta traz dados em JSON, prontos para um programa usar.</figcaption>
+</figure>
+<p>O pedido acima é real: o ViaCEP é uma API pública e gratuita brasileira que devolve o endereço de um CEP. Você vai chamá-la daqui a pouco.</p>
+
+<h2 id="rest">3. REST: um jeito organizado de fazer API</h2>
+<p><b>REST</b> é um estilo de organizar APIs web que ficou muito popular. A ideia principal é simples: a URL diz <b>qual coisa</b> (o <b>recurso</b>) e o método HTTP diz <b>o que fazer</b> com ela. Imagine a API de uma loja:</p>
+<table class="tab">
+  <tr><th>Pedido</th><th>Significa</th><th>Resposta típica</th></tr>
+  <tr><td><code>GET /produtos</code></td><td>Listar os produtos</td><td><code>200</code> + lista em JSON</td></tr>
+  <tr><td><code>GET /produtos/7</code></td><td>Ver o produto 7</td><td><code>200</code> + o produto, ou <code>404</code> se não existir</td></tr>
+  <tr><td><code>POST /produtos</code></td><td>Criar um produto (os dados vão no corpo, em JSON)</td><td><code>201 Created</code></td></tr>
+  <tr><td><code>PUT /produtos/7</code></td><td>Atualizar o produto 7</td><td><code>200</code></td></tr>
+  <tr><td><code>DELETE /produtos/7</code></td><td>Apagar o produto 7</td><td><code>204 No Content</code> (deu certo, sem corpo)</td></tr>
+</table>
+<p>Repare: a URL é um <b>substantivo</b> (produtos) e o método é o <b>verbo</b>. É por isso que não se costuma ver URLs como <code>/apagarProduto?id=7</code> numa API REST.</p>
+
+<div class="armadilha"><b>Cuidado com chaves e limites</b>
+<ul style="margin:.3rem 0 0">
+  <li>Muitas APIs exigem uma <b>chave</b> (<i>API key</i>), uma espécie de senha que identifica quem está pedindo. Nunca publique sua chave no GitHub nem num site: qualquer um poderia usá-la em seu nome. As APIs desta aula não precisam de chave.</li>
+  <li>APIs gratuitas costumam ter <b>limite de pedidos</b>. Se você exagerar, recebe <code>429 Too Many Requests</code>. Use com moderação.</li>
+</ul></div>
+
+<h2 id="json">4. JSON: o formato dos dados</h2>
+<p><b>JSON</b> (<i>JavaScript Object Notation</i>) é um formato de texto para representar dados. Nasceu no JavaScript, mas hoje toda linguagem lê e escreve JSON. Veja a resposta do ViaCEP para o CEP da Praça da Sé, em São Paulo (resumida):</p>
+<pre><code>{
+  "cep": "01001-000",
+  "logradouro": "Praça da Sé",
+  "bairro": "Sé",
+  "localidade": "São Paulo",
+  "uf": "SP",
+  "ddd": "11"
+}</code></pre>
+<p>Se você já fez o curso de Python, isso parece muito com um dicionário. E é quase isso. O JSON tem poucos tipos de valor:</p>
+<table class="tab">
+  <tr><th>JSON</th><th>Exemplo</th><th>Vira no Python</th></tr>
+  <tr><td>objeto</td><td><code>{"nome": "Ana", "idade": 30}</code></td><td><code>dict</code></td></tr>
+  <tr><td>lista (array)</td><td><code>[1, 2, 3]</code></td><td><code>list</code></td></tr>
+  <tr><td>texto (string)</td><td><code>"Olá"</code></td><td><code>str</code></td></tr>
+  <tr><td>número</td><td><code>42</code>, <code>3.14</code></td><td><code>int</code>, <code>float</code></td></tr>
+  <tr><td>verdadeiro/falso</td><td><code>true</code>, <code>false</code></td><td><code>True</code>, <code>False</code></td></tr>
+  <tr><td>vazio</td><td><code>null</code></td><td><code>None</code></td></tr>
+</table>
+<p>E os tipos podem ficar uns dentro dos outros: uma lista de objetos, um objeto com uma lista dentro, e assim por diante.</p>
+
+<div class="armadilha"><b>Erros comuns ao escrever JSON à mão</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Aspas simples</b>: <code>{'nome': 'Ana'}</code> não é JSON válido. No JSON, textos e nomes usam sempre <b>aspas duplas</b>.</li>
+  <li><b>Vírgula sobrando</b> depois do último item: <code>[1, 2, 3,]</code> é inválido.</li>
+  <li><b>Escrever como no Python</b>: <code>True</code> e <code>None</code> não existem em JSON; o certo é <code>true</code> e <code>null</code>.</li>
+  <li><b>Comentários</b>: JSON não aceita comentários.</li>
+</ul></div>
+
+<h2 id="python">5. JSON no Python</h2>
+<p>O Python já vem com o módulo <code>json</code>. Duas funções resolvem quase tudo:</p>
+<ul>
+  <li><code>json.loads(texto)</code>: <b>lê</b> um texto JSON e devolve dicionários e listas do Python (o “s” é de <i>string</i>).</li>
+  <li><code>json.dumps(dados)</code>: faz o caminho inverso, <b>transforma</b> dados do Python em texto JSON. Com <code>ensure_ascii=False</code> os acentos ficam legíveis, e com <code>indent=2</code> o texto fica organizado em linhas.</li>
+</ul>
+
+<div class="py" data-id="web-redes/05-demo" data-titulo="Experimente">
+  <p class="py-enunciado">Rode e compare: o texto JSON vira dicionário, e o dicionário volta a ser texto JSON. Repare como <code>true</code> virou <code>True</code> e depois voltou.</p>
+  <textarea class="py-codigo">import json
+
+texto = '{"cidade": "Recife", "uf": "PE", "capital": true, "bairros": ["Boa Viagem", "Casa Forte"]}'
+
+dados = json.loads(texto)
+print(type(dados))
+print(dados["cidade"], "-", dados["uf"])
+print("É capital?", dados["capital"])
+print("Primeiro bairro:", dados["bairros"][0])
+
+dados["regiao"] = "Nordeste"
+print(json.dumps(dados, ensure_ascii=False, indent=2))</textarea>
+</div>
+
+<h2 id="praticar">6. Pratique</h2>
+
+<div class="py" data-id="web-redes/05-ex1" data-titulo="Exercício 1 · Lendo a resposta do CEP">
+  <p class="py-enunciado">A variável <code>resposta</code> tem o texto JSON devolvido pela API de CEP. Use <code>json.loads</code> para transformá-lo e imprima <b>exatamente</b>:<br>
+  <code>Praça da Sé, Sé - São Paulo/SP</code></p>
+  <textarea class="py-codigo">import json
+
+resposta = '{"cep": "01001-000", "logradouro": "Praça da Sé", "bairro": "Sé", "localidade": "São Paulo", "uf": "SP", "ddd": "11"}'
+
+# transforme o texto em dicionário e monte a frase
+</textarea>
+  <script type="text/x-python" class="py-testes">
+assert saida.strip() == "Praça da Sé, Sé - São Paulo/SP", f"A saída deveria ser exatamente 'Praça da Sé, Sé - São Paulo/SP', mas foi {saida.strip()!r}"
+  </script>
+  <details><summary>Dica</summary><p><code>dados = json.loads(resposta)</code>. Depois, uma f-string: <code>f"{dados['logradouro']}, {dados['bairro']} - ..."</code>. Cuidado com os espaços em volta do hífen.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import json
+
+resposta = '{"cep": "01001-000", "logradouro": "Praça da Sé", "bairro": "Sé", "localidade": "São Paulo", "uf": "SP", "ddd": "11"}'
+
+dados = json.loads(resposta)
+print(f"{dados['logradouro']}, {dados['bairro']} - {dados['localidade']}/{dados['uf']}")</code></pre></details>
+</div>
+
+<div class="py" data-id="web-redes/05-ex2" data-titulo="Exercício 2 · Uma lista de objetos">
+  <p class="py-enunciado">A API de uma loja respondeu com uma <b>lista</b> de produtos em JSON. Leia o texto e calcule:<br>
+  <code>total_estoque</code>: a soma do campo <code>estoque</code> de todos os produtos;<br>
+  <code>disponiveis</code>: uma lista com os <b>nomes</b> dos produtos em que <code>ativo</code> é verdadeiro.<br>
+  Imprima os dois.</p>
+  <textarea class="py-codigo">import json
+
+resposta = """[
+  {"id": 1, "nome": "Caneca", "preco": 29.9, "estoque": 12, "ativo": true},
+  {"id": 2, "nome": "Camiseta", "preco": 59.0, "estoque": 0, "ativo": false},
+  {"id": 3, "nome": "Adesivo", "preco": 5.5, "estoque": 140, "ativo": true},
+  {"id": 4, "nome": "Boné", "preco": 45.0, "estoque": 7, "ativo": true}
+]"""
+
+produtos = json.loads(resposta)
+total_estoque = 0
+disponiveis = []
+
+# percorra os produtos
+
+print(total_estoque)
+print(disponiveis)</textarea>
+  <script type="text/x-python" class="py-testes">
+assert total_estoque == 159, f"total_estoque deveria ser 159, mas é {total_estoque}"
+assert disponiveis == ["Caneca", "Adesivo", "Boné"], f"disponiveis deveria ser ['Caneca', 'Adesivo', 'Boné'], mas é {disponiveis}"
+  </script>
+  <details><summary>Dica</summary><p><code>for p in produtos:</code> e dentro some <code>p["estoque"]</code>. O <code>true</code> do JSON virou <code>True</code>, então <code>if p["ativo"]:</code> funciona.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import json
+
+resposta = """[
+  {"id": 1, "nome": "Caneca", "preco": 29.9, "estoque": 12, "ativo": true},
+  {"id": 2, "nome": "Camiseta", "preco": 59.0, "estoque": 0, "ativo": false},
+  {"id": 3, "nome": "Adesivo", "preco": 5.5, "estoque": 140, "ativo": true},
+  {"id": 4, "nome": "Boné", "preco": 45.0, "estoque": 7, "ativo": true}
+]"""
+
+produtos = json.loads(resposta)
+total_estoque = 0
+disponiveis = []
+
+for p in produtos:
+    total_estoque = total_estoque + p["estoque"]
+    if p["ativo"]:
+        disponiveis.append(p["nome"])
+
+print(total_estoque)
+print(disponiveis)</code></pre></details>
+</div>
+
+<div class="py" data-id="web-redes/05-ex3" data-titulo="Exercício 3 · Monte o JSON de um POST">
+  <p class="py-enunciado">Para criar um produto (<code>POST /produtos</code>), a API espera um JSON no corpo com os campos <code>nome</code> (texto), <code>preco</code> (número), <code>tags</code> (lista de textos) e <code>ativo</code> (verdadeiro).<br>
+  Monte um dicionário <code>novo</code> para uma <b>Garrafa</b> de preço <b>39.9</b> com as tags <b>"cozinha"</b> e <b>"inox"</b>, ativa. Depois transforme em texto com <code>json.dumps</code> na variável <code>corpo</code> e imprima.</p>
+  <textarea class="py-codigo">import json
+
+novo = {}
+
+corpo = ""
+print(corpo)</textarea>
+  <script type="text/x-python" class="py-testes">
+assert isinstance(corpo, str), "corpo deve ser um texto (o resultado de json.dumps)"
+try:
+    de_volta = json.loads(corpo)
+except Exception:
+    raise AssertionError("corpo não é um JSON válido. Use json.dumps(novo).")
+assert de_volta == {"nome": "Garrafa", "preco": 39.9, "tags": ["cozinha", "inox"], "ativo": True}, f"O JSON deveria ter nome Garrafa, preco 39.9, tags ['cozinha', 'inox'] e ativo verdadeiro. Veio: {de_volta}"
+assert "true" in corpo, "No texto JSON, o verdadeiro aparece como true (minúsculo). Você usou json.dumps?"
+  </script>
+  <details><summary>Dica</summary><p>No dicionário Python você escreve <code>True</code>; o <code>json.dumps</code> transforma em <code>true</code> sozinho. Ex.: <code>novo = {"nome": "Garrafa", ...}</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import json
+
+novo = {
+    "nome": "Garrafa",
+    "preco": 39.9,
+    "tags": ["cozinha", "inox"],
+    "ativo": True,
+}
+
+corpo = json.dumps(novo, ensure_ascii=False)
+print(corpo)</code></pre></details>
+</div>
+
+<div class="py" data-id="web-redes/05-ex4" data-titulo="Exercício 4 · Tratando a resposta da API">
+  <p class="py-enunciado">Um programa de verdade sempre confere o <b>status</b> antes de usar o corpo. Escreva <code>buscar_cidade(status, corpo)</code> que recebe o código de status e o texto JSON da resposta de uma API de CEP e devolve:<br>
+  • se o status for 200 e o JSON tiver a chave <code>"erro"</code>: <code>"CEP não encontrado"</code> (o ViaCEP faz exatamente isso);<br>
+  • se o status for 200 sem erro: <code>"Cidade/UF"</code>, por exemplo <code>"Recife/PE"</code>;<br>
+  • se o status for 400: <code>"CEP inválido"</code>;<br>
+  • qualquer outro status: <code>"Falha na API: "</code> seguido do código, como <code>"Falha na API: 503"</code>.</p>
+  <textarea class="py-codigo">import json
+
+def buscar_cidade(status, corpo):
+    pass
+
+print(buscar_cidade(200, '{"cep": "50030-230", "localidade": "Recife", "uf": "PE"}'))
+print(buscar_cidade(200, '{"erro": "true"}'))
+print(buscar_cidade(400, ''))
+print(buscar_cidade(503, ''))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert buscar_cidade(200, '{"cep": "50030-230", "localidade": "Recife", "uf": "PE"}') == "Recife/PE", "Com status 200 e dados, deveria devolver 'Recife/PE'"
+assert buscar_cidade(200, '{"cep": "01001-000", "localidade": "São Paulo", "uf": "SP"}') == "São Paulo/SP", "Deveria devolver 'São Paulo/SP'"
+assert buscar_cidade(200, '{"erro": "true"}') == "CEP não encontrado", "Com status 200 e a chave erro, deveria devolver 'CEP não encontrado'"
+assert buscar_cidade(400, '') == "CEP inválido", "Com status 400, deveria devolver 'CEP inválido' (sem tentar ler o corpo vazio)"
+assert buscar_cidade(503, '') == "Falha na API: 503", "Com status 503, deveria devolver 'Falha na API: 503'"
+assert buscar_cidade(429, 'muitos pedidos') == "Falha na API: 429", "Com status 429, deveria devolver 'Falha na API: 429'"
+  </script>
+  <details><summary>Dica</summary><p>Teste o status <b>antes</b> de chamar <code>json.loads</code>: um corpo vazio não é JSON válido e daria erro. Para saber se a chave existe: <code>if "erro" in dados:</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>import json
+
+def buscar_cidade(status, corpo):
+    if status == 400:
+        return "CEP inválido"
+    if status != 200:
+        return f"Falha na API: {status}"
+    dados = json.loads(corpo)
+    if "erro" in dados:
+        return "CEP não encontrado"
+    return f"{dados['localidade']}/{dados['uf']}"
+
+print(buscar_cidade(200, '{"cep": "50030-230", "localidade": "Recife", "uf": "PE"}'))
+print(buscar_cidade(200, '{"erro": "true"}'))
+print(buscar_cidade(400, ''))
+print(buscar_cidade(503, ''))</code></pre></details>
+</div>
+
+<div class="atividade" data-id="web-redes/05-at1"><b>Atividade no navegador · Sua primeira chamada de API</b>
+<p>APIs que respondem a <code>GET</code> podem ser chamadas direto pelo navegador, sem programar nada. Abra esta URL numa aba nova:</p>
+<pre><code>https://viacep.com.br/ws/01001000/json/</code></pre>
+<p><b>O que você deve ver:</b> não uma página bonita, mas um texto JSON com <code>"cep": "01001-000"</code>, <code>"logradouro": "Praça da Sé"</code>, <code>"localidade": "São Paulo"</code> e outros campos. No Firefox, os dados aparecem num visualizador organizado (com as abas “JSON”, “Dados brutos” e “Cabeçalhos”); no Chrome, aparece o texto, às vezes com a opção “Estilos de formatação” para deixar legível.</p>
+<p>Agora experimente:</p>
+<ol>
+  <li>Troque o CEP pelo da sua cidade (só números) e veja a resposta mudar.</li>
+  <li>Teste um CEP que não existe, como <code>99999999</code>: a resposta é <code>{"erro": "true"}</code>, com status 200. Foi exatamente o caso que o Exercício 4 tratou.</li>
+  <li>Teste um CEP com poucos dígitos, como <code>123</code>: o servidor responde com erro <code>400</code>.</li>
+  <li>Abra o DevTools (<kbd>F12</kbd>), aba <b>Rede</b>, recarregue e clique na requisição. Confira o método <code>GET</code>, o status e o cabeçalho de resposta <code>content-type: application/json</code>.</li>
+</ol></div>
+
+<div class="atividade" data-id="web-redes/05-at2"><b>Atividade no terminal · Uma API com lista (curl)</b>
+<p>A <a href="https://brasilapi.com.br/" target="_blank" rel="noopener">BrasilAPI</a> é um projeto aberto que reúne dados públicos brasileiros. Ela tem uma rota com os feriados nacionais de um ano. No terminal, rode:</p>
+<pre><code>curl https://brasilapi.com.br/api/feriados/v1/2026</code></pre>
+<p><b>O que você deve ver:</b> uma <b>lista</b> JSON (começa com <code>[</code>) de objetos, cada um com <code>date</code>, <code>name</code>, <code>type</code> e o dia da semana, começando por <code>"name":"Confraternização mundial"</code>. Tudo numa linha só, porque APIs não se preocupam em deixar o texto bonito para pessoas.</p>
+<p>Desafio extra: copie a resposta, cole no exercício “Experimente” acima no lugar do texto (entre aspas triplas <code>"""</code>) e escreva um <code>for</code> que imprime só a data e o nome de cada feriado.</p>
+<p>(Se o terminal mostrar os acentos estranhos no Windows, tudo bem: é só a exibição. Os dados estão certos.)</p></div>
+
+<h2 id="videos">7. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=vGuqKIRWosk" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/vGuqKIRWosk/hqdefault.jpg" alt="" loading="lazy"><span>API // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=P81dE-tkaaA" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/P81dE-tkaaA/hqdefault.jpg" alt="" loading="lazy"><span>JSON // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Core/Scripting/JSON" target="_blank" rel="noopener">Trabalhando com JSON (MDN, em português)</a></li>
+  <li><a href="https://docs.python.org/pt-br/3/library/json.html" target="_blank" rel="noopener">Módulo json (documentação oficial do Python, em português)</a></li>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Glossary/REST" target="_blank" rel="noopener">REST (glossário da MDN, em português)</a></li>
+</ul>
+
+<h2 id="quiz">8. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="Uma API define como um programa pode pedir dados ou ações a outro, sem precisar saber como ele funciona por dentro.">
+  <div class="q">1. O que é uma API?</div>
+  <button class="op">Um tipo de banco de dados que só guarda JSON</button>
+  <button class="op">Uma linguagem de programação feita para a web</button>
+  <button class="op">Um jeito combinado de um programa pedir coisas a outro</button>
+  <button class="op">Um site com páginas HTML feitas para pessoas lerem</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="No JSON, textos e nomes de campos usam sempre aspas duplas. Aspas simples tornam o JSON inválido.">
+  <div class="q">2. Qual destes é um JSON <b>válido</b>?</div>
+  <button class="op"><code>{"nome": "Ana", "ativo": true}</code></button>
+  <button class="op"><code>{'nome': 'Ana', 'ativo': true}</code></button>
+  <button class="op"><code>{"nome": "Ana", "ativo": True}</code></button>
+  <button class="op"><code>{"nome": "Ana", "ativo": true,}</code></button>
+</div>
+<div class="quiz" data-certa="3" data-porque="json.loads lê um texto JSON e devolve dicionários e listas do Python. json.dumps faz o contrário.">
+  <div class="q">3. Qual função transforma um <b>texto</b> JSON em um dicionário do Python?</div>
+  <button class="op"><code>json.dumps(texto)</code></button>
+  <button class="op"><code>dict(texto)</code></button>
+  <button class="op"><code>str(texto)</code></button>
+  <button class="op"><code>json.loads(texto)</code></button>
+</div>
+<div class="quiz" data-certa="1" data-porque="No estilo REST, a URL indica o recurso (o produto 7) e o método indica a ação (DELETE = apagar).">
+  <div class="q">4. Numa API REST, o que <code>DELETE /produtos/7</code> deve fazer?</div>
+  <button class="op">Listar todos os produtos menos o de número 7</button>
+  <button class="op">Apagar o produto de número 7</button>
+  <button class="op">Criar um produto novo com o número 7</button>
+  <button class="op">Mostrar os detalhes do produto de número 7</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Uma chave de API funciona como uma senha. Publicada, qualquer pessoa pode usá-la em seu nome.">
+  <div class="q">5. Você conseguiu uma chave (API key) para uma API paga. Onde ela <b>não</b> deve ficar?</div>
+  <button class="op">Num arquivo só seu, fora do repositório do projeto</button>
+  <button class="op">Num gerenciador de senhas de sua confiança</button>
+  <button class="op">No código publicado no GitHub, para facilitar</button>
+  <button class="op">Numa variável de ambiente do seu computador</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

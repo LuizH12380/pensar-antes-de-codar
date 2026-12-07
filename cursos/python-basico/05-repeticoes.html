@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Repetições com while e for · Lógica e programação com Python</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Lógica e programação com Python · Aula 5 de 9</p>
+  <h1>Repetições com while e for</h1>
+  <p class="lead">Nesta aula você vai fazer o computador repetir tarefas sem copiar e colar código: contar, somar muitos números, montar uma tabuada e ler valores até a pessoa digitar 0. É aqui que a programação começa a economizar trabalho de verdade.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#porque">Por que repetir</a></li>
+    <li><a href="#while">while: repita enquanto for verdade</a></li>
+    <li><a href="#infinito">Cuidado com o laço infinito</a></li>
+    <li><a href="#for">for com range: repita um número de vezes</a></li>
+    <li><a href="#acumuladores">Acumuladores: somar e contar</a></li>
+    <li><a href="#break">break e continue</a></li>
+    <li><a href="#sentinela">Ler até a pessoa digitar 0</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="porque">1. Por que repetir</h2>
+<p>Imagine imprimir os números de 1 a 100. Dá para escrever 100 linhas de <code>print</code>, mas isso é cansativo, fácil de errar e difícil de mudar depois. Os <b>laços de repetição</b> (também chamados de <b>loops</b>) mandam o Python repetir um bloco de código quantas vezes for preciso.</p>
+<p>Python tem dois laços: o <code>while</code> e o <code>for</code>. Os dois usam a mesma regra de dois-pontos e indentação que você aprendeu no <code>if</code>.</p>
+
+<h2 id="while">2. while: repita enquanto for verdade</h2>
+<p>O <code>while</code> (“enquanto”) funciona como um <code>if</code> que volta para o começo: <b>enquanto</b> a condição for verdadeira, ele executa o bloco e testa de novo.</p>
+<pre><code>contador = 1
+while contador &lt;= 3:
+    print(contador)
+    contador = contador + 1
+print("Acabou")</code></pre>
+<p>Siga passo a passo, como se você fosse o computador:</p>
+<ol>
+  <li><code>contador</code> vale 1. <code>1 &lt;= 3</code>? Sim: imprime 1, contador vira 2.</li>
+  <li><code>2 &lt;= 3</code>? Sim: imprime 2, contador vira 3.</li>
+  <li><code>3 &lt;= 3</code>? Sim: imprime 3, contador vira 4.</li>
+  <li><code>4 &lt;= 3</code>? Não: sai do laço e imprime “Acabou”.</li>
+</ol>
+<figure>
+  <img src="assets/05-while.svg" alt="Fluxograma do while: começa com contador igual a 1; testa se contador é menor ou igual a 3; se sim, imprime e soma 1 e volta ao teste; se não, termina o laço.">
+  <figcaption>O <code>while</code> volta para a condição depois de cada volta. Cada volta se chama <b>iteração</b>.</figcaption>
+</figure>
+
+<div class="analogia"><b>Analogia</b>
+É como mexer o brigadeiro: “<b>enquanto</b> não desgrudar do fundo da panela, continue mexendo”. Você confere a condição a cada volta da colher, e para quando ela deixa de ser verdade.</div>
+
+<h2 id="infinito">3. Cuidado com o laço infinito</h2>
+<div class="armadilha"><b>Armadilha: o laço que nunca termina</b>
+Se você esquecer de mudar o contador, a condição nunca fica falsa e o programa repete para sempre:
+<pre><code>contador = 1
+while contador &lt;= 3:
+    print(contador)
+    <span class="c"># esqueceu: contador = contador + 1</span></code></pre>
+Aqui na plataforma, o programa é interrompido depois de alguns segundos com a mensagem “Tempo esgotado”. No seu computador, aperte <b>Ctrl+C</b> no terminal para parar. Sempre se pergunte: “o que, dentro do laço, faz a condição um dia ficar falsa?”</div>
+
+<h2 id="for">4. for com range: repita um número de vezes</h2>
+<p>Quando você já sabe quantas vezes quer repetir, o <code>for</code> é mais simples. Ele passa por cada valor de uma sequência, guardando o valor da vez numa variável. A função <code>range()</code> cria uma sequência de números:</p>
+<pre><code>for i in range(1, 4):
+    print(i)        <span class="c"># 1, 2, 3</span></code></pre>
+<p>Esse código faz o mesmo que o <code>while</code> da seção 2, mas o próprio <code>for</code> cuida do contador. As formas do <code>range</code>:</p>
+<table>
+  <thead><tr><th>Escrita</th><th>Números gerados</th><th>Observação</th></tr></thead>
+  <tbody>
+    <tr><td><code>range(5)</code></td><td>0, 1, 2, 3, 4</td><td>começa em 0 e <b>não inclui</b> o 5</td></tr>
+    <tr><td><code>range(1, 6)</code></td><td>1, 2, 3, 4, 5</td><td>do início até o fim <b>menos um</b></td></tr>
+    <tr><td><code>range(0, 11, 2)</code></td><td>0, 2, 4, 6, 8, 10</td><td>o terceiro número é o passo</td></tr>
+    <tr><td><code>range(10, 0, -1)</code></td><td>10, 9, ..., 1</td><td>passo negativo: contagem regressiva</td></tr>
+  </tbody>
+</table>
+
+<div class="ideia"><b>Ideia central</b>
+Use <code>for</code> quando souber <b>quantas vezes</b> repetir (de 1 a 10, cada item de uma lista). Use <code>while</code> quando a repetição depender de <b>algo que vai acontecer</b> (até a pessoa digitar 0, até acertar a senha).</div>
+
+<div class="armadilha"><b>Armadilha: o último número do range</b>
+<code>range(1, 10)</code> vai só até 9. Para incluir o 10, escreva <code>range(1, 11)</code>.</div>
+
+<h2 id="acumuladores">5. Acumuladores: somar e contar</h2>
+<p>Um padrão que aparece em todo lugar: criar uma variável <b>antes</b> do laço e ir atualizando ela <b>dentro</b> do laço. Ela se chama <b>acumulador</b>.</p>
+<pre><code>soma = 0                  <span class="c"># 1. começa em zero, antes do laço</span>
+for n in range(1, 6):
+    soma = soma + n       <span class="c"># 2. acumula a cada volta</span>
+print(soma)               <span class="c"># 3. usa depois do laço: 15</span></code></pre>
+<p>Um <b>contador</b> é um acumulador que soma 1 cada vez que algo acontece. Por exemplo, contar quantos números de 1 a 20 são múltiplos de 3:</p>
+<pre><code>quantidade = 0
+for n in range(1, 21):
+    if n % 3 == 0:
+        quantidade += 1
+print(quantidade)         <span class="c"># 6  (3, 6, 9, 12, 15, 18)</span></code></pre>
+
+<div class="armadilha"><b>Armadilha: zerar o acumulador dentro do laço</b>
+Se <code>soma = 0</code> ficar dentro do <code>for</code>, ela volta a zero em toda volta e o resultado fica errado.</div>
+
+<h2 id="break">6. break e continue</h2>
+<ul>
+  <li><code>break</code> <b>interrompe</b> o laço na hora e continua o programa depois dele.</li>
+  <li><code>continue</code> <b>pula</b> o resto da volta atual e vai direto para a próxima.</li>
+</ul>
+<pre><code>for n in range(1, 11):
+    if n == 3:
+        continue        <span class="c"># pula o 3</span>
+    if n == 6:
+        break           <span class="c"># para no 6 (o 6 não é impresso)</span>
+    print(n)            <span class="c"># 1, 2, 4, 5</span></code></pre>
+<p>Um uso muito comum é o <code>while True:</code>, um laço que repetiria para sempre, mas que tem um <code>break</code> lá dentro para sair quando chegar a hora. Você vai usar isso no menu do projeto final.</p>
+
+<h2 id="sentinela">7. Ler até a pessoa digitar 0</h2>
+<p>Juntando tudo: um programa que soma números até a pessoa digitar 0. O 0 é o sinal de parada (chamado de <b>valor sentinela</b>).</p>
+
+<div class="py" data-id="python-basico/05-demo" data-titulo="Experimente">
+  <p class="py-enunciado">Rode. Depois mude os números do campo Entrada (mantenha o 0 no final).</p>
+  <textarea class="py-codigo">soma = 0
+while True:
+    n = int(input("Número (0 para parar): "))
+    if n == 0:
+        break
+    soma += n
+print(f"Soma: {soma}")</textarea>
+  <textarea class="py-entrada">4
+10
+6
+0</textarea>
+</div>
+
+<h2 id="praticar">8. Pratique</h2>
+
+<div class="py" data-id="python-basico/05-ex1" data-titulo="Exercício 1 · Contagem regressiva">
+  <p class="py-enunciado">Use um <code>while</code> para imprimir os números de 10 até 1, um por linha, e depois <code>Fogo!</code>.</p>
+  <textarea class="py-codigo">n = 10
+# escreva o while abaixo
+</textarea>
+  <script type="text/x-python" class="py-testes">
+linhas = [l.strip() for l in saida.strip().splitlines()]
+esperado = [str(i) for i in range(10, 0, -1)] + ["Fogo!"]
+assert linhas == esperado, "A saída deveria ser 10, 9, 8, ..., 1 (um por linha) e depois Fogo!"
+  </script>
+  <details><summary>Dica</summary><p>A condição é <code>n &gt;= 1</code> (ou <code>n &gt; 0</code>). Dentro do laço, imprima e depois diminua: <code>n = n - 1</code>. O <code>print("Fogo!")</code> fica <b>fora</b> do laço.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>n = 10
+while n &gt;= 1:
+    print(n)
+    n = n - 1
+print("Fogo!")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/05-ex2" data-titulo="Exercício 2 · Tabuada">
+  <p class="py-enunciado">Leia um número e use um <code>for</code> com <code>range</code> para imprimir a tabuada dele de 1 a 10, no formato <code>7 x 1 = 7</code>.</p>
+  <textarea class="py-codigo">numero = int(input("Tabuada de: "))
+</textarea>
+  <textarea class="py-entrada">7</textarea>
+  <script type="text/x-python" class="py-testes">
+linhas = [l.strip() for l in saida.strip().splitlines()][1:]
+esperado = [f"{numero} x {i} = {numero * i}" for i in range(1, 11)]
+assert len(linhas) == 10, f"Deveriam aparecer 10 linhas de tabuada, mas apareceram {len(linhas)}. Confira o range."
+for l, e in zip(linhas, esperado):
+    assert l == e, f"Esperava a linha '{e}', mas veio '{l}'."
+  </script>
+  <details><summary>Dica</summary><p><code>for i in range(1, 11):</code> e, dentro, <code>print(f"{numero} x {i} = {numero * i}")</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>numero = int(input("Tabuada de: "))
+for i in range(1, 11):
+    print(f"{numero} x {i} = {numero * i}")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/05-ex3" data-titulo="Exercício 3 · Soma dos pares">
+  <p class="py-enunciado">Use um <code>for</code> e um acumulador chamado <code>soma</code> para somar todos os números <b>pares</b> de 1 a 100 (incluindo o 100). Imprima o resultado.</p>
+  <textarea class="py-codigo">soma = 0
+</textarea>
+  <script type="text/x-python" class="py-testes">
+assert soma == 2550, f"A soma dos pares de 1 a 100 é 2550, mas deu {soma}. O 100 entrou? Você somou só os pares?"
+assert "2550" in saida, "Imprima a soma."
+  </script>
+  <details><summary>Dica</summary><p>Dois caminhos: <code>range(1, 101)</code> com um <code>if n % 2 == 0</code> dentro, ou <code>range(2, 101, 2)</code>, que já gera só os pares.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>soma = 0
+for n in range(1, 101):
+    if n % 2 == 0:
+        soma += n
+print(soma)</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/05-ex4" data-titulo="Exercício 4 · Soma e média até o 0">
+  <p class="py-enunciado">Leia números inteiros até a pessoa digitar <code>0</code>. Guarde a soma em <code>soma</code> e quantos números foram digitados (sem contar o 0) em <code>quantidade</code>. No fim, imprima <code>Soma: 18</code> e, na linha seguinte, <code>Quantidade: 3</code>. Se a quantidade for maior que zero, imprima também <code>Média: 6.0</code>.</p>
+  <textarea class="py-codigo">soma = 0
+quantidade = 0
+</textarea>
+  <textarea class="py-entrada">5
+3
+10
+0</textarea>
+  <script type="text/x-python" class="py-testes">
+assert soma == 18, f"Com as entradas 5, 3, 10 e 0, soma deveria ser 18, mas é {soma}."
+assert quantidade == 3, f"quantidade deveria ser 3 (o 0 não conta), mas é {quantidade}."
+linhas = [l.strip() for l in saida.strip().splitlines()]
+assert "Soma: 18" in linhas and "Quantidade: 3" in linhas, "Imprima as linhas Soma: 18 e Quantidade: 3"
+assert "Média: 6.0" in linhas, "Imprima também a linha Média: 6.0"
+  </script>
+  <details><summary>Dica</summary><p>Use o modelo da seção 7 (<code>while True</code> + <code>break</code>) e acrescente <code>quantidade += 1</code>. A média é <code>soma / quantidade</code>, só calculada depois do laço e dentro de um <code>if quantidade &gt; 0:</code>, para não dividir por zero.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>soma = 0
+quantidade = 0
+while True:
+    n = int(input("Número (0 para parar): "))
+    if n == 0:
+        break
+    soma += n
+    quantidade += 1
+print(f"Soma: {soma}")
+print(f"Quantidade: {quantidade}")
+if quantidade &gt; 0:
+    print(f"Média: {soma / quantidade}")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/05-ex5" data-titulo="Exercício 5 · Três tentativas de senha">
+  <p class="py-enunciado">A senha certa é <code>python</code>. A pessoa tem no máximo <b>3 tentativas</b>. A cada erro, imprima <code>Senha incorreta</code>. Se acertar, imprima <code>Acesso liberado</code> e pare de perguntar (use <code>break</code>). Se errar as 3, imprima <code>Acesso bloqueado</code>. Use a variável <code>tentativas</code> para contar quantas vezes a pessoa digitou.<br>Teste também com três senhas erradas na entrada.</p>
+  <textarea class="py-codigo">tentativas = 0
+liberado = False
+</textarea>
+  <textarea class="py-entrada">1234
+abc
+python</textarea>
+  <script type="text/x-python" class="py-testes">
+linhas = [l.strip() for l in saida.strip().splitlines()]
+assert tentativas == 3, f"Com as entradas 1234, abc e python, tentativas deveria ser 3, mas é {tentativas}."
+assert linhas.count("Senha incorreta") == 2, "Deveria aparecer Senha incorreta duas vezes (uma para cada erro)."
+assert linhas[-1] == "Acesso liberado", "A última linha deveria ser Acesso liberado."
+assert "Acesso bloqueado" not in linhas, "Quem acertou na terceira tentativa não deveria ver Acesso bloqueado."
+  </script>
+  <details><summary>Dica</summary><p>Um caminho: <code>while tentativas &lt; 3:</code>, leia a senha e some 1 em <code>tentativas</code>. Se estiver certa, marque <code>liberado = True</code> e dê <code>break</code>; senão, imprima o erro. Depois do laço, use <code>if not liberado:</code> para o bloqueio.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>tentativas = 0
+liberado = False
+while tentativas &lt; 3:
+    senha = input("Senha: ")
+    tentativas += 1
+    if senha == "python":
+        liberado = True
+        print("Acesso liberado")
+        break
+    print("Senha incorreta")
+if not liberado:
+    print("Acesso bloqueado")</code></pre></details>
+</div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=cL4YDtFnCt4" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/cL4YDtFnCt4/hqdefault.jpg" alt="" loading="lazy"><span>Curso Python #013 - Estrutura de repetição for<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=LH6OIn2lBaI" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/LH6OIn2lBaI/hqdefault.jpg" alt="" loading="lazy"><span>Curso Python #014 - Estrutura de repetição while<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=1OFp_-R2B2A" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/1OFp_-R2B2A/hqdefault.jpg" alt="" loading="lazy"><span>Curso Python #15 - Interrompendo repetições while<small>Curso em Vídeo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.python.org/pt-br/3/tutorial/controlflow.html#for-statements" target="_blank" rel="noopener">Comandos for</a> e <a href="https://docs.python.org/pt-br/3/tutorial/controlflow.html#the-range-function" target="_blank" rel="noopener">a função range()</a> no tutorial oficial.</li>
+  <li><a href="https://docs.python.org/pt-br/3/tutorial/controlflow.html#break-and-continue-statements" target="_blank" rel="noopener">break e continue</a> no tutorial oficial.</li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="range(1, 5) começa em 1 e para antes do 5: gera 1, 2, 3 e 4.">
+  <div class="q">1. Quais números <code>range(1, 5)</code> gera?</div>
+  <button class="op">1, 2, 3, 4 e 5</button>
+  <button class="op">1, 2, 3 e 4</button>
+  <button class="op">0, 1, 2, 3 e 4</button>
+  <button class="op">5, 4, 3, 2 e 1</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Se nada dentro do laço muda a condição, ela nunca fica falsa e o while repete para sempre.">
+  <div class="q">2. O que causa um laço infinito num <code>while</code>?</div>
+  <button class="op">Usar um número muito grande na condição</button>
+  <button class="op">Colocar um print dentro do bloco do laço</button>
+  <button class="op">Usar o for no lugar do while</button>
+  <button class="op">Nunca mudar o que a condição testa</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="break sai do laço na hora; continue só pula para a próxima volta.">
+  <div class="q">3. Qual a diferença entre <code>break</code> e <code>continue</code>?</div>
+  <button class="op">break sai do laço; continue pula para a próxima volta</button>
+  <button class="op">break pula para a próxima volta; continue sai do laço</button>
+  <button class="op">Os dois encerram o programa inteiro na hora</button>
+  <button class="op">break só funciona no for; continue só no while</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O acumulador precisa começar antes do laço. Se for zerado dentro, perde o valor a cada volta.">
+  <div class="q">4. Onde deve ficar o <code>soma = 0</code> de um acumulador?</div>
+  <button class="op">Dentro do laço, na primeira linha do bloco</button>
+  <button class="op">Dentro do laço, na última linha do bloco</button>
+  <button class="op">Antes do laço começar</button>
+  <button class="op">Depois do laço terminar</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Quando não se sabe quantas vezes vai repetir (depende do que a pessoa digita), o while é o mais natural.">
+  <div class="q">5. Para ler números até a pessoa digitar 0, qual laço combina mais?</div>
+  <button class="op">for com range(10), porque ninguém digita mais que 10</button>
+  <button class="op">while, porque não se sabe quantas vezes vai repetir</button>
+  <button class="op">for com range(0), porque o sinal de parada é 0</button>
+  <button class="op">Nenhum, é preciso repetir o input várias vezes</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

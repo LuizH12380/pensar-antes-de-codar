@@ -99,12 +99,20 @@ textarea{width:100%;min-height:9rem;border:1px solid var(--line);border-radius:6
 .vazio{color:var(--muted);padding:1rem 0}
 @media (max-width:800px){.det-grid{grid-template-columns:1fr}.topo .wrap{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Tema escuro */
+:root{--ink:#E6EDF3;--muted:#9FB0C8;--paper:#0E1525;--surface:#162036;--line:#2A3754;--accent:#4FC9BE;--accent-soft:#15313A;--warn:#F2B544;--warn-soft:#2E2414;--good:#5BD18A;--good-soft:#14301F;color-scheme:dark}
+header.topo{background:#10192E;border-bottom:1px solid var(--line)}
+.btn{background:#0B7A75}
+.btn.sec{background:var(--surface);color:var(--ink)}
+.filtros button[aria-pressed=true]{background:#0B7A75;color:#fff;border-color:#0B7A75}
+.filtros input,textarea{background:var(--surface);color:var(--ink)}
 </style>
 </head>
 <body>
 <header class="topo"><div class="wrap">
   <div>
-    <p>Painel de estudos</p>
+    <p><a href="index.html" style="color:#9FE3DC">← Do Zero ao Dev</a> · Painel da trilha avançada</p>
     <h1>Pensar antes de codar</h1>
     <p id="resumoGeral"></p>
   </div>

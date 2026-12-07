@@ -1,0 +1,66 @@
+{
+  "id": "python-basico",
+  "titulo": "Lógica e programação com Python",
+  "nivel": "Para quem está começando",
+  "ordem": 1,
+  "cor": "#0B7A75",
+  "descricao": "Do zero ao primeiro programa útil: variáveis, decisões, repetições, listas e funções, com exercícios que rodam no navegador.",
+  "extra": "exercícios com correção automática",
+  "aulas": [
+    {
+      "id": "01-o-que-e-programar",
+      "titulo": "O que é programar",
+      "arquivo": "cursos/python-basico/01-o-que-e-programar.html",
+      "minutos": 20
+    },
+    {
+      "id": "02-variaveis-e-tipos",
+      "titulo": "Variáveis e tipos de dados",
+      "arquivo": "cursos/python-basico/02-variaveis-e-tipos.html",
+      "minutos": 25
+    },
+    {
+      "id": "03-entrada-e-operadores",
+      "titulo": "Entrada, saída e operadores",
+      "arquivo": "cursos/python-basico/03-entrada-e-operadores.html",
+      "minutos": 25
+    },
+    {
+      "id": "04-condicoes",
+      "titulo": "Decisões com if, elif e else",
+      "arquivo": "cursos/python-basico/04-condicoes.html",
+      "minutos": 30
+    },
+    {
+      "id": "05-repeticoes",
+      "titulo": "Repetições com while e for",
+      "arquivo": "cursos/python-basico/05-repeticoes.html",
+      "minutos": 30
+    },
+    {
+      "id": "06-listas-e-dicionarios",
+      "titulo": "Listas e dicionários",
+      "arquivo": "cursos/python-basico/06-listas-e-dicionarios.html",
+      "minutos": 35
+    },
+    {
+      "id": "07-funcoes",
+      "titulo": "Funções",
+      "arquivo": "cursos/python-basico/07-funcoes.html",
+      "minutos": 30
+    },
+    {
+      "id": "08-erros-e-depuracao",
+      "titulo": "Erros e depuração",
+      "arquivo": "cursos/python-basico/08-erros-e-depuracao.html",
+      "minutos": 25
+    },
+    {
+      "id": "09-projeto-lista-de-tarefas",
+      "titulo": "Projeto: lista de tarefas no terminal",
+      "arquivo": "cursos/python-basico/09-projeto-lista-de-tarefas.html",
+      "minutos": 60,
+      "tipo": "projeto"
+    }
+  ]
+}

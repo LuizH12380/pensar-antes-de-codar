@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arquivos e pastas pelo terminal · Terminal, Git e GitHub</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+.so { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 1rem 0; }
+.so > div { border: 1px solid var(--line); border-radius: 6px; padding: .7rem .9rem; background: var(--surface); }
+.so h4 { margin: 0 0 .4rem; font-size: .98rem; }
+.so pre { margin: .4rem 0 0; font-size: .78rem; }
+.so p { margin: .3rem 0; font-size: .93rem; }
+kbd { font-family: "IBM Plex Mono", Consolas, monospace; font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: .05em .35em; background: var(--surface); }
+.tabela-rolavel { overflow-x: auto; }
+.tabela-rolavel td code { white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Terminal, Git e GitHub · Aula 2 de 9</p>
+  <h1>Arquivos e pastas pelo terminal</h1>
+  <p class="lead">Nesta aula você vai se localizar e se mover entre pastas, criar, copiar, mover e apagar arquivos pelo terminal, entender caminhos absolutos e relativos e usar os atalhos que deixam tudo mais rápido: Tab e histórico.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#onde">Onde estou? <code>pwd</code></a></li>
+    <li><a href="#listar">O que tem aqui? <code>ls</code> e <code>dir</code></a></li>
+    <li><a href="#caminhos">Caminhos: absolutos, relativos, <code>~</code>, <code>.</code> e <code>..</code></a></li>
+    <li><a href="#cd">Andando entre pastas: <code>cd</code></a></li>
+    <li><a href="#criar">Criando pastas e arquivos</a></li>
+    <li><a href="#copiar">Copiando, movendo e renomeando</a></li>
+    <li><a href="#apagar">Apagando com cuidado</a></li>
+    <li><a href="#atalhos">Tab e histórico: digite menos</a></li>
+    <li><a href="#resumo">Tabela de comandos por sistema</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<p>Na aula anterior você abriu o terminal e conversou com ele usando comandos que só mostram informações. Agora vamos mexer em arquivos de verdade. Para não bagunçar nada importante, todos os testes vão acontecer numa pasta nova, criada só para isso.</p>
+
+<h2 id="onde">1. Onde estou? <code>pwd</code></h2>
+<p>O terminal está sempre “dentro” de alguma pasta. Ela se chama <b>pasta atual</b> (ou <b>diretório atual</b>; “diretório” é só outro nome para pasta). Para descobrir qual é, use <code>pwd</code> (de <i>print working directory</i>, “mostre a pasta de trabalho”).</p>
+
+<div class="so">
+  <div>
+    <h4>Linux</h4>
+    <pre><code>$ pwd
+/home/ana</code></pre>
+  </div>
+  <div>
+    <h4>macOS</h4>
+    <pre><code>$ pwd
+/Users/ana</code></pre>
+  </div>
+  <div>
+    <h4>Windows (Git Bash)</h4>
+    <pre><code>$ pwd
+/c/Users/Ana</code></pre>
+  </div>
+  <div>
+    <h4>Windows (PowerShell)</h4>
+    <pre><code>PS&gt; pwd
+
+Path
+----
+C:\Users\Ana</code></pre>
+  </div>
+</div>
+<p>Quando você abre o terminal, normalmente ele começa na sua <b>pasta pessoal</b> (em inglês, <i>home</i>). Repare que o Git Bash escreve o caminho do Windows de um jeito diferente: <code>C:\Users\Ana</code> vira <code>/c/Users/Ana</code>. É o mesmo lugar.</p>
+
+<h2 id="listar">2. O que tem aqui? <code>ls</code> e <code>dir</code></h2>
+<p>O comando <code>ls</code> (de <i>list</i>) mostra o que existe na pasta atual.</p>
+<pre><code>$ ls
+Desktop  Documents  Downloads  Music  Pictures  Videos</code></pre>
+<p>Os nomes variam de computador para computador. No PowerShell, <code>ls</code> e <code>dir</code> funcionam e mostram uma tabela com mais detalhes. No Prompt de Comando antigo do Windows (cmd), use <code>dir</code>.</p>
+<p>Duas opções úteis no macOS, no Linux e no Git Bash:</p>
+<ul>
+  <li><code>ls -l</code>: lista “longa”, com tamanho e data de cada item.</li>
+  <li><code>ls -a</code>: mostra também os itens <b>ocultos</b>, cujos nomes começam com ponto (como <code>.git</code>, que você vai conhecer em breve). No PowerShell, o equivalente é <code>ls -Force</code>.</li>
+</ul>
+
+<div class="armadilha"><b>Armadilha: “Documentos” ou “Documents”?</b>
+No Windows e no macOS em português, o explorador de arquivos mostra “Documentos”, mas o nome real da pasta é <code>Documents</code> (e “Área de Trabalho” é <code>Desktop</code>). O terminal mostra o nome real. No Linux em português, a pasta costuma se chamar mesmo <code>Documentos</code>. Na dúvida, rode <code>ls</code> e use o nome que aparecer.</div>
+
+<h2 id="caminhos">3. Caminhos: absolutos, relativos, <code>~</code>, <code>.</code> e <code>..</code></h2>
+<p>Um <b>caminho</b> é o “endereço” de um arquivo ou pasta. As pastas ficam umas dentro das outras, como uma árvore de cabeça para baixo:</p>
+
+<figure>
+  <img src="assets/caminhos.svg" alt="Árvore de pastas: a raiz contém Users ou home, que contém a pasta pessoal ana. Dentro dela ficam Documentos e Downloads; dentro de Documentos fica projetos, que contém site e notas." style="max-width:480px;margin:0 auto">
+  <figcaption>As pastas formam uma árvore. A pasta em destaque, <code>projetos</code>, é a “pasta atual” dos exemplos abaixo.</figcaption>
+</figure>
+
+<h3>Caminho absoluto: o endereço completo</h3>
+<p>Começa na <b>raiz</b> (o topo da árvore) e vale de qualquer lugar. No macOS e no Linux, a raiz é <code>/</code>. No Windows, é a letra do disco, como <code>C:\</code>.</p>
+<pre><code>/home/ana/Documentos/projetos/site        <span class="c"># Linux</span>
+/Users/ana/Documents/projetos/site        <span class="c"># macOS</span>
+C:\Users\Ana\Documents\projetos\site      <span class="c"># Windows (PowerShell)</span>
+/c/Users/Ana/Documents/projetos/site      <span class="c"># Windows (Git Bash)</span></code></pre>
+
+<h3>Caminho relativo: a partir de onde você está</h3>
+<p>Não começa com <code>/</code> nem com <code>C:\</code>. Ele é lido a partir da pasta atual. Se você está em <code>projetos</code>, basta escrever <code>site</code> para falar da pasta <code>site</code> que está ali dentro.</p>
+
+<div class="analogia"><b>Analogia</b>
+O caminho absoluto é o endereço completo com CEP: “Rua das Flores, 10, Centro, Recife”. Funciona para qualquer pessoa, em qualquer lugar. O caminho relativo é a explicação para quem já está no prédio: “sobe um andar e é a segunda porta”. É mais curto, mas só funciona a partir de onde você está.</div>
+
+<h3>Os atalhos especiais</h3>
+<table>
+  <tr><th>Símbolo</th><th>Significa</th><th>Exemplo (estando em <code>projetos</code>)</th></tr>
+  <tr><td><code>~</code></td><td>Sua pasta pessoal</td><td><code>~/Downloads</code> é a pasta Downloads, de qualquer lugar</td></tr>
+  <tr><td><code>.</code></td><td>A própria pasta atual</td><td><code>./site</code> é o mesmo que <code>site</code></td></tr>
+  <tr><td><code>..</code></td><td>A pasta “mãe”, um nível acima</td><td><code>..</code> é <code>Documentos</code>; <code>../..</code> é a pasta pessoal</td></tr>
+</table>
+<p>O <code>~</code> funciona no bash, no zsh e no PowerShell. No Windows, o PowerShell aceita tanto <code>\</code> quanto <code>/</code> para separar pastas; o Git Bash prefere <code>/</code>.</p>
+
+<div class="ideia"><b>Ideia central</b>
+Todo caminho é lido a partir de algum lugar: da raiz (absoluto) ou da pasta atual (relativo). <code>..</code> sobe um nível, <code>.</code> é “aqui” e <code>~</code> é a sua casa.</div>
+
+<h2 id="cd">4. Andando entre pastas: <code>cd</code></h2>
+<p><code>cd</code> (de <i>change directory</i>, “mudar de pasta”) leva você para outro lugar. Ele funciona igual em todos os shells deste curso.</p>
+<pre><code>$ pwd
+/home/ana
+$ cd Documentos
+$ pwd
+/home/ana/Documentos
+$ cd ..
+$ pwd
+/home/ana</code></pre>
+<p>Repare: <code>cd</code> não mostra nada quando dá certo. Quem confirma é o <code>pwd</code> (ou o próprio prompt, que muda).</p>
+<ul>
+  <li><code>cd ~</code>: volta para a pasta pessoal de qualquer lugar. No bash e no zsh, só <code>cd</code> faz o mesmo.</li>
+  <li><code>cd -</code>: volta para a pasta onde você estava antes (bash, zsh e PowerShell 7).</li>
+  <li><code>cd "Minha Pasta"</code>: nomes com espaço precisam de aspas.</li>
+</ul>
+
+<div class="armadilha"><b>Armadilha: espaços e acentos em nomes</b>
+<code>cd Minha Pasta</code> (sem aspas) falha, porque o shell entende “Minha” e “Pasta” como duas coisas. Use aspas, ou melhor ainda: para projetos de programação, crie nomes <b>sem espaços e sem acentos</b>, usando hífen: <code>meu-projeto</code>, <code>estudos-git</code>.</div>
+
+<h2 id="criar">5. Criando pastas e arquivos</h2>
+<h3>Pastas: <code>mkdir</code></h3>
+<p><code>mkdir</code> (de <i>make directory</i>) cria uma pasta. Funciona em todos os shells.</p>
+<pre><code>$ mkdir estudos-terminal
+$ mkdir notas projetos        <span class="c"># cria duas pastas de uma vez (bash, zsh)</span></code></pre>
+<p>No PowerShell, para criar várias de uma vez, separe por vírgula: <code>mkdir notas, projetos</code>.</p>
+
+<h3>Arquivos vazios: <code>touch</code> ou <code>New-Item</code></h3>
+<div class="so">
+  <div>
+    <h4>macOS, Linux e Git Bash</h4>
+    <pre><code>$ touch ideias.txt</code></pre>
+  </div>
+  <div>
+    <h4>PowerShell</h4>
+    <pre><code>PS&gt; New-Item ideias.txt</code></pre>
+    <p>O PowerShell não tem <code>touch</code>.</p>
+  </div>
+</div>
+
+<h3>Escrevendo e lendo texto: <code>echo</code>, <code>&gt;</code>, <code>&gt;&gt;</code> e <code>cat</code></h3>
+<p>O <code>echo</code> que você conheceu na aula 1 fica poderoso com dois símbolos:</p>
+<ul>
+  <li><code>&gt;</code> manda a saída para um arquivo, <b>substituindo</b> o que havia nele;</li>
+  <li><code>&gt;&gt;</code> <b>acrescenta</b> no fim do arquivo.</li>
+</ul>
+<pre><code>$ echo "Comprar café" &gt; ideias.txt
+$ echo "Estudar Git" &gt;&gt; ideias.txt
+$ cat ideias.txt
+Comprar café
+Estudar Git</code></pre>
+<p><code>cat</code> mostra o conteúdo de um arquivo. Funciona no PowerShell também (lá, <code>cat</code> é um apelido de <code>Get-Content</code>). No cmd, use <code>type</code>.</p>
+<p>Para textos maiores, use um editor de verdade, como o <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">VS Code</a>. Se ele estiver instalado, <code>code .</code> abre a pasta atual nele.</p>
+
+<h2 id="copiar">6. Copiando, movendo e renomeando</h2>
+<h3>Copiar: <code>cp</code></h3>
+<pre><code>$ cp ideias.txt ideias-backup.txt        <span class="c"># copia o arquivo com outro nome</span>
+$ cp ideias.txt projetos/                <span class="c"># copia para dentro da pasta projetos</span>
+$ cp -r notas notas-copia                <span class="c"># copia uma pasta inteira (-r = recursivo)</span></code></pre>
+<p>Sem o <code>-r</code>, o <code>cp</code> se recusa a copiar pastas: <code>cp: -r not specified; omitting directory 'notas'</code>. No PowerShell, <code>cp</code> também existe; para pastas, use <code>cp notas notas-copia -Recurse</code>.</p>
+
+<h3>Mover e renomear: <code>mv</code></h3>
+<p>No terminal, <b>renomear é mover</b> para um nome novo no mesmo lugar.</p>
+<pre><code>$ mv ideias-backup.txt projetos/         <span class="c"># move para dentro de projetos</span>
+$ mv projetos/ideias-backup.txt projetos/copia.txt   <span class="c"># renomeia</span></code></pre>
+<p><code>mv</code> funciona igual no PowerShell. No cmd, use <code>move</code> (e <code>ren</code> para renomear).</p>
+
+<div class="armadilha"><b>Armadilha: <code>cp</code> e <code>mv</code> não perguntam antes de sobrescrever</b>
+Se já existir um arquivo com o nome de destino, ele é substituído sem aviso. Se quiser que o terminal pergunte antes, use <code>-i</code>: <code>cp -i</code> e <code>mv -i</code> (macOS, Linux e Git Bash).</div>
+
+<h2 id="apagar">7. Apagando com cuidado</h2>
+<p><code>rm</code> (de <i>remove</i>) apaga arquivos. Leia isto com atenção:</p>
+<div class="armadilha"><b>O <code>rm</code> não manda para a lixeira</b>
+O que o <code>rm</code> apaga <b>some de vez</b>. Não tem “desfazer”. Antes de apertar Enter num <code>rm</code>, confira com <code>pwd</code> onde você está e com <code>ls</code> o que vai apagar.</div>
+<pre><code>$ rm copia.txt              <span class="c"># apaga um arquivo</span>
+$ rm -i copia.txt           <span class="c"># pergunta antes de apagar (responda y ou n)</span>
+rm: remove regular file 'copia.txt'? n
+$ rm -r notas-copia         <span class="c"># apaga uma pasta e TUDO o que tem dentro</span></code></pre>
+<ul>
+  <li>Sem <code>-r</code>, o <code>rm</code> não apaga pastas: <code>rm: cannot remove 'notas-copia': Is a directory</code>.</li>
+  <li><code>rmdir pasta</code> apaga só pastas <b>vazias</b>. É uma opção mais segura.</li>
+  <li>No PowerShell: <code>rm arquivo.txt</code> funciona; para pastas, <code>rm pasta -Recurse</code>. No cmd: <code>del arquivo.txt</code> e <code>rmdir /s pasta</code>.</li>
+</ul>
+<p>Você vai encontrar na internet o comando <code>rm -rf</code> (o <code>-f</code> força, sem perguntar nada). Ele é útil, mas é o comando mais perigoso desta aula. Use só quando tiver certeza absoluta do caminho, e nunca com <code>/</code>, <code>~</code> ou <code>*</code> sozinhos.</p>
+
+<h2 id="atalhos">8. Tab e histórico: digite menos</h2>
+<h3>Tab completa para você</h3>
+<p>Digite o começo de um nome e aperte <kbd>Tab</kbd>: o shell completa o resto. Funciona em todos os shells deste curso.</p>
+<pre><code>$ cd estu<kbd>Tab</kbd>
+$ cd estudos-terminal/</code></pre>
+<ul>
+  <li>Se houver mais de uma opção, no bash aperte <kbd>Tab</kbd> duas vezes para ver a lista; no zsh, a lista aparece e você pode navegar; no PowerShell, cada <kbd>Tab</kbd> mostra a próxima opção.</li>
+  <li>O <kbd>Tab</kbd> evita erros de digitação: se ele não completa, provavelmente o nome não existe ali.</li>
+</ul>
+
+<h3>Histórico: o terminal lembra tudo</h3>
+<ul>
+  <li><kbd>↑</kbd> e <kbd>↓</kbd>: percorrem os comandos anteriores.</li>
+  <li><code>history</code>: lista os comandos que você já digitou (no PowerShell também funciona, mostrando os desta sessão).</li>
+  <li><kbd>Ctrl</kbd> + <kbd>R</kbd>: busca no histórico. Digite um pedaço do comando e ele aparece (bash, zsh e PowerShell).</li>
+</ul>
+<pre><code>$ history
+  101  mkdir estudos-terminal
+  102  cd estudos-terminal
+  103  touch ideias.txt
+  104  history</code></pre>
+
+<h2 id="resumo">9. Tabela de comandos por sistema</h2>
+<p>Guarde esta tabela. A primeira coluna vale para macOS, Linux e Git Bash (no Windows).</p>
+<div class="tabela-rolavel">
+<table>
+  <tr><th>Ação</th><th>macOS, Linux, Git Bash</th><th>PowerShell</th><th>cmd (Prompt de Comando)</th></tr>
+  <tr><td>Onde estou</td><td><code>pwd</code></td><td><code>pwd</code></td><td><code>cd</code></td></tr>
+  <tr><td>Listar</td><td><code>ls</code></td><td><code>ls</code> ou <code>dir</code></td><td><code>dir</code></td></tr>
+  <tr><td>Listar ocultos</td><td><code>ls -a</code></td><td><code>ls -Force</code></td><td><code>dir /a</code></td></tr>
+  <tr><td>Entrar / subir</td><td><code>cd pasta</code> / <code>cd ..</code></td><td><code>cd pasta</code> / <code>cd ..</code></td><td><code>cd pasta</code> / <code>cd ..</code></td></tr>
+  <tr><td>Pasta pessoal</td><td><code>cd ~</code></td><td><code>cd ~</code></td><td><code>cd %USERPROFILE%</code></td></tr>
+  <tr><td>Criar pasta</td><td><code>mkdir nome</code></td><td><code>mkdir nome</code></td><td><code>mkdir nome</code></td></tr>
+  <tr><td>Criar arquivo vazio</td><td><code>touch a.txt</code></td><td><code>New-Item a.txt</code></td><td><code>type nul &gt; a.txt</code></td></tr>
+  <tr><td>Ver conteúdo</td><td><code>cat a.txt</code></td><td><code>cat a.txt</code></td><td><code>type a.txt</code></td></tr>
+  <tr><td>Copiar arquivo</td><td><code>cp a.txt b.txt</code></td><td><code>cp a.txt b.txt</code></td><td><code>copy a.txt b.txt</code></td></tr>
+  <tr><td>Copiar pasta</td><td><code>cp -r p1 p2</code></td><td><code>cp p1 p2 -Recurse</code></td><td><code>xcopy p1 p2 /e /i</code></td></tr>
+  <tr><td>Mover / renomear</td><td><code>mv a.txt b.txt</code></td><td><code>mv a.txt b.txt</code></td><td><code>move a.txt b.txt</code></td></tr>
+  <tr><td>Apagar arquivo</td><td><code>rm a.txt</code></td><td><code>rm a.txt</code></td><td><code>del a.txt</code></td></tr>
+  <tr><td>Apagar pasta</td><td><code>rm -r pasta</code></td><td><code>rm pasta -Recurse</code></td><td><code>rmdir /s pasta</code></td></tr>
+  <tr><td>Limpar tela</td><td><code>clear</code></td><td><code>clear</code> ou <code>cls</code></td><td><code>cls</code></td></tr>
+  <tr><td>Histórico</td><td><code>history</code></td><td><code>history</code></td><td><kbd>F7</kbd></td></tr>
+</table>
+</div>
+
+<h2 id="praticar">10. Pratique</h2>
+<p>As atividades usam os comandos de macOS, Linux e Git Bash. Se estiver no PowerShell, consulte a tabela acima quando um comando for diferente (<code>touch</code> e <code>cp -r</code>, principalmente).</p>
+
+<div class="atividade" data-id="git-github/02-arquivos-e-pastas-no-terminal-at1"><b>Atividade 1 · Monte sua pasta de estudos</b>
+<pre><code>$ cd ~
+$ mkdir estudos-terminal
+$ cd estudos-terminal
+$ pwd
+/home/ana/estudos-terminal
+$ mkdir notas projetos
+$ ls
+notas  projetos</code></pre>
+<b>Resultado esperado:</b> o <code>pwd</code> mostra a sua pasta pessoal seguida de <code>/estudos-terminal</code> (no macOS, <code>/Users/seu-nome/estudos-terminal</code>; no Git Bash, <code>/c/Users/Seu-Nome/estudos-terminal</code>) e o <code>ls</code> mostra as duas pastas. Abra a mesma pasta pelo explorador de arquivos e confira: ela está lá.</div>
+
+<div class="atividade" data-id="git-github/02-arquivos-e-pastas-no-terminal-at2"><b>Atividade 2 · Crie, escreva e leia um arquivo</b>
+<pre><code>$ touch notas/ideias.txt
+$ ls notas
+ideias.txt
+$ echo "Comprar café" &gt; notas/ideias.txt
+$ echo "Estudar Git" &gt;&gt; notas/ideias.txt
+$ cat notas/ideias.txt
+Comprar café
+Estudar Git</code></pre>
+<b>Resultado esperado:</b> o arquivo existe e tem as duas linhas. Agora troque o segundo <code>&gt;&gt;</code> por <code>&gt;</code>, rode de novo o <code>cat</code> e veja o que aconteceu com a primeira linha.</div>
+
+<div class="atividade" data-id="git-github/02-arquivos-e-pastas-no-terminal-at3"><b>Atividade 3 · Copie, mova e renomeie</b>
+Ainda dentro de <code>estudos-terminal</code>:
+<pre><code>$ cp notas/ideias.txt notas/ideias-backup.txt
+$ ls notas
+ideias-backup.txt  ideias.txt
+$ mv notas/ideias-backup.txt projetos/
+$ mv projetos/ideias-backup.txt projetos/copia.txt
+$ ls projetos
+copia.txt</code></pre>
+<b>Resultado esperado:</b> <code>notas</code> tem só <code>ideias.txt</code>, e <code>projetos</code> tem <code>copia.txt</code>, com o mesmo conteúdo (confira com <code>cat projetos/copia.txt</code>).</div>
+
+<div class="atividade" data-id="git-github/02-arquivos-e-pastas-no-terminal-at4"><b>Atividade 4 · Navegue só com caminhos relativos e Tab</b>
+<ol>
+  <li>Entre em <code>notas</code> digitando <code>cd no</code> e apertando <kbd>Tab</kbd>.</li>
+  <li>Sem voltar para a pasta pessoal, vá para <code>projetos</code> com <b>um único</b> comando: <code>cd ../projetos</code>.</li>
+  <li>Confirme com <code>pwd</code>.</li>
+  <li>Volte para a pasta pessoal com <code>cd ~</code> e depois retorne direto para <code>projetos</code> com um caminho que começa com <code>~</code>.</li>
+</ol>
+<b>Resultado esperado:</b> o <code>pwd</code> termina em <code>/estudos-terminal/projetos</code> nas duas vezes. O último comando deve ter sido <code>cd ~/estudos-terminal/projetos</code>.</div>
+
+<div class="atividade" data-id="git-github/02-arquivos-e-pastas-no-terminal-at5"><b>Atividade 5 · Apague com segurança e use o histórico</b>
+<pre><code>$ cd ~/estudos-terminal
+$ rm -i projetos/copia.txt
+rm: remove regular file 'projetos/copia.txt'? y
+$ ls projetos
+$ history</code></pre>
+(No macOS, a pergunta é <code>remove projetos/copia.txt?</code>. No PowerShell, use <code>rm projetos/copia.txt -Confirm</code>.)<br>
+Depois, aperte <kbd>Ctrl</kbd> + <kbd>R</kbd>, digite <code>mkdir</code> e veja o terminal encontrar o comando antigo. Aperte <kbd>Ctrl</kbd> + <kbd>C</kbd> para sair da busca sem executar.<br>
+<b>Resultado esperado:</b> <code>projetos</code> fica vazia, e o <code>history</code> lista tudo o que você fez nesta aula. <b>Não apague</b> a pasta <code>estudos-terminal</code>: ela pode ser útil para revisar.</div>
+
+<h3>Treine caminhos no navegador</h3>
+<p>Os dois exercícios abaixo usam Python para simular o que o <code>cd</code> faz com caminhos. São opcionais, mas ajudam a fixar <code>..</code>, <code>.</code> e <code>~</code>.</p>
+
+<div class="py" data-id="git-github/02-arquivos-e-pastas-no-terminal-ex1" data-titulo="Exercício 1 · Onde vou parar?">
+  <p class="py-enunciado">Você está em <code>/home/ana/estudos/notas</code> e a sua pasta pessoal é <code>/home/ana</code>. Para cada comando, escreva na variável o caminho <b>absoluto</b> da pasta onde você vai parar (cada comando parte de <code>/home/ana/estudos/notas</code>).</p>
+  <textarea class="py-codigo"># Ponto de partida: /home/ana/estudos/notas
+resp1 = ""   # cd ..
+resp2 = ""   # cd ../projetos
+resp3 = ""   # cd ~/Downloads
+resp4 = ""   # cd ./rascunhos
+resp5 = ""   # cd ../../..
+
+print(resp1, resp2, resp3, resp4, resp5, sep="\n")</textarea>
+  <script type="text/x-python" class="py-testes">
+assert resp1 == "/home/ana/estudos", "resp1: .. sobe um nível a partir de /home/ana/estudos/notas."
+assert resp2 == "/home/ana/estudos/projetos", "resp2: primeiro sobe para /home/ana/estudos e depois entra em projetos."
+assert resp3 == "/home/ana/Downloads", "resp3: ~ é a pasta pessoal, /home/ana, não importa onde você esteja."
+assert resp4 == "/home/ana/estudos/notas/rascunhos", "resp4: . é a pasta atual; ./rascunhos fica dentro de notas."
+assert resp5 == "/home", "resp5: são três níveis acima de /home/ana/estudos/notas."
+  </script>
+  <details><summary>Dica</summary><p>Cada <code>..</code> remove o último pedaço do caminho. Para <code>../../..</code>, remova três pedaços de <code>/home/ana/estudos/notas</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>resp1 = "/home/ana/estudos"
+resp2 = "/home/ana/estudos/projetos"
+resp3 = "/home/ana/Downloads"
+resp4 = "/home/ana/estudos/notas/rascunhos"
+resp5 = "/home"
+
+print(resp1, resp2, resp3, resp4, resp5, sep="\n")</code></pre></details>
+</div>
+
+<div class="py" data-id="git-github/02-arquivos-e-pastas-no-terminal-ex2" data-titulo="Exercício 2 · Construa o seu próprio cd (desafio)">
+  <p class="py-enunciado">Complete a função <code>ir(atual, destino)</code>, que recebe a pasta atual (sempre um caminho absoluto) e o que foi digitado depois do <code>cd</code>, e devolve o caminho absoluto final. Ela precisa tratar: caminhos absolutos (começam com <code>/</code>), <code>~</code> (vale <code>/home/ana</code>), <code>.</code> e <code>..</code>. Subir acima da raiz <code>/</code> continua em <code>/</code>.</p>
+  <textarea class="py-codigo">CASA = "/home/ana"
+
+def ir(atual, destino):
+    # 1. Se destino começa com ~, troque o ~ por CASA
+    # 2. Se destino começa com /, comece do zero (lista vazia);
+    #    senão, comece com os pedaços de atual
+    # 3. Para cada pedaço do destino (separado por "/"):
+    #    "" ou "." -&gt; ignore; ".." -&gt; remova o último; outro -&gt; acrescente
+    # 4. Junte tudo com "/" e coloque "/" no começo
+    return atual
+
+print(ir("/home/ana/notas", "../projetos"))
+print(ir("/tmp", "~/Downloads"))</textarea>
+  <script type="text/x-python" class="py-testes">
+casos = [
+    (("/home/ana/notas", ".."), "/home/ana"),
+    (("/home/ana", "projetos/site"), "/home/ana/projetos/site"),
+    (("/home/ana/notas", "../projetos"), "/home/ana/projetos"),
+    (("/tmp", "~"), "/home/ana"),
+    (("/tmp", "~/Downloads"), "/home/ana/Downloads"),
+    (("/home/ana", "/etc"), "/etc"),
+    (("/home/ana", "./notas/."), "/home/ana/notas"),
+    (("/home", "../../.."), "/"),
+]
+for (atual, destino), esperado in casos:
+    obtido = ir(atual, destino)
+    assert obtido == esperado, f"ir({atual!r}, {destino!r}) deveria dar {esperado!r}, mas deu {obtido!r}."
+  </script>
+  <details><summary>Dica</summary><p><code>[p for p in atual.split("/") if p]</code> transforma <code>"/home/ana"</code> em <code>["home", "ana"]</code>. No fim, <code>"/" + "/".join(partes)</code> monta o caminho de volta (e dá <code>"/"</code> quando a lista está vazia).</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>CASA = "/home/ana"
+
+def ir(atual, destino):
+    if destino.startswith("~"):
+        destino = CASA + destino[1:]
+    if destino.startswith("/"):
+        partes = []
+    else:
+        partes = [p for p in atual.split("/") if p]
+    for p in destino.split("/"):
+        if p == "" or p == ".":
+            continue
+        elif p == "..":
+            if partes:
+                partes.pop()
+        else:
+            partes.append(p)
+    return "/" + "/".join(partes)
+
+print(ir("/home/ana/notas", "../projetos"))
+print(ir("/tmp", "~/Downloads"))</code></pre></details>
+</div>
+
+<h2 id="videos">11. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=QZ2nyxzZXPY" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/QZ2nyxzZXPY/hqdefault.jpg" alt="" loading="lazy"><span>30 Comandos do Terminal Linux BÁSICOS que você PRECISA SABER<small>Diolinux · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=CnYraL0J_hM" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/CnYraL0J_hM/hqdefault.jpg" alt="" loading="lazy"><span>Comandos Básicos do Linux | Guia para Iniciantes - Terminal Linux<small>Vagner Fonseca · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://learn.microsoft.com/pt-br/powershell/scripting/learn/ps101/01-getting-started" target="_blank" rel="noopener">Introdução ao PowerShell (Microsoft Learn, em português)</a>: para quem usa Windows e quer ir além.</li>
+  <li><a href="https://ubuntu.com/tutorials/command-line-for-beginners" target="_blank" rel="noopener">The Linux command line for beginners (Ubuntu, em inglês)</a>: tem uma parte inteira sobre caminhos e arquivos, que vale também para macOS e Git Bash.</li>
+</ul>
+
+<h2 id="quiz">12. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="Um caminho absoluto começa na raiz (/ ou C:\) e aponta para o mesmo lugar de qualquer pasta. O relativo depende de onde você está.">
+  <div class="q">1. Qual destes é um caminho absoluto?</div>
+  <button class="op"><code>../projetos/site</code></button>
+  <button class="op"><code>/home/ana/projetos/site</code></button>
+  <button class="op"><code>projetos/site</code></button>
+  <button class="op"><code>./projetos/site</code></button>
+</div>
+<div class="quiz" data-certa="3" data-porque="O .. sobe um nível. De /home/ana/notas, cd ../fotos sobe para /home/ana e entra em fotos.">
+  <div class="q">2. Você está em <code>/home/ana/notas</code> e roda <code>cd ../fotos</code>. Onde vai parar?</div>
+  <button class="op"><code>/home/ana/notas/fotos</code></button>
+  <button class="op"><code>/home/fotos</code></button>
+  <button class="op"><code>/fotos</code></button>
+  <button class="op"><code>/home/ana/fotos</code></button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O rm apaga de vez, sem passar pela lixeira. Por isso vale conferir com pwd e ls antes, ou usar rm -i.">
+  <div class="q">3. O que acontece com um arquivo apagado com <code>rm</code>?</div>
+  <button class="op">Some de vez, sem passar pela lixeira</button>
+  <button class="op">Vai para a lixeira e pode ser restaurado depois</button>
+  <button class="op">Fica oculto, com um ponto no início do nome</button>
+  <button class="op">Só é apagado depois de reiniciar o computador</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O PowerShell não tem touch. O comando equivalente para criar um arquivo vazio é New-Item.">
+  <div class="q">4. No PowerShell, como criar um arquivo vazio <code>a.txt</code>?</div>
+  <button class="op"><code>touch a.txt</code>, igual ao Linux</button>
+  <button class="op"><code>mkdir a.txt</code>, que cria arquivos e pastas</button>
+  <button class="op"><code>New-Item a.txt</code>, já que não há touch</button>
+  <button class="op"><code>cat a.txt</code>, que cria se não existir</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O Tab completa nomes de arquivos e pastas, o que economiza digitação e evita erros.">
+  <div class="q">5. Para que serve a tecla Tab no terminal?</div>
+  <button class="op">Para abrir uma nova aba com outro terminal</button>
+  <button class="op">Para completar nomes de arquivos e pastas</button>
+  <button class="op">Para desfazer o último comando executado</button>
+  <button class="op">Para mostrar os arquivos ocultos da pasta</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

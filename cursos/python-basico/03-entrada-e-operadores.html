@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entrada, saída e operadores · Lógica e programação com Python</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Lógica e programação com Python · Aula 3 de 9</p>
+  <h1>Entrada, saída e operadores</h1>
+  <p class="lead">Nesta aula seu programa vai começar a conversar com quem usa: perguntar coisas com <code>input()</code>, converter a resposta em número, fazer contas e comparar valores. No fim você vai saber escrever uma calculadora de idade, de média e de horas.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#input">Perguntando com input()</a></li>
+    <li><a href="#converter">input() sempre devolve texto: int() e float()</a></li>
+    <li><a href="#aritmeticos">Operadores aritméticos</a></li>
+    <li><a href="#comparacao">Operadores de comparação</a></li>
+    <li><a href="#logicos">Operadores lógicos: and, or, not</a></li>
+    <li><a href="#precedencia">Quem é calculado primeiro</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="input">1. Perguntando com input()</h2>
+<p>Até agora os valores estavam escritos no próprio código. Com <code>input()</code> o programa <b>para e espera</b> a pessoa digitar algo. O que ela digitar vira o valor da variável:</p>
+<pre><code>nome = input("Qual é o seu nome? ")
+print(f"Prazer, {nome}!")</code></pre>
+<p>O texto entre parênteses é a pergunta que aparece na tela. Deixe um espaço no final dela para a resposta não ficar grudada.</p>
+<p>Aqui na plataforma não há um teclado “ao vivo” para o programa. Por isso, os exercícios com <code>input()</code> têm um campo <b>Entrada</b>: cada linha que você escreve ali é uma resposta, na ordem em que o programa pergunta.</p>
+
+<div class="py" data-id="python-basico/03-demo" data-titulo="Experimente">
+  <p class="py-enunciado">Rode. Depois mude o nome no campo Entrada e rode de novo.</p>
+  <textarea class="py-codigo">nome = input("Qual é o seu nome? ")
+cidade = input("Em que cidade você mora? ")
+print(f"Prazer, {nome}! Que legal morar em {cidade}.")</textarea>
+  <textarea class="py-entrada">Marina
+Belém</textarea>
+</div>
+
+<h2 id="converter">2. input() sempre devolve texto: int() e float()</h2>
+<p>Este é o ponto que mais confunde quem está começando: <b>tudo que vem do <code>input()</code> é texto</b> (<code>str</code>), mesmo que a pessoa digite um número. Se ela digitar <code>1990</code>, você recebe <code>"1990"</code>, com aspas.</p>
+<p>Para fazer conta, é preciso <b>converter</b> o texto em número:</p>
+<ul>
+  <li><code>int("1990")</code> devolve o número inteiro <code>1990</code>.</li>
+  <li><code>float("7.5")</code> devolve o número decimal <code>7.5</code>.</li>
+  <li><code>str(36)</code> faz o caminho contrário: devolve o texto <code>"36"</code>.</li>
+</ul>
+<pre><code>ano = int(input("Em que ano você nasceu? "))
+idade = 2026 - ano
+print(f"Em 2026 você completa {idade} anos.")</code></pre>
+<p>Repare no <code>int(input(...))</code>: o Python primeiro executa o <code>input</code>, que devolve o texto, e depois o <code>int</code> converte esse texto. É como uma caixa dentro de outra: resolve-se de dentro para fora.</p>
+
+<figure>
+  <img src="assets/03-entrada-saida.svg" alt="Fluxo: o usuário digita 1990, input devolve o texto '1990', int converte em número, o programa calcula 2026 menos 1990 e print mostra 36.">
+  <figcaption>Entrada, processamento e saída: o caminho de quase todo programa.</figcaption>
+</figure>
+
+<div class="armadilha"><b>Armadilha: esquecer de converter</b>
+<pre><code>ano = input("Ano de nascimento: ")
+idade = 2026 - ano     <span class="c"># TypeError: não dá para subtrair texto de número</span></code></pre>
+E se a pessoa digitar <code>7,5</code> (com vírgula), <code>float("7,5")</code> dá <code>ValueError</code>, porque o Python espera ponto. Na aula 8 você vai aprender a tratar esses casos.</div>
+
+<h2 id="aritmeticos">3. Operadores aritméticos</h2>
+<p><b>Operadores</b> são os símbolos que fazem operações com valores. Os aritméticos fazem contas:</p>
+<table>
+  <thead><tr><th>Operador</th><th>O que faz</th><th>Exemplo</th><th>Resultado</th></tr></thead>
+  <tbody>
+    <tr><td><code>+</code></td><td>soma</td><td><code>7 + 2</code></td><td><code>9</code></td></tr>
+    <tr><td><code>-</code></td><td>subtração</td><td><code>7 - 2</code></td><td><code>5</code></td></tr>
+    <tr><td><code>*</code></td><td>multiplicação</td><td><code>7 * 2</code></td><td><code>14</code></td></tr>
+    <tr><td><code>/</code></td><td>divisão (sempre dá <code>float</code>)</td><td><code>7 / 2</code></td><td><code>3.5</code></td></tr>
+    <tr><td><code>//</code></td><td>divisão inteira (joga fora a parte decimal)</td><td><code>7 // 2</code></td><td><code>3</code></td></tr>
+    <tr><td><code>%</code></td><td>resto da divisão</td><td><code>7 % 2</code></td><td><code>1</code></td></tr>
+    <tr><td><code>**</code></td><td>potência</td><td><code>7 ** 2</code></td><td><code>49</code></td></tr>
+  </tbody>
+</table>
+<p>O <code>//</code> e o <code>%</code> parecem estranhos, mas resolvem muitos problemas do dia a dia. Lembra da divisão com resto da escola? 135 minutos divididos por 60 dá <b>2</b> e sobra <b>15</b>. Ou seja, 2 horas e 15 minutos:</p>
+<pre><code>minutos = 135
+print(minutos // 60)   <span class="c"># 2  (horas completas)</span>
+print(minutos % 60)    <span class="c"># 15 (minutos que sobram)</span></code></pre>
+
+<div class="analogia"><b>Analogia</b>
+Você tem 17 balas para dividir entre 5 crianças. Cada uma recebe <code>17 // 5</code>, que dá 3 balas, e sobram <code>17 % 5</code>, que dá 2 balas no saco. O <code>//</code> responde “quanto cada um leva” e o <code>%</code> responde “quanto sobra”.</div>
+
+<div class="ideia"><b>Ideia central</b>
+O <code>%</code> é o jeito de saber se um número é divisível por outro: se <code>n % 2</code> dá <code>0</code>, o número é par. Você vai usar isso muito na próxima aula.</div>
+
+<h2 id="comparacao">4. Operadores de comparação</h2>
+<p>Comparar dois valores produz um <code>bool</code>: <code>True</code> (verdadeiro) ou <code>False</code> (falso).</p>
+<table>
+  <thead><tr><th>Operador</th><th>Pergunta</th><th>Exemplo</th><th>Resultado</th></tr></thead>
+  <tbody>
+    <tr><td><code>==</code></td><td>é igual?</td><td><code>5 == 5</code></td><td><code>True</code></td></tr>
+    <tr><td><code>!=</code></td><td>é diferente?</td><td><code>5 != 3</code></td><td><code>True</code></td></tr>
+    <tr><td><code>&gt;</code></td><td>é maior?</td><td><code>2 &gt; 9</code></td><td><code>False</code></td></tr>
+    <tr><td><code>&lt;</code></td><td>é menor?</td><td><code>2 &lt; 9</code></td><td><code>True</code></td></tr>
+    <tr><td><code>&gt;=</code></td><td>é maior ou igual?</td><td><code>18 &gt;= 18</code></td><td><code>True</code></td></tr>
+    <tr><td><code>&lt;=</code></td><td>é menor ou igual?</td><td><code>7 &lt;= 6</code></td><td><code>False</code></td></tr>
+  </tbody>
+</table>
+
+<div class="armadilha"><b>Armadilha: <code>=</code> e <code>==</code> são coisas diferentes</b>
+<code>=</code> <b>guarda</b> um valor (atribuição). <code>==</code> <b>pergunta</b> se dois valores são iguais (comparação). Escrever <code>idade = 18</code> quando queria comparar é um dos erros mais comuns.<br>
+Outra pegadinha: <code>"5" == 5</code> dá <code>False</code>, porque um é texto e o outro é número.</div>
+
+<h2 id="logicos">5. Operadores lógicos: and, or, not</h2>
+<p>Às vezes uma pergunta depende de duas condições. Os operadores lógicos combinam valores <code>True</code>/<code>False</code>:</p>
+<ul>
+  <li><code>and</code> (e): verdadeiro só se <b>os dois</b> lados forem verdadeiros.</li>
+  <li><code>or</code> (ou): verdadeiro se <b>pelo menos um</b> lado for verdadeiro.</li>
+  <li><code>not</code> (não): inverte. <code>not True</code> é <code>False</code>.</li>
+</ul>
+<pre><code>idade = 20
+tem_ingresso = True
+print(idade >= 18 and tem_ingresso)    <span class="c"># True: maior de idade E tem ingresso</span>
+
+choveu = False
+feriado = True
+print(choveu or feriado)               <span class="c"># True: basta um deles</span>
+print(not choveu)                      <span class="c"># True</span></code></pre>
+
+<div class="analogia"><b>Analogia</b>
+Para entrar no cinema você precisa de ingresso <b>e</b> de documento (<code>and</code>: falta um, não entra). Para pagar a pipoca você pode usar dinheiro <b>ou</b> cartão (<code>or</code>: qualquer um serve).</div>
+
+<h2 id="precedencia">6. Quem é calculado primeiro</h2>
+<p>Como na matemática, o Python tem uma ordem para resolver as contas, chamada <b>precedência</b>. Do primeiro ao último:</p>
+<ol>
+  <li>Parênteses <code>( )</code></li>
+  <li>Potência <code>**</code></li>
+  <li><code>*</code>, <code>/</code>, <code>//</code>, <code>%</code></li>
+  <li><code>+</code>, <code>-</code></li>
+  <li>Comparações <code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code></li>
+  <li><code>not</code>, depois <code>and</code>, depois <code>or</code></li>
+</ol>
+<pre><code>print(7 + 9 / 2)      <span class="c"># 11.5  (a divisão vem antes da soma)</span>
+print((7 + 9) / 2)    <span class="c"># 8.0   (os parênteses mandam)</span></code></pre>
+<div class="ideia"><b>Ideia central</b>
+Na dúvida, use parênteses. Eles deixam a intenção clara para o Python e para quem for ler o código depois.</div>
+
+<h2 id="praticar">7. Pratique</h2>
+
+<div class="py" data-id="python-basico/03-ex1" data-titulo="Exercício 1 · Calculadora de idade">
+  <p class="py-enunciado">Pergunte o ano de nascimento com <code>input()</code>, converta para número, guarde a idade em 2026 na variável <code>idade</code> e imprima:<br><code>Em 2026 você completa 36 anos.</code> (para a entrada 1990).</p>
+  <textarea class="py-codigo">ano = input("Em que ano você nasceu? ")
+# converta, calcule a idade e imprima
+</textarea>
+  <textarea class="py-entrada">1990</textarea>
+  <script type="text/x-python" class="py-testes">
+assert "idade" in globals(), "Crie a variável idade."
+assert type(idade) is int, "idade deveria ser um número inteiro. Você converteu o ano com int()?"
+assert idade == 36, f"Para quem nasceu em 1990, idade deveria ser 36, mas deu {idade}."
+linhas = [l.strip() for l in saida.strip().splitlines()]
+assert linhas[-1] == "Em 2026 você completa 36 anos.", "A última linha deveria ser: Em 2026 você completa 36 anos."
+  </script>
+  <details><summary>Dica</summary><p>Você pode converter na mesma linha do <code>input</code> (<code>int(input(...))</code>) ou numa linha separada: <code>ano = int(ano)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>ano = int(input("Em que ano você nasceu? "))
+idade = 2026 - ano
+print(f"Em 2026 você completa {idade} anos.")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/03-ex2" data-titulo="Exercício 2 · Média de duas notas">
+  <p class="py-enunciado">Leia duas notas (podem ter casas decimais), calcule a média na variável <code>media</code> e imprima <code>Média: 8.25</code> para as notas 7.5 e 9.</p>
+  <textarea class="py-codigo">nota1 = input("Primeira nota: ")
+nota2 = input("Segunda nota: ")
+</textarea>
+  <textarea class="py-entrada">7.5
+9</textarea>
+  <script type="text/x-python" class="py-testes">
+assert "media" in globals(), "Crie a variável media."
+assert isinstance(media, float), "media deveria ser um número. Converta as notas com float()."
+assert abs(media - 8.25) < 1e-9, f"A média de 7.5 e 9 é 8.25, mas deu {media}. Lembrou dos parênteses?"
+assert saida.strip().splitlines()[-1].strip() == "Média: 8.25", "A última linha deveria ser: Média: 8.25"
+  </script>
+  <details><summary>Dica</summary><p>Use <code>float()</code>, porque notas podem ter decimais. E cuidado com a precedência: <code>nota1 + nota2 / 2</code> não é a média.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>nota1 = float(input("Primeira nota: "))
+nota2 = float(input("Segunda nota: "))
+media = (nota1 + nota2) / 2
+print(f"Média: {media}")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/03-ex3" data-titulo="Exercício 3 · Minutos em horas">
+  <p class="py-enunciado">Leia uma quantidade de minutos e mostre quantas horas completas e quantos minutos sobram. Guarde nas variáveis <code>horas</code> e <code>resto</code>. Para a entrada 135, a saída deve terminar com:<br><code>135 minutos = 2 h e 15 min</code></p>
+  <textarea class="py-codigo">total = int(input("Quantos minutos? "))
+</textarea>
+  <textarea class="py-entrada">135</textarea>
+  <script type="text/x-python" class="py-testes">
+assert "horas" in globals() and "resto" in globals(), "Crie as variáveis horas e resto."
+assert horas == 2 and resto == 15, f"Para 135 minutos, horas deveria ser 2 e resto 15, mas deu {horas} e {resto}."
+assert type(horas) is int, "horas deveria ser um int. Use a divisão inteira //, e não /."
+assert saida.strip().splitlines()[-1].strip() == "135 minutos = 2 h e 15 min", "A última linha deveria ser: 135 minutos = 2 h e 15 min"
+  </script>
+  <details><summary>Dica</summary><p>Uma hora tem 60 minutos. <code>//</code> dá as horas completas; <code>%</code> dá o que sobra.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>total = int(input("Quantos minutos? "))
+horas = total // 60
+resto = total % 60
+print(f"{total} minutos = {horas} h e {resto} min")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/03-ex4" data-titulo="Exercício 4 · Pode entrar no show?">
+  <p class="py-enunciado">Num show, pode entrar quem tem <b>18 anos ou mais</b>, <b>ou</b> quem tem <b>16 ou 17 anos e</b> está com autorização dos responsáveis. Leia a idade e a resposta “s” ou “n” para autorização. Guarde em <code>pode_entrar</code> um valor <code>True</code> ou <code>False</code> (sem usar <code>if</code>, só operadores) e imprima <code>Pode entrar: True</code> ou <code>Pode entrar: False</code>.</p>
+  <textarea class="py-codigo">idade = int(input("Idade: "))
+resposta = input("Tem autorização? (s/n) ")
+autorizado = resposta == "s"
+# crie pode_entrar usando and / or
+</textarea>
+  <textarea class="py-entrada">16
+s</textarea>
+  <script type="text/x-python" class="py-testes">
+assert "pode_entrar" in globals(), "Crie a variável pode_entrar."
+assert type(pode_entrar) is bool, "pode_entrar deveria ser True ou False, resultado de uma comparação."
+assert pode_entrar is True, "Com 16 anos e autorização, pode_entrar deveria ser True."
+assert saida.strip().splitlines()[-1].strip() == "Pode entrar: True", "A última linha deveria ser: Pode entrar: True"
+  </script>
+  <details><summary>Dica</summary><p>Monte em duas partes: <code>idade &gt;= 18</code> <b>ou</b> (<code>idade &gt;= 16</code> <b>e</b> <code>autorizado</code>). Os parênteses deixam claro o que vai junto. Depois troque a entrada para <code>15</code> e <code>s</code>: o resultado deve virar <code>False</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>idade = int(input("Idade: "))
+resposta = input("Tem autorização? (s/n) ")
+autorizado = resposta == "s"
+pode_entrar = idade &gt;= 18 or (idade &gt;= 16 and autorizado)
+print(f"Pode entrar: {pode_entrar}")</code></pre></details>
+</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=Vw6gLypRKmY" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/Vw6gLypRKmY/hqdefault.jpg" alt="" loading="lazy"><span>Curso Python #07 - Operadores Aritméticos<small>Curso em Vídeo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.python.org/pt-br/3/tutorial/introduction.html#using-python-as-a-calculator" target="_blank" rel="noopener">Usando Python como uma calculadora</a> (tutorial oficial): operadores e números.</li>
+  <li><a href="https://docs.python.org/pt-br/3/library/functions.html#input" target="_blank" rel="noopener">A função input()</a> na documentação oficial.</li>
+  <li><a href="https://docs.python.org/pt-br/3/reference/expressions.html#operator-precedence" target="_blank" rel="noopener">Tabela completa de precedência de operadores</a> (referência, para consultar quando precisar).</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="input() sempre devolve texto (str). Para fazer contas é preciso converter com int() ou float().">
+  <div class="q">1. Se a pessoa digita <code>25</code> num <code>input()</code>, que tipo de valor o programa recebe?</div>
+  <button class="op">int, porque a pessoa digitou um número</button>
+  <button class="op">str, porque input() sempre devolve texto</button>
+  <button class="op">float, porque todo número digitado é decimal</button>
+  <button class="op">bool, porque a pessoa respondeu à pergunta</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="17 // 5 é a divisão inteira (3) e 17 % 5 é o resto (2).">
+  <div class="q">2. Quanto valem <code>17 // 5</code> e <code>17 % 5</code>?</div>
+  <button class="op">3.4 e 0</button>
+  <button class="op">3 e 3.4</button>
+  <button class="op">2 e 3</button>
+  <button class="op">3 e 2</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="A divisão é feita antes da soma: 9 / 2 = 4.5, e 7 + 4.5 = 11.5.">
+  <div class="q">3. Qual o resultado de <code>7 + 9 / 2</code>?</div>
+  <button class="op">11.5</button>
+  <button class="op">8.0</button>
+  <button class="op">8</button>
+  <button class="op">16</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="and só dá True se os dois lados forem True. Aqui idade >= 18 é False.">
+  <div class="q">4. Com <code>idade = 15</code> e <code>tem_ingresso = True</code>, quanto vale <code>idade &gt;= 18 and tem_ingresso</code>?</div>
+  <button class="op">True, porque tem_ingresso é True</button>
+  <button class="op">Dá erro, porque não se mistura número e bool</button>
+  <button class="op">False, porque um dos lados é falso</button>
+  <button class="op">15, porque é o valor da idade</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="= guarda um valor numa variável; == compara dois valores e devolve True ou False.">
+  <div class="q">5. Qual a diferença entre <code>=</code> e <code>==</code>?</div>
+  <button class="op">Nenhuma, os dois comparam valores</button>
+  <button class="op"><code>=</code> guarda um valor, <code>==</code> compara dois valores</button>
+  <button class="op"><code>=</code> compara números, <code>==</code> compara textos</button>
+  <button class="op"><code>==</code> guarda um valor de forma permanente</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

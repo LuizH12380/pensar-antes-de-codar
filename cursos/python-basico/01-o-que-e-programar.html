@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>O que é programar · Lógica e programação com Python</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Lógica e programação com Python · Aula 1 de 9</p>
+  <h1>O que é programar</h1>
+  <p class="lead">Nesta aula você vai entender o que é um programa, como o computador segue instruções e vai escrever e rodar seu primeiro código em Python, aqui mesmo no navegador.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#programa">O que é um programa</a></li>
+    <li><a href="#algoritmo">Algoritmo: a receita antes do código</a></li>
+    <li><a href="#python">Por que começar com Python</a></li>
+    <li><a href="#primeiro">Seu primeiro programa</a></li>
+    <li><a href="#ordem">O computador segue a ordem</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="programa">1. O que é um programa</h2>
+<p>Um <b>programa</b> é uma lista de instruções que o computador executa, uma de cada vez. O aplicativo do banco, o jogo no celular e o site que você está lendo agora são programas.</p>
+<p>O computador é muito rápido, mas não entende intenções. Ele faz <b>exatamente</b> o que está escrito, nem mais, nem menos. Programar é aprender a escrever instruções claras o bastante para uma máquina seguir.</p>
+
+<div class="analogia"><b>Analogia</b>
+Pense numa receita de bolo. Ela tem ingredientes (os <b>dados</b>) e um passo a passo (as <b>instruções</b>). Se a receita disser “misture e leve ao forno” sem dizer a temperatura, a pessoa vai chutar. O computador não chuta: ele para com um erro ou faz algo que você não queria.</div>
+
+<h2 id="algoritmo">2. Algoritmo: a receita antes do código</h2>
+<p><b>Algoritmo</b> é a sequência de passos para resolver um problema, escrita de qualquer jeito: em português, em desenho, num papel. O código é só a tradução do algoritmo para uma linguagem que o computador entende.</p>
+<p>Exemplo de algoritmo para descobrir se você pode votar no Brasil:</p>
+<ol>
+  <li>Pergunte a idade da pessoa.</li>
+  <li>Se a idade for 16 ou mais, diga “pode votar”.</li>
+  <li>Senão, diga “ainda não pode votar”.</li>
+</ol>
+<div class="ideia"><b>Ideia central</b>
+Primeiro pense no <b>passo a passo</b>; depois escreva o código. Quase todo programador experiente resolve o problema no papel (ou na cabeça) antes de digitar.</div>
+
+<h2 id="python">3. Por que começar com Python</h2>
+<ul>
+  <li><b>Lê quase como inglês</b>: <code>print("Olá")</code> imprime “Olá”.</li>
+  <li><b>Muito usado</b>: automação, dados, inteligência artificial, sites e scripts do dia a dia.</li>
+  <li><b>Sem instalar nada para começar</b>: nesta plataforma o Python roda no seu navegador. Mais tarde você pode instalar no computador pelo site oficial, <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">python.org</a>.</li>
+</ul>
+
+<h2 id="primeiro">4. Seu primeiro programa</h2>
+<p>A instrução <code>print</code> mostra um texto na tela. O texto fica entre aspas, dentro dos parênteses. Clique em <b>Executar</b> no bloco abaixo.</p>
+
+<div class="py" data-id="python-basico/01-demo" data-titulo="Experimente">
+  <p class="py-enunciado">Rode o código. Depois troque o texto entre aspas e rode de novo.</p>
+  <textarea class="py-codigo">print("Olá, mundo!")
+print("Estou aprendendo Python.")</textarea>
+</div>
+
+<div class="armadilha"><b>Armadilhas de quem está começando</b>
+<ul style="margin:.3rem 0 0">
+  <li>Esquecer as aspas: <code>print(Olá)</code> dá erro, porque sem aspas o Python acha que <code>Olá</code> é um nome de variável.</li>
+  <li>Escrever <code>Print</code> com P maiúsculo: o Python diferencia maiúsculas de minúsculas.</li>
+  <li>Esquecer de fechar o parêntese ou as aspas.</li>
+</ul>
+Erro não é fracasso: é o Python dizendo onde olhar. Leia a mensagem com calma.</div>
+
+<h2 id="ordem">5. O computador segue a ordem</h2>
+<p>As linhas rodam <b>de cima para baixo</b>. Troque a ordem das linhas e a saída muda.</p>
+<pre><code>print("1. Acordar")
+print("2. Tomar café")
+print("3. Estudar Python")</code></pre>
+<p>Linhas que começam com <code>#</code> são <b>comentários</b>: o Python ignora. Servem para explicar o código para pessoas.</p>
+<pre><code><span class="c"># Isto é um comentário e não aparece na tela</span>
+print("Isto aparece")</code></pre>
+
+<h2 id="praticar">6. Pratique</h2>
+
+<div class="py" data-id="python-basico/01-ex1" data-titulo="Exercício 1 · Apresentação">
+  <p class="py-enunciado">Escreva um programa que imprima <b>exatamente</b> estas duas linhas:<br><code>Meu nome é Ana</code><br><code>Quero aprender a programar</code></p>
+  <textarea class="py-codigo"># Escreva seu código abaixo
+</textarea>
+  <script type="text/x-python" class="py-testes">
+linhas = [l.strip() for l in saida.strip().splitlines()]
+assert len(linhas) == 2, f"O programa deveria imprimir 2 linhas, mas imprimiu {len(linhas)}."
+assert linhas[0] == "Meu nome é Ana", "A primeira linha deveria ser exatamente: Meu nome é Ana"
+assert linhas[1] == "Quero aprender a programar", "A segunda linha deveria ser exatamente: Quero aprender a programar"
+  </script>
+  <details><summary>Dica</summary><p>Use um <code>print</code> para cada linha.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>print("Meu nome é Ana")
+print("Quero aprender a programar")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/01-ex2" data-titulo="Exercício 2 · Conserte o código">
+  <p class="py-enunciado">Este código tem <b>três erros</b>. Rode, leia a mensagem de erro, corrija e rode de novo até imprimir <code>Python é legal</code> e depois <code>Erro faz parte</code>.</p>
+  <textarea class="py-codigo">Print("Python é legal")
+print("Erro faz parte)
+print(Fim)</textarea>
+  <script type="text/x-python" class="py-testes">
+linhas = [l.strip() for l in saida.strip().splitlines()]
+assert linhas[:2] == ["Python é legal", "Erro faz parte"], "As duas primeiras linhas devem ser: Python é legal / Erro faz parte"
+assert len(linhas) == 3 and linhas[2] == "Fim", "A terceira linha deve imprimir a palavra Fim (lembre das aspas)."
+  </script>
+  <details><summary>Dica</summary><p>Um erro é de maiúscula, outro é de aspas que não fecham, e o último é de aspas que faltam.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>print("Python é legal")
+print("Erro faz parte")
+print("Fim")</code></pre></details>
+</div>
+
+<div class="atividade" data-id="python-basico/01-at1"><b>Atividade no papel</b>
+Escreva um algoritmo (passo a passo em português, 4 a 6 passos) para “fazer um café” ou “trocar uma lâmpada”. Depois releia como se fosse um robô que só faz o que está escrito: algum passo ficou vago?</div>
+
+<h2 id="videos">7. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=S9uPNppGsGo" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/S9uPNppGsGo/hqdefault.jpg" alt="" loading="lazy"><span>Curso Python #01 - Seja um Programador<small>Curso em Vídeo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.python.org/pt-br/3/tutorial/" target="_blank" rel="noopener">Tutorial oficial do Python (em português)</a>: a referência para consultar sempre.</li>
+</ul>
+
+<h2 id="quiz">8. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="Um programa é uma sequência de instruções que o computador executa, uma de cada vez.">
+  <div class="q">1. O que é um programa?</div>
+  <button class="op">Um aparelho físico que fica dentro do computador</button>
+  <button class="op">Uma lista de instruções que o computador executa</button>
+  <button class="op">Um tipo de arquivo de imagem usado em sites</button>
+  <button class="op">Um site que só funciona conectado à internet</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O algoritmo é o passo a passo da solução; o código é a tradução dele para uma linguagem.">
+  <div class="q">2. Qual a diferença entre algoritmo e código?</div>
+  <button class="op">Algoritmo só existe em Python, código existe em todas</button>
+  <button class="op">Algoritmo é mais rápido de executar do que o código</button>
+  <button class="op">Algoritmo é o passo a passo, código é a tradução dele</button>
+  <button class="op">Não há diferença, são duas palavras para a mesma coisa</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Sem aspas, o Python entende Olá como um nome de variável que não existe e mostra um NameError.">
+  <div class="q">3. Por que <code>print(Olá)</code> dá erro?</div>
+  <button class="op">Porque faltam as aspas em volta do texto Olá</button>
+  <button class="op">Porque o print só aceita números entre os parênteses</button>
+  <button class="op">Porque o Python não aceita palavras com acento</button>
+  <button class="op">Porque a palavra print precisa ser escrita em maiúsculas</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="O Python executa as linhas de cima para baixo, na ordem em que aparecem.">
+  <div class="q">4. Em que ordem o Python executa as linhas?</div>
+  <button class="op">Em ordem alfabética, de acordo com a primeira palavra</button>
+  <button class="op">De baixo para cima, começando pela última linha escrita</button>
+  <button class="op">Em qualquer ordem, escolhida pelo próprio computador</button>
+  <button class="op">De cima para baixo, na ordem em que foram escritas</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O Python ignora linhas que começam com #. Elas são comentários para quem lê o código.">
+  <div class="q">5. Para que serve uma linha que começa com <code>#</code>?</div>
+  <button class="op">Para imprimir um texto em destaque na tela do usuário</button>
+  <button class="op">Para deixar um comentário que o Python vai ignorar</button>
+  <button class="op">Para marcar a linha que deve ser executada primeiro</button>
+  <button class="op">Para criar uma variável que guarda números inteiros</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat. Errar faz parte de aprender.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

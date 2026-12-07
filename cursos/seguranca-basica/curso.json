@@ -1,0 +1,60 @@
+{
+  "id": "seguranca-basica",
+  "titulo": "Segurança básica",
+  "nivel": "Para quem está começando",
+  "ordem": 4,
+  "cor": "#B5552B",
+  "descricao": "Proteja suas contas e seu código: senhas, golpes, criptografia, segredos e as falhas mais comuns em aplicações web.",
+  "extra": "exemplos práticos de ataque e defesa",
+  "aulas": [
+    {
+      "id": "01-fundamentos-de-seguranca",
+      "titulo": "Fundamentos de segurança",
+      "arquivo": "cursos/seguranca-basica/01-fundamentos-de-seguranca.html",
+      "minutos": 20
+    },
+    {
+      "id": "02-senhas-e-autenticacao",
+      "titulo": "Senhas, gerenciadores e MFA",
+      "arquivo": "cursos/seguranca-basica/02-senhas-e-autenticacao.html",
+      "minutos": 25
+    },
+    {
+      "id": "03-phishing-e-engenharia-social",
+      "titulo": "Phishing e engenharia social",
+      "arquivo": "cursos/seguranca-basica/03-phishing-e-engenharia-social.html",
+      "minutos": 20
+    },
+    {
+      "id": "04-criptografia-e-https",
+      "titulo": "Criptografia e HTTPS na prática",
+      "arquivo": "cursos/seguranca-basica/04-criptografia-e-https.html",
+      "minutos": 30
+    },
+    {
+      "id": "05-segredos-no-codigo",
+      "titulo": "Segredos no código",
+      "arquivo": "cursos/seguranca-basica/05-segredos-no-codigo.html",
+      "minutos": 25
+    },
+    {
+      "id": "06-vulnerabilidades-web-owasp",
+      "titulo": "Falhas comuns na web (OWASP Top 10)",
+      "arquivo": "cursos/seguranca-basica/06-vulnerabilidades-web-owasp.html",
+      "minutos": 30
+    },
+    {
+      "id": "07-programando-com-seguranca",
+      "titulo": "Programando com segurança",
+      "arquivo": "cursos/seguranca-basica/07-programando-com-seguranca.html",
+      "minutos": 35
+    },
+    {
+      "id": "08-projeto-checklist-de-seguranca",
+      "titulo": "Projeto: auditoria de segurança",
+      "arquivo": "cursos/seguranca-basica/08-projeto-checklist-de-seguranca.html",
+      "minutos": 45,
+      "tipo": "projeto"
+    }
+  ]
+}

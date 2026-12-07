@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Listas e dicionários · Lógica e programação com Python</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Lógica e programação com Python · Aula 6 de 9</p>
+  <h1>Listas e dicionários</h1>
+  <p class="lead">Até agora cada variável guardava um valor só. Nesta aula você vai guardar muitos valores juntos: <b>listas</b> para sequências (as notas da turma, os itens das compras) e <b>dicionários</b> para fichas com campos nomeados (nome, telefone, e-mail). São as duas estruturas que você mais vai usar em Python.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#lista">Lista: vários valores numa variável</a></li>
+    <li><a href="#indice">Acessando itens pelo índice</a></li>
+    <li><a href="#fatiar">Fatiando uma lista</a></li>
+    <li><a href="#modificar">Mudando a lista: append, remove e troca</a></li>
+    <li><a href="#percorrer">Percorrendo e resumindo: for, len, sum, in</a></li>
+    <li><a href="#dicionario">Dicionário: chave e valor</a></li>
+    <li><a href="#items">Percorrendo um dicionário</a></li>
+    <li><a href="#juntos">Lista de dicionários</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="lista">1. Lista: vários valores numa variável</h2>
+<p>Pense nas notas de uma turma de 30 alunos. Criar <code>nota1</code>, <code>nota2</code>, ..., <code>nota30</code> seria um pesadelo. Uma <b>lista</b> guarda vários valores em ordem, numa variável só. Ela é escrita entre colchetes <code>[ ]</code>, com os itens separados por vírgula:</p>
+<pre><code>frutas = ["maçã", "banana", "uva", "pera"]
+notas = [7.5, 8.0, 6.5, 9.0]
+vazia = []
+print(frutas)       <span class="c"># ['maçã', 'banana', 'uva', 'pera']</span></code></pre>
+
+<div class="analogia"><b>Analogia</b>
+Uma lista é como uma fila de armários numerados numa academia. Cada armário guarda uma coisa, e você encontra qualquer uma pelo número do armário. Só que, em Python, a numeração começa no <b>zero</b>.</div>
+
+<h2 id="indice">2. Acessando itens pelo índice</h2>
+<p>A posição de cada item se chama <b>índice</b>. O primeiro item tem índice <code>0</code>, o segundo <code>1</code>, e assim por diante. Para pegar um item, escreva o nome da lista e o índice entre colchetes:</p>
+<pre><code>frutas = ["maçã", "banana", "uva", "pera"]
+print(frutas[0])    <span class="c"># maçã</span>
+print(frutas[2])    <span class="c"># uva</span>
+print(frutas[-1])   <span class="c"># pera  (índices negativos contam do fim)</span></code></pre>
+<figure>
+  <img src="assets/06-indices-lista.svg" alt="A lista frutas com quatro caixas: maçã no índice 0 ou -4, banana no 1 ou -3, uva no 2 ou -2 e pera no 3 ou -1.">
+  <figcaption>Cada item tem um índice positivo (de 0 em diante) e um negativo (de -1, o último, para trás).</figcaption>
+</figure>
+
+<div class="armadilha"><b>Armadilha: o último índice</b>
+Uma lista com 4 itens tem índices de 0 a 3. Pedir <code>frutas[4]</code> dá <code>IndexError: list index out of range</code> (“índice fora do intervalo”). Para pegar o último item sem contar, use <code>frutas[-1]</code>.</div>
+
+<h2 id="fatiar">3. Fatiando uma lista</h2>
+<p>Para pegar um <b>pedaço</b> da lista, use <code>[início:fim]</code>. Como no <code>range</code> da aula passada, o fim <b>não entra</b>:</p>
+<pre><code>frutas = ["maçã", "banana", "uva", "pera"]
+print(frutas[1:3])  <span class="c"># ['banana', 'uva']   (índices 1 e 2)</span>
+print(frutas[:2])   <span class="c"># ['maçã', 'banana']  (do começo até o 1)</span>
+print(frutas[2:])   <span class="c"># ['uva', 'pera']     (do 2 até o fim)</span></code></pre>
+<p>Isso se chama <b>fatiamento</b> (em inglês, <i>slicing</i>). A fatia é uma lista nova; a original não muda.</p>
+
+<h2 id="modificar">4. Mudando a lista: append, remove e troca</h2>
+<p>Listas podem crescer, encolher e mudar. Alguns comandos são escritos com um ponto depois do nome da lista. Eles se chamam <b>métodos</b>: são funções que pertencem a um tipo de dado.</p>
+<pre><code>compras = ["arroz", "feijão"]
+compras.append("café")      <span class="c"># adiciona no fim: ['arroz', 'feijão', 'café']</span>
+compras.remove("feijão")    <span class="c"># remove pelo valor: ['arroz', 'café']</span>
+compras[0] = "arroz integral"   <span class="c"># troca o item do índice 0</span>
+print(compras)              <span class="c"># ['arroz integral', 'café']</span></code></pre>
+<div class="armadilha"><b>Armadilhas ao mudar listas</b>
+<ul style="margin:.3rem 0 0">
+  <li><code>remove</code> apaga só a <b>primeira</b> ocorrência do valor e dá <code>ValueError</code> se o valor não existir. Confira antes com <code>in</code> (veja a próxima seção).</li>
+  <li><code>append</code> já muda a lista. Não escreva <code>compras = compras.append("café")</code>: isso guarda “nada” (<code>None</code>) em <code>compras</code>.</li>
+</ul></div>
+
+<h2 id="percorrer">5. Percorrendo e resumindo: for, len, sum, in</h2>
+<p>O <code>for</code> da aula 5 também anda por uma lista, item por item:</p>
+<pre><code>compras = ["arroz", "café", "leite"]
+for item in compras:
+    print(f"- {item}")</code></pre>
+<p>E algumas funções prontas resolvem perguntas comuns sobre listas:</p>
+<table>
+  <thead><tr><th>Escrita</th><th>O que devolve</th><th>Com <code>notas = [7.5, 8.0, 6.5, 9.0]</code></th></tr></thead>
+  <tbody>
+    <tr><td><code>len(lista)</code></td><td>quantos itens tem</td><td><code>4</code></td></tr>
+    <tr><td><code>sum(lista)</code></td><td>a soma dos números</td><td><code>31.0</code></td></tr>
+    <tr><td><code>max(lista)</code> / <code>min(lista)</code></td><td>o maior / o menor</td><td><code>9.0</code> / <code>6.5</code></td></tr>
+    <tr><td><code>valor in lista</code></td><td><code>True</code> se o valor está na lista</td><td><code>8.0 in notas</code> dá <code>True</code></td></tr>
+  </tbody>
+</table>
+<p>Com isso, a média vira uma linha: <code>sum(notas) / len(notas)</code>.</p>
+
+<div class="py" data-id="python-basico/06-demo" data-titulo="Experimente">
+  <p class="py-enunciado">Rode. Depois adicione uma nota na lista e veja tudo mudar sozinho.</p>
+  <textarea class="py-codigo">notas = [7.5, 8.0, 6.5, 9.0]
+print(f"Quantidade: {len(notas)}")
+print(f"Maior: {max(notas)}  Menor: {min(notas)}")
+print(f"Média: {sum(notas) / len(notas):.2f}")
+for n in notas:
+    if n &gt;= 7:
+        print(f"{n} aprovado")
+    else:
+        print(f"{n} recuperação")</textarea>
+</div>
+
+<h2 id="dicionario">6. Dicionário: chave e valor</h2>
+<p>Numa lista, você encontra as coisas pela posição. Mas às vezes a posição não diz nada: o que significa <code>contato[2]</code>? Um <b>dicionário</b> guarda pares de <b>chave</b> e <b>valor</b>, e você encontra cada valor pelo nome da chave. Ele é escrito entre chaves <code>{ }</code>, no formato <code>chave: valor</code>:</p>
+<pre><code>contato = {"nome": "Bruno", "telefone": "0000-0000", "idade": 31}
+print(contato["nome"])           <span class="c"># Bruno</span>
+contato["idade"] = 32            <span class="c"># muda o valor de uma chave que existe</span>
+contato["email"] = "bruno@exemplo.com"   <span class="c"># cria uma chave nova</span>
+print("telefone" in contato)     <span class="c"># True: o in confere as chaves</span></code></pre>
+
+<div class="analogia"><b>Analogia</b>
+Um dicionário de papel liga cada <b>palavra</b> ao seu <b>significado</b>. Você não procura “a palavra número 3512”: você procura pela palavra. No dicionário do Python, a chave é a palavra e o valor é o significado.</div>
+
+<div class="ideia"><b>Ideia central</b>
+Use <b>lista</b> quando a ordem importa e os itens são do mesmo tipo de coisa (várias notas, várias tarefas). Use <b>dicionário</b> quando cada valor tem um <b>nome</b> (o nome, o preço e a quantidade de um produto).</div>
+
+<div class="armadilha"><b>Armadilha: chave que não existe</b>
+<code>contato["cpf"]</code> dá <code>KeyError: 'cpf'</code> se essa chave não foi criada. Para ler sem risco, use <code>contato.get("cpf")</code>, que devolve <code>None</code> (o valor “nada” do Python) quando a chave não existe. Lembre também que chaves de texto vão entre aspas: <code>contato[nome]</code>, sem aspas, procura uma <b>variável</b> chamada <code>nome</code>.</div>
+
+<h2 id="items">7. Percorrendo um dicionário</h2>
+<p>O método <code>.items()</code> entrega os pares chave e valor, um por volta do <code>for</code>. Repare que o <code>for</code> usa <b>duas</b> variáveis:</p>
+<pre><code>estoque = {"caneta": 10, "caderno": 4, "lápis": 25}
+for produto, quantidade in estoque.items():
+    print(f"{produto}: {quantidade}")</code></pre>
+<p>Se você fizer só <code>for produto in estoque:</code>, o laço passa apenas pelas chaves.</p>
+
+<h2 id="juntos">8. Lista de dicionários</h2>
+<p>As duas estruturas se combinam muito bem. Uma lista de dicionários é como uma planilha: cada dicionário é uma linha, e as chaves são as colunas. É exatamente assim que você vai guardar as tarefas no projeto final:</p>
+<pre><code>tarefas = [
+    {"titulo": "Estudar listas", "feita": True},
+    {"titulo": "Lavar a louça", "feita": False},
+]
+for tarefa in tarefas:
+    marca = "x" if tarefa["feita"] else " "
+    print(f"[{marca}] {tarefa['titulo']}")</code></pre>
+<p>A linha <code>marca = "x" if tarefa["feita"] else " "</code> é um <code>if</code> curto numa linha só: guarda <code>"x"</code> se a tarefa estiver feita e um espaço se não estiver. E repare nas aspas simples em <code>tarefa['titulo']</code>: como a f-string já usa aspas duplas, usamos simples dentro dela.</p>
+
+<h2 id="praticar">9. Pratique</h2>
+
+<div class="py" data-id="python-basico/06-ex1" data-titulo="Exercício 1 · Lista de compras">
+  <p class="py-enunciado">A partir da lista <code>compras</code>: adicione <code>leite</code> no fim, remova <code>feijão</code> e imprima a lista e a quantidade de itens no formato <code>Itens: 3</code>.</p>
+  <textarea class="py-codigo">compras = ["arroz", "feijão", "café"]
+</textarea>
+  <script type="text/x-python" class="py-testes">
+assert compras == ["arroz", "café", "leite"], f"A lista deveria terminar como ['arroz', 'café', 'leite'], mas está {compras}."
+assert "Itens: 3" in saida, "Imprima a quantidade no formato Itens: 3 (use len)."
+  </script>
+  <details><summary>Dica</summary><p><code>compras.append(...)</code>, <code>compras.remove(...)</code> e <code>len(compras)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>compras = ["arroz", "feijão", "café"]
+compras.append("leite")
+compras.remove("feijão")
+print(compras)
+print(f"Itens: {len(compras)}")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/06-ex2" data-titulo="Exercício 2 · Resumo das notas">
+  <p class="py-enunciado">Com a lista <code>notas</code>, crie as variáveis: <code>media</code> (use <code>sum</code> e <code>len</code>), <code>maior</code> (a maior nota), <code>primeiras</code> (uma fatia com as duas primeiras notas) e <code>ultima</code> (a última nota, usando índice negativo). Imprima a média.</p>
+  <textarea class="py-codigo">notas = [7.5, 8.0, 6.5, 9.0]
+</textarea>
+  <script type="text/x-python" class="py-testes">
+for _n in ["media", "maior", "primeiras", "ultima"]:
+    assert _n in globals(), f"Crie a variável {_n}."
+assert abs(media - 7.75) < 1e-9, f"A média deveria ser 7.75, mas é {media}."
+assert maior == 9.0, f"maior deveria ser 9.0, mas é {maior}."
+assert primeiras == [7.5, 8.0], f"primeiras deveria ser [7.5, 8.0], mas é {primeiras}. Lembre que o fim da fatia não entra."
+assert ultima == 9.0, f"ultima deveria ser 9.0, mas é {ultima}."
+assert notas == [7.5, 8.0, 6.5, 9.0], "Não altere a lista notas."
+  </script>
+  <details><summary>Dica</summary><p><code>max(notas)</code> devolve a maior. A fatia das duas primeiras é <code>notas[:2]</code>. O último item é <code>notas[-1]</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>notas = [7.5, 8.0, 6.5, 9.0]
+media = sum(notas) / len(notas)
+maior = max(notas)
+primeiras = notas[:2]
+ultima = notas[-1]
+print(f"Média: {media}")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/06-ex3" data-titulo="Exercício 3 · Quem passou?">
+  <p class="py-enunciado">Percorra a lista <code>notas</code> com um <code>for</code> e monte uma lista nova chamada <code>aprovadas</code> só com as notas maiores ou iguais a 7, na mesma ordem. Depois imprima <code>3 de 5 aprovados</code> usando <code>len</code>.</p>
+  <textarea class="py-codigo">notas = [5.0, 7.0, 8.5, 6.0, 9.5]
+aprovadas = []
+</textarea>
+  <script type="text/x-python" class="py-testes">
+assert aprovadas == [7.0, 8.5, 9.5], f"aprovadas deveria ser [7.0, 8.5, 9.5], mas é {aprovadas}. O 7 conta como aprovado?"
+assert saida.strip().splitlines()[-1].strip() == "3 de 5 aprovados", "A última linha deveria ser: 3 de 5 aprovados"
+  </script>
+  <details><summary>Dica</summary><p>Dentro do <code>for nota in notas:</code>, use um <code>if nota &gt;= 7:</code> e <code>aprovadas.append(nota)</code>. No <code>print</code>, use <code>len(aprovadas)</code> e <code>len(notas)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>notas = [5.0, 7.0, 8.5, 6.0, 9.5]
+aprovadas = []
+for nota in notas:
+    if nota &gt;= 7:
+        aprovadas.append(nota)
+print(f"{len(aprovadas)} de {len(notas)} aprovados")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/06-ex4" data-titulo="Exercício 4 · Ficha de contato">
+  <p class="py-enunciado">No dicionário <code>contato</code>: troque o telefone para <code>1111-2222</code>, adicione a chave <code>email</code> com o valor <code>lu@exemplo.com</code> e, com um <code>for</code> e <code>.items()</code>, imprima cada par no formato <code>chave: valor</code>, um por linha.</p>
+  <textarea class="py-codigo">contato = {"nome": "Lu", "telefone": "0000-0000", "cidade": "Manaus"}
+</textarea>
+  <script type="text/x-python" class="py-testes">
+assert contato.get("telefone") == "1111-2222", "O telefone deveria ser 1111-2222."
+assert contato.get("email") == "lu@exemplo.com", "Adicione a chave email com o valor lu@exemplo.com."
+assert contato.get("nome") == "Lu" and contato.get("cidade") == "Manaus", "Não mude o nome nem a cidade."
+linhas = [l.strip() for l in saida.strip().splitlines()]
+esperado = [f"{c}: {v}" for c, v in contato.items()]
+assert linhas == esperado, "Imprima cada par como chave: valor, um por linha, usando um for com .items(). Esperado: " + " | ".join(esperado)
+  </script>
+  <details><summary>Dica</summary><p>Para mudar ou criar uma chave, o jeito é o mesmo: <code>contato["email"] = "..."</code>. Depois: <code>for chave, valor in contato.items():</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>contato = {"nome": "Lu", "telefone": "0000-0000", "cidade": "Manaus"}
+contato["telefone"] = "1111-2222"
+contato["email"] = "lu@exemplo.com"
+for chave, valor in contato.items():
+    print(f"{chave}: {valor}")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/06-ex5" data-titulo="Exercício 5 · Controle de estoque">
+  <p class="py-enunciado">O dicionário <code>estoque</code> liga cada produto à quantidade. Percorra-o e crie: <code>em_falta</code>, uma lista com os produtos de quantidade 0 (na ordem do dicionário), e <code>total</code>, a soma de todas as quantidades. Imprima <code>Em falta: ['caderno', 'borracha']</code> e <code>Total de itens: 35</code>.</p>
+  <textarea class="py-codigo">estoque = {"caneta": 10, "caderno": 0, "lápis": 25, "borracha": 0}
+em_falta = []
+total = 0
+</textarea>
+  <script type="text/x-python" class="py-testes">
+assert em_falta == ["caderno", "borracha"], f"em_falta deveria ser ['caderno', 'borracha'], mas é {em_falta}."
+assert total == 35, f"total deveria ser 35, mas é {total}."
+linhas = [l.strip() for l in saida.strip().splitlines()]
+assert "Em falta: ['caderno', 'borracha']" in linhas, "Imprima a linha: Em falta: ['caderno', 'borracha']"
+assert "Total de itens: 35" in linhas, "Imprima a linha: Total de itens: 35"
+  </script>
+  <details><summary>Dica</summary><p>Um único <code>for produto, qtd in estoque.items():</code> resolve as duas coisas: some <code>qtd</code> em <code>total</code> e, se <code>qtd == 0</code>, faça <code>em_falta.append(produto)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>estoque = {"caneta": 10, "caderno": 0, "lápis": 25, "borracha": 0}
+em_falta = []
+total = 0
+for produto, qtd in estoque.items():
+    total += qtd
+    if qtd == 0:
+        em_falta.append(produto)
+print(f"Em falta: {em_falta}")
+print(f"Total de itens: {total}")</code></pre></details>
+</div>
+
+<h2 id="videos">10. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=N1hTsbW50eM" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/N1hTsbW50eM/hqdefault.jpg" alt="" loading="lazy"><span>Curso Python #17 - Listas (Parte 1)<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=ZWj8o692qGY" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/ZWj8o692qGY/hqdefault.jpg" alt="" loading="lazy"><span>Curso Python #19 - Dicionários<small>Curso em Vídeo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.python.org/pt-br/3/tutorial/datastructures.html" target="_blank" rel="noopener">Estruturas de dados</a> (tutorial oficial): <a href="https://docs.python.org/pt-br/3/tutorial/datastructures.html#more-on-lists" target="_blank" rel="noopener">mais sobre listas</a> e <a href="https://docs.python.org/pt-br/3/tutorial/datastructures.html#dictionaries" target="_blank" rel="noopener">dicionários</a>.</li>
+  <li><a href="https://docs.python.org/pt-br/3/tutorial/datastructures.html#looping-techniques" target="_blank" rel="noopener">Técnicas de iteração</a>: jeitos de percorrer listas e dicionários.</li>
+</ul>
+
+<h2 id="quiz">11. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="Os índices começam em 0. O índice 1 é o segundo item: banana.">
+  <div class="q">1. Com <code>frutas = ["maçã", "banana", "uva"]</code>, o que é <code>frutas[1]</code>?</div>
+  <button class="op">"maçã"</button>
+  <button class="op">"uva"</button>
+  <button class="op">"banana"</button>
+  <button class="op">Dá IndexError</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="A fatia [1:3] pega os índices 1 e 2; o fim (3) não entra.">
+  <div class="q">2. O que devolve <code>[10, 20, 30, 40][1:3]</code>?</div>
+  <button class="op">[20, 30]</button>
+  <button class="op">[20, 30, 40]</button>
+  <button class="op">[10, 20, 30]</button>
+  <button class="op">[10, 20]</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="append já muda a lista e devolve None. Guardar o retorno em compras faz a lista sumir.">
+  <div class="q">3. O que há de errado em <code>compras = compras.append("pão")</code>?</div>
+  <button class="op">append só aceita números, não textos</button>
+  <button class="op">Faltou usar colchetes em volta de "pão"</button>
+  <button class="op">append coloca o item no começo da lista</button>
+  <button class="op">append devolve None e a lista é perdida</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Em dicionários, cada valor é encontrado pela sua chave; em listas, pela posição.">
+  <div class="q">4. Qual a principal diferença entre lista e dicionário?</div>
+  <button class="op">Listas só guardam números; dicionários só guardam textos</button>
+  <button class="op">Na lista você acha pela posição; no dicionário, pela chave</button>
+  <button class="op">Dicionários têm tamanho fixo; listas podem crescer</button>
+  <button class="op">Listas usam chaves { }; dicionários usam colchetes [ ]</button>
+</div>
+<div class="quiz" data-certa="2" data-porque=".items() entrega pares (chave, valor), que o for separa nas duas variáveis.">
+  <div class="q">5. Para percorrer chaves e valores de um dicionário <code>d</code> ao mesmo tempo, use:</div>
+  <button class="op"><code>for chave, valor in d:</code></button>
+  <button class="op"><code>for chave, valor in range(d):</code></button>
+  <button class="op"><code>for chave, valor in d.items():</code></button>
+  <button class="op"><code>for chave, valor in len(d):</code></button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

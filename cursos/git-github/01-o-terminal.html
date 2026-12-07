@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>O terminal: o que é e por que usar · Terminal, Git e GitHub</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+.so { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 1rem 0; }
+.so > div { border: 1px solid var(--line); border-radius: 6px; padding: .7rem .9rem; background: var(--surface); }
+.so h4 { margin: 0 0 .4rem; font-size: .98rem; }
+.so pre { margin: .4rem 0 0; font-size: .78rem; }
+.so p, .so ol { margin: .3rem 0; font-size: .93rem; }
+kbd { font-family: "IBM Plex Mono", Consolas, monospace; font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: .05em .35em; background: var(--surface); }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Terminal, Git e GitHub · Aula 1 de 9</p>
+  <h1>O terminal: o que é e por que usar</h1>
+  <p class="lead">Nesta aula você vai entender o que é o terminal, o que é o shell e o que o prompt está dizendo. Depois vai abrir o terminal no seu computador (Windows, macOS ou Linux) e rodar seus primeiros comandos sem medo.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#o-que-e">O que é o terminal</a></li>
+    <li><a href="#shell">Terminal e shell: qual a diferença</a></li>
+    <li><a href="#por-que">Por que pessoas desenvolvedoras usam o terminal</a></li>
+    <li><a href="#abrir">Como abrir o terminal no seu sistema</a></li>
+    <li><a href="#prompt">Lendo o prompt</a></li>
+    <li><a href="#primeiros">Seus primeiros comandos</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="o-que-e">1. O que é o terminal</h2>
+<p>No dia a dia, você usa o computador clicando: abre pastas, arrasta arquivos, aperta botões. Isso se chama <b>interface gráfica</b>.</p>
+<p>O <b>terminal</b> é outro jeito de conversar com o computador: em vez de clicar, você <b>digita um comando</b> e aperta <kbd>Enter</kbd>. O computador executa e responde com texto. Por isso também se fala em <b>linha de comando</b> (em inglês, <i>command line</i> ou <i>CLI</i>).</p>
+<p>Exemplo: para criar uma pasta chamada <code>projetos</code>, você poderia clicar com o botão direito, escolher “Nova pasta” e digitar o nome. No terminal, basta escrever:</p>
+<pre><code>mkdir projetos</code></pre>
+<p>O resultado é o mesmo: uma pasta nova. Só mudou a forma de pedir.</p>
+
+<div class="analogia"><b>Analogia</b>
+Pense num restaurante. A interface gráfica é o <b>cardápio com fotos</b>: você aponta para o prato. O terminal é <b>falar direto com a cozinha</b>: você precisa saber o nome certo do prato, mas pode pedir exatamente o que quer, do jeito que quer, e bem mais rápido.</div>
+
+<h2 id="shell">2. Terminal e shell: qual a diferença</h2>
+<p>Duas palavras aparecem sempre juntas:</p>
+<ul>
+  <li><b>Terminal</b>: a <b>janela</b> onde você digita e lê as respostas. Exemplos: o app Terminal do macOS, o Terminal do Windows, o Terminal do Ubuntu.</li>
+  <li><b>Shell</b>: o <b>programa que entende</b> o que você digitou e pede ao sistema operacional para executar. Exemplos: <b>bash</b> (comum no Linux e no Git Bash), <b>zsh</b> (o padrão do macOS) e <b>PowerShell</b> (do Windows).</li>
+</ul>
+<p>Na prática, muita gente fala “terminal” para tudo, e tudo bem. Mas saber que existe o shell explica uma coisa importante: <b>alguns comandos mudam de um shell para outro</b>. Bash e zsh são muito parecidos. O PowerShell aceita vários dos mesmos comandos, mas não todos. Ao longo do curso, sempre que houver diferença, você vai ver as variações.</p>
+
+<figure>
+  <img src="assets/terminal-fluxo.svg" alt="Fluxo: você digita um comando, o shell interpreta, o sistema operacional executa, o resultado aparece e o prompt volta esperando o próximo comando." style="max-width:380px;margin:0 auto">
+  <figcaption>O ciclo do terminal: você digita, o shell interpreta, o sistema executa e o prompt volta, pronto para o próximo comando.</figcaption>
+</figure>
+
+<div class="ideia"><b>Ideia central</b>
+O terminal é a janela; o shell é quem entende os comandos. Você escreve um pedido, aperta Enter, lê a resposta. Só isso.</div>
+
+<h2 id="por-que">3. Por que pessoas desenvolvedoras usam o terminal</h2>
+<p>Se clicar funciona, por que aprender a digitar comandos? Alguns motivos bem práticos:</p>
+<ul>
+  <li><b>Muitas ferramentas só existem no terminal.</b> O Git, que você vai aprender neste curso, foi feito para ser usado assim. Rodar Python, instalar bibliotecas e publicar sites também passa pelo terminal.</li>
+  <li><b>É mais rápido para tarefas repetidas.</b> Criar 10 pastas clicando dá trabalho. No terminal, é uma linha.</li>
+  <li><b>É preciso.</b> O comando diz exatamente o que fazer. Dá para copiar, colar num tutorial, repetir amanhã e obter o mesmo resultado.</li>
+  <li><b>Funciona em servidores.</b> Os computadores que hospedam sites normalmente não têm tela nem mouse. A única forma de usá-los é pelo terminal.</li>
+  <li><b>Erros ficam visíveis.</b> Quando algo dá errado, o terminal mostra uma mensagem. Ler essa mensagem é metade do caminho para resolver.</li>
+</ul>
+<p>Você não precisa abandonar o mouse. A maioria das pessoas desenvolvedoras usa os dois: interface gráfica para umas coisas, terminal para outras.</p>
+
+<h2 id="abrir">4. Como abrir o terminal no seu sistema</h2>
+<p>Escolha o seu sistema abaixo. Não precisa instalar nada para esta aula.</p>
+
+<div class="so">
+  <div>
+    <h4>Windows</h4>
+    <ol>
+      <li>Aperte a tecla <kbd>Windows</kbd>.</li>
+      <li>Digite <b>Terminal</b> (no Windows 11) ou <b>PowerShell</b> (no Windows 10).</li>
+      <li>Aperte <kbd>Enter</kbd>.</li>
+    </ol>
+    <p>No Windows 11, também dá para clicar com o botão direito no menu Iniciar e escolher <b>Terminal</b>. O shell que abre é o <b>PowerShell</b>.</p>
+  </div>
+  <div>
+    <h4>macOS</h4>
+    <ol>
+      <li>Aperte <kbd>Command</kbd> + <kbd>Espaço</kbd> para abrir o Spotlight.</li>
+      <li>Digite <b>Terminal</b>.</li>
+      <li>Aperte <kbd>Enter</kbd>.</li>
+    </ol>
+    <p>Ou abra o Finder e vá em <b>Aplicativos › Utilitários › Terminal</b>. O shell padrão é o <b>zsh</b>.</p>
+  </div>
+  <div>
+    <h4>Linux</h4>
+    <ol>
+      <li>Aperte <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> (funciona no Ubuntu e em muitas outras distribuições).</li>
+      <li>Se não abrir, procure “Terminal” no menu de aplicativos.</li>
+    </ol>
+    <p>O shell padrão costuma ser o <b>bash</b>.</p>
+  </div>
+</div>
+
+<h3>E o Git Bash, no Windows?</h3>
+<p>Quando você instalar o Git (na <a href="03-por-que-controle-de-versao.html">aula 3</a>), o Windows ganha também o <b>Git Bash</b>: um terminal com o shell <b>bash</b>, o mesmo do Linux. Com ele, os comandos ficam iguais aos do macOS e do Linux, o que facilita seguir tutoriais. Neste curso:</p>
+<ul>
+  <li>nas aulas 1 e 2, você pode usar o <b>PowerShell</b> (mostramos as diferenças);</li>
+  <li>a partir da aula 3, a recomendação para quem usa Windows é o <b>Git Bash</b>.</li>
+</ul>
+<p>Se quiser adiantar, instale o Git agora pelo site oficial, <a href="https://git-scm.com/downloads" target="_blank" rel="noopener">git-scm.com/downloads</a>, aceitando as opções padrão. Depois, procure “Git Bash” no menu Iniciar.</p>
+
+<div class="atividade" data-id="git-github/01-o-terminal-at1"><b>Atividade 1 · Abra o terminal</b>
+<ol>
+  <li>Abra o terminal do seu sistema seguindo os passos acima.</li>
+  <li>Não digite nada ainda. Só observe: deve aparecer uma janela com uma linha de texto terminando em <code>$</code>, <code>%</code> ou <code>&gt;</code> e um cursor piscando.</li>
+  <li>Deixe essa janela aberta: você vai usá-la no resto da aula.</li>
+</ol>
+<b>Resultado esperado:</b> uma janela (normalmente escura ou branca) com uma linha parecida com <code>ana@notebook:~$</code>, <code>ana@MacBook-Air ~ %</code> ou <code>PS C:\Users\Ana&gt;</code>.</div>
+
+<h2 id="prompt">5. Lendo o prompt</h2>
+<p>O texto que aparece antes do cursor se chama <b>prompt</b>. Ele é o terminal dizendo: “estou pronto, pode digitar”. E ele traz informações úteis:</p>
+
+<div class="so">
+  <div>
+    <h4>Linux (bash)</h4>
+    <pre><code>ana@notebook:~$</code></pre>
+    <p><code>ana</code> é o usuário, <code>notebook</code> é o nome do computador, <code>~</code> é a pasta onde você está (sua pasta pessoal) e <code>$</code> marca o fim do prompt.</p>
+  </div>
+  <div>
+    <h4>macOS (zsh)</h4>
+    <pre><code>ana@MacBook-Air ~ %</code></pre>
+    <p>Mesma ideia: usuário, computador, pasta atual (<code>~</code>) e o símbolo <code>%</code> no fim.</p>
+  </div>
+  <div>
+    <h4>Windows (PowerShell)</h4>
+    <pre><code>PS C:\Users\Ana&gt;</code></pre>
+    <p><code>PS</code> indica PowerShell, <code>C:\Users\Ana</code> é a pasta atual e <code>&gt;</code> marca o fim.</p>
+  </div>
+  <div>
+    <h4>Windows (Git Bash)</h4>
+    <pre><code>Ana@NOTEBOOK MINGW64 ~
+$</code></pre>
+    <p>O prompt ocupa duas linhas. Você digita depois do <code>$</code>.</p>
+  </div>
+</div>
+
+<p>O seu prompt pode ser um pouco diferente (cores, nomes, símbolos). Não tem problema: o importante é achar <b>onde você digita</b> e <b>em que pasta você está</b>.</p>
+
+<div class="armadilha"><b>Armadilha: não copie o <code>$</code></b>
+Em tutoriais (e neste curso), comandos aparecem com um <code>$</code> na frente, assim: <code>$ pwd</code>. O <code>$</code> representa o prompt e <b>não deve ser digitado</b>. Você digita só <code>pwd</code>. As linhas <b>sem</b> <code>$</code> logo abaixo são a resposta que o computador mostra.</div>
+
+<h2 id="primeiros">6. Seus primeiros comandos</h2>
+<p>Todo comando segue um formato parecido: o <b>nome do comando</b>, às vezes seguido de <b>opções</b> (que começam com <code>-</code>) e de <b>argumentos</b> (o “alvo” do comando, como o nome de um arquivo).</p>
+<pre><code><span class="c"># nome   opção   argumento</span>
+ls       -l      Documentos</code></pre>
+<p>Vamos começar com comandos que <b>só mostram informações</b> e não mudam nada. São perfeitos para perder o medo.</p>
+
+<h3><code>echo</code>: o terminal repete o que você disse</h3>
+<pre><code>$ echo Olá, terminal!
+Olá, terminal!</code></pre>
+<p>Funciona igual no bash, no zsh e no PowerShell.</p>
+
+<h3><code>whoami</code>: quem sou eu?</h3>
+<pre><code>$ whoami
+ana</code></pre>
+<p>No PowerShell, a resposta vem com o nome do computador antes, por exemplo <code>notebook\ana</code>.</p>
+
+<h3><code>date</code>: que dia é hoje?</h3>
+<div class="so">
+  <div>
+    <h4>macOS, Linux e Git Bash</h4>
+    <pre><code>$ date
+Sex 04 Dez 2026 14:30:12 -03</code></pre>
+  </div>
+  <div>
+    <h4>PowerShell</h4>
+    <pre><code>PS&gt; Get-Date
+
+sexta-feira, 4 de dezembro de 2026 14:30:12</code></pre>
+  </div>
+</div>
+<p>O formato exato da data muda de acordo com o idioma do seu sistema.</p>
+
+<h3><code>clear</code>: limpar a tela</h3>
+<p>Quando a tela ficar cheia, digite <code>clear</code> (funciona em todos os shells deste curso; no PowerShell e no Prompt de Comando também existe <code>cls</code>). Atalho útil no bash e no zsh: <kbd>Ctrl</kbd> + <kbd>L</kbd>.</p>
+
+<h3>Atalhos que salvam vidas</h3>
+<table>
+  <tr><th>Tecla</th><th>O que faz</th></tr>
+  <tr><td><kbd>↑</kbd> e <kbd>↓</kbd></td><td>Navegam pelos comandos que você já digitou. Você vai usar muito.</td></tr>
+  <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd></td><td>Interrompe o comando que está rodando. Se algo “travou”, tente isso primeiro.</td></tr>
+  <tr><td><kbd>Tab</kbd></td><td>Completa nomes de arquivos e pastas. Veremos com calma na próxima aula.</td></tr>
+</table>
+
+<div class="armadilha"><b>Armadilhas de quem está começando</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Copiar e colar</b>: no terminal, <kbd>Ctrl</kbd> + <kbd>C</kbd> não copia, ele <b>interrompe</b>. Para copiar e colar no Linux use <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>V</kbd>; no macOS, <kbd>Command</kbd> + <kbd>C</kbd> / <kbd>V</kbd>; no Terminal do Windows, <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>V</kbd> (ou o botão direito do mouse). No Git Bash, clique com o botão direito e use o menu.</li>
+  <li><b>“command not found”</b> ou <b>“não é reconhecido como nome de cmdlet”</b>: você digitou o nome errado, ou esse comando não existe no seu shell. Confira a digitação (maiúsculas importam no macOS e no Linux).</li>
+  <li><b>Silêncio não é erro</b>: muitos comandos não mostram nada quando dão certo. Se o prompt voltou sem mensagem de erro, provavelmente funcionou.</li>
+  <li><b>Nunca cole comandos que você não entende</b>, principalmente os que vêm de desconhecidos ou que começam com <code>sudo</code> (que roda com poder de administrador). O terminal obedece sem perguntar.</li>
+</ul></div>
+
+<h2 id="praticar">7. Pratique</h2>
+
+<div class="atividade" data-id="git-github/01-o-terminal-at2"><b>Atividade 2 · Converse com o terminal</b>
+No terminal que você abriu, digite cada comando e aperte <kbd>Enter</kbd> (lembre: sem o <code>$</code>).
+<pre><code>$ echo Estou aprendendo a usar o terminal
+Estou aprendendo a usar o terminal
+$ whoami
+ana
+$ date
+Sex 04 Dez 2026 14:31:40 -03</code></pre>
+No PowerShell, troque <code>date</code> por <code>Get-Date</code>.<br>
+<b>Resultado esperado:</b> a frase repetida, o seu nome de usuário e a data e hora atuais.</div>
+
+<div class="atividade" data-id="git-github/01-o-terminal-at3"><b>Atividade 3 · Use o histórico e limpe a tela</b>
+<ol>
+  <li>Aperte <kbd>↑</kbd> uma vez. O último comando (<code>date</code>) aparece de novo. Aperte <kbd>Enter</kbd> para repeti-lo.</li>
+  <li>Aperte <kbd>↑</kbd> três vezes até voltar ao <code>echo</code>. Troque o texto por outra frase e aperte <kbd>Enter</kbd>.</li>
+  <li>Digite <code>clear</code> e aperte <kbd>Enter</kbd>.</li>
+</ol>
+<b>Resultado esperado:</b> a tela fica limpa, com o prompt no topo. Os comandos antigos continuam guardados no histórico (aperte <kbd>↑</kbd> para conferir).</div>
+
+<div class="atividade" data-id="git-github/01-o-terminal-at4"><b>Atividade 4 · Provoque um erro (de propósito)</b>
+<ol>
+  <li>Digite um comando que não existe, por exemplo <code>abracadabra</code>, e aperte <kbd>Enter</kbd>.</li>
+  <li>Leia a mensagem com calma.</li>
+</ol>
+<b>Resultado esperado</b> (varia por shell):
+<pre><code><span class="c"># bash (Linux, Git Bash)</span>
+abracadabra: command not found
+<span class="c"># zsh (macOS)</span>
+zsh: command not found: abracadabra
+<span class="c"># PowerShell (em inglês ou em português, conforme o idioma do Windows)</span>
+abracadabra: The term 'abracadabra' is not recognized as a name of a cmdlet, function, script file, or executable program.
+<span class="c"># ou: O termo 'abracadabra' não é reconhecido como nome de cmdlet, função, arquivo de script ou programa operável.</span></code></pre>
+Nada quebrou. O terminal só avisou que não conhece esse comando. Esse é o tipo de mensagem que você vai aprender a ler sem susto.</div>
+
+<div class="atividade" data-id="git-github/01-o-terminal-at5"><b>Atividade 5 · Interrompa um comando</b>
+Alguns comandos ficam rodando até você mandar parar. Teste com o <code>ping</code>, que testa a conexão com um site:
+<ul>
+  <li><b>macOS, Linux e Git Bash:</b> <code>ping google.com</code></li>
+  <li><b>PowerShell:</b> <code>ping -t google.com</code> (sem o <code>-t</code>, o Windows para sozinho depois de 4 tentativas)</li>
+</ul>
+Quando aparecerem algumas linhas com <code>time=...</code>, aperte <kbd>Ctrl</kbd> + <kbd>C</kbd>.<br>
+<b>Resultado esperado:</b> as linhas param de aparecer, surge um pequeno resumo e o prompt volta. Agora você sabe sair de um comando que não termina.</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=4jYPGEbug0A" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/4jYPGEbug0A/hqdefault.jpg" alt="" loading="lazy"><span>Linha de Comandos no Windows para Iniciantes #01 — Windows Terminal e PowerShell<small>Programador Angolano · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=epiyExCyb2s" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/epiyExCyb2s/hqdefault.jpg" alt="" loading="lazy"><span>O Guia DEFINITIVO de UBUNTU para Devs Iniciantes<small>Fabio Akita · PT · longo, para assistir com calma</small></span></a>
+</div>
+<ul>
+  <li><a href="https://learn.microsoft.com/pt-br/windows/terminal/" target="_blank" rel="noopener">Uma visão geral do Terminal do Windows (Microsoft Learn, em português)</a>.</li>
+  <li><a href="https://support.apple.com/pt-br/guide/terminal/welcome/mac" target="_blank" rel="noopener">Manual de Uso do Terminal para Mac (Suporte da Apple, em português)</a>.</li>
+  <li><a href="https://ubuntu.com/tutorials/command-line-for-beginners" target="_blank" rel="noopener">The Linux command line for beginners (Ubuntu, em inglês)</a>: tutorial passo a passo para Linux.</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="O terminal é a janela onde você digita e lê; o shell (bash, zsh, PowerShell) é o programa que interpreta os comandos.">
+  <div class="q">1. Qual a diferença entre terminal e shell?</div>
+  <button class="op">O terminal funciona só no Linux e o shell só no Windows</button>
+  <button class="op">São duas palavras diferentes para o mesmo programa exato</button>
+  <button class="op">O terminal é a janela; o shell interpreta os comandos</button>
+  <button class="op">O shell é a janela; o terminal interpreta os comandos</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O $ (ou % ou &gt;) representa o prompt. Você digita só o comando que vem depois dele.">
+  <div class="q">2. Um tutorial mostra <code>$ whoami</code>. O que você digita?</div>
+  <button class="op">Só <code>whoami</code>, porque o <code>$</code> representa o prompt</button>
+  <button class="op"><code>$ whoami</code>, porque o <code>$</code> faz parte do comando</button>
+  <button class="op"><code>$whoami</code>, tudo junto e sem espaço entre os dois</button>
+  <button class="op"><code>whoami $</code>, com o símbolo no fim do comando</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="No terminal, Ctrl+C interrompe o comando que está rodando. Para copiar, use Ctrl+Shift+C (Linux e Windows Terminal) ou Command+C (macOS).">
+  <div class="q">3. O que acontece ao apertar Ctrl + C no terminal?</div>
+  <button class="op">Copia o texto que está selecionado na tela</button>
+  <button class="op">Fecha a janela do terminal sem perguntar nada</button>
+  <button class="op">Limpa a tela e deixa o prompt no topo</button>
+  <button class="op">Interrompe o comando que está rodando</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="No prompt ana@notebook:~$, o ~ indica a pasta atual: a pasta pessoal da usuária ana.">
+  <div class="q">4. No prompt <code>ana@notebook:~$</code>, o que significa o <code>~</code>?</div>
+  <button class="op">Que o terminal está esperando uma senha de administrador</button>
+  <button class="op">Que você está na sua pasta pessoal</button>
+  <button class="op">Que o último comando terminou com algum erro</button>
+  <button class="op">Que o computador está conectado à internet</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Muitas ferramentas (como o Git) são feitas para o terminal, e servidores normalmente não têm interface gráfica. Ninguém é obrigado a abandonar o mouse.">
+  <div class="q">5. Qual destes é um bom motivo para aprender o terminal?</div>
+  <button class="op">Ele deixa o computador mais rápido mesmo quando não está aberto</button>
+  <button class="op">Ele substitui de vez o mouse e a interface gráfica</button>
+  <button class="op">Ferramentas como o Git e servidores são usados por ele</button>
+  <button class="op">Ele impede que qualquer comando apague arquivos por engano</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

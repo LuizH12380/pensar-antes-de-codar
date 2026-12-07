@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Como a internet funciona · Web e redes</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Web e redes · Aula 1 de 8</p>
+  <h1>Como a internet funciona</h1>
+  <p class="lead">Nesta aula você vai entender o que acontece entre o seu clique e a página aparecendo na tela: redes, pacotes, roteadores, clientes, servidores, provedores e até cabos no fundo do mar.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#rede">Uma rede de redes</a></li>
+    <li><a href="#pacotes">Tudo viaja em pacotes</a></li>
+    <li><a href="#roteadores">Roteadores: os carteiros da rede</a></li>
+    <li><a href="#cliente">Cliente e servidor</a></li>
+    <li><a href="#provedor">Provedor e cabos submarinos</a></li>
+    <li><a href="#clique">O caminho de um clique</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="rede">1. Uma rede de redes</h2>
+<p>Uma <b>rede</b> é um grupo de aparelhos ligados entre si para trocar informação. Na sua casa, o celular, o notebook e a TV conectados no mesmo Wi-Fi formam uma rede pequena. Uma empresa tem a rede dela. Uma universidade tem outra.</p>
+<p>A <b>internet</b> é o que acontece quando milhões dessas redes se ligam umas às outras. Por isso se diz que ela é uma <b>rede de redes</b>. Não existe um “dono da internet” nem um computador central: cada rede cuida da sua parte e todas combinam as mesmas regras para conversar.</p>
+<p>Essas regras combinadas têm nome: <b>protocolos</b>. Um protocolo é um acordo sobre como a conversa acontece, do mesmo jeito que existe um jeito combinado de endereçar uma carta. Você vai conhecer vários ao longo do curso: IP, DNS, HTTP.</p>
+
+<div class="ideia"><b>Ideia central</b>
+A internet não é uma coisa só. É um monte de redes independentes que aceitaram falar a mesma “língua” (os protocolos). É por isso que um celular no Brasil consegue abrir um site hospedado no Japão.</div>
+
+<h2 id="pacotes">2. Tudo viaja em pacotes</h2>
+<p>Quando você manda uma foto pelo celular, ela não viaja inteira de uma vez. Ela é cortada em pedaços pequenos chamados <b>pacotes</b>. Cada pacote leva:</p>
+<ul>
+  <li>um pedaço dos dados (parte da foto);</li>
+  <li>o endereço de quem enviou e o de quem vai receber;</li>
+  <li>um número de ordem, para o destino saber montar tudo de volta.</li>
+</ul>
+<p>Os pacotes podem seguir caminhos diferentes e chegar fora de ordem. Quem recebe junta os pedaços na ordem certa. Se algum pacote se perder, ele é pedido de novo.</p>
+
+<div class="analogia"><b>Analogia</b>
+Imagine mandar um livro inteiro pelo correio usando só cartões-postais. Você numera cada cartão (1 de 300, 2 de 300…) e coloca todos na caixa. Alguns chegam amanhã, outros depois de amanhã, fora de ordem. Quem recebe organiza pelos números e lê o livro inteiro. Se faltar o cartão 57, pede só ele de novo.</div>
+
+<p>Por que cortar em pedaços? Porque assim a rede é dividida de forma justa: o seu vídeo, a mensagem da sua vizinha e o jogo online de alguém dividem os mesmos cabos, com pacotes intercalados. E se um caminho ficar ruim, os próximos pacotes vão por outro.</p>
+
+<h2 id="roteadores">3. Roteadores: os carteiros da rede</h2>
+<p>Um <b>roteador</b> é um aparelho que recebe pacotes e decide para onde mandar cada um. Ele olha o endereço de destino e escolhe o próximo “pulo” do caminho. Cada passagem por um roteador se chama <b>salto</b> (em inglês, <i>hop</i>).</p>
+<p>Você tem um roteador em casa: é a caixinha do Wi-Fi. Mas na internet existem milhares de roteadores muito maiores, nas empresas de telecomunicação, que encaminham bilhões de pacotes por segundo. Um pacote costuma passar por 10 a 20 roteadores até chegar ao destino.</p>
+<p>Nenhum roteador conhece o caminho inteiro. Cada um só sabe qual é o <b>próximo passo</b> mais promissor. É como pedir informação na rua: cada pessoa aponta só a próxima esquina.</p>
+
+<h2 id="cliente">4. Cliente e servidor</h2>
+<p>Na maior parte do que você faz na web existem dois papéis:</p>
+<ul>
+  <li><b>Cliente</b>: quem <b>pede</b>. O seu navegador (Chrome, Firefox, Edge) e os aplicativos do celular são clientes.</li>
+  <li><b>Servidor</b>: quem <b>responde</b>. É um computador (normalmente num prédio cheio de máquinas, chamado <b>datacenter</b>) que fica ligado o tempo todo esperando pedidos e devolvendo páginas, imagens, vídeos ou dados.</li>
+</ul>
+<p>“Servidor” não é um tipo especial de máquina: é um papel. O seu próprio notebook pode virar servidor se rodar um programa que responde pedidos. Você vai ver isso na próxima aula, com o <code>localhost</code>.</p>
+
+<div class="analogia"><b>Analogia</b>
+Num restaurante, você (cliente) faz o pedido ao garçom, a cozinha (servidor) prepara e devolve o prato. Você não precisa saber como a cozinha funciona por dentro; só precisa pedir do jeito que o cardápio combina.</div>
+
+<h2 id="provedor">5. Provedor e cabos submarinos</h2>
+<p>Para a sua casa entrar na internet, você contrata um <b>provedor de internet</b> (em inglês, <i>ISP</i>, Internet Service Provider). É a empresa que leva o sinal até você, por fibra óptica, cabo, rádio ou rede de celular. O provedor liga a rede da sua casa às redes de outros provedores, que se ligam a redes ainda maiores.</p>
+<p>E quando o site está em outro continente? Aí entram os <b>cabos submarinos</b>: cabos de fibra óptica que atravessam o fundo do mar ligando os continentes. A maior parte do tráfego entre países passa por eles, não por satélite. O Brasil tem cabos que chegam pelo litoral, por exemplo em Fortaleza, ligando o país aos Estados Unidos, à Europa e à África.</p>
+<p>No Brasil também existem os <b>pontos de troca de tráfego</b> (o IX.br, mantido pelo NIC.br): lugares onde vários provedores se conectam diretamente, para que o tráfego entre eles não precise dar uma volta longa.</p>
+
+<div class="armadilha"><b>Confusões comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Internet não é a mesma coisa que web.</b> A internet é a rede (os cabos, roteadores e protocolos). A <b>web</b> (os sites que você abre no navegador) é só um dos serviços que rodam em cima dela, assim como e-mail, jogos online e chamadas de vídeo.</li>
+  <li><b>Wi-Fi não é internet.</b> Wi-Fi é só a conexão sem fio entre o seu aparelho e o roteador de casa. Dá para ter Wi-Fi funcionando e a internet fora do ar (quando o problema está no provedor).</li>
+  <li><b>“A nuvem” não é no céu.</b> São servidores de verdade, em datacenters, ligados por cabos.</li>
+</ul></div>
+
+<h2 id="clique">6. O caminho de um clique</h2>
+<p>Juntando tudo: você digita um endereço e aperta Enter. Em menos de um segundo acontece isto:</p>
+<figure>
+  <img src="assets/caminho.svg" alt="Fluxo da esquerda para a direita: seu computador ou celular, via Wi-Fi ou cabo, até o roteador da sua casa; dele, por fibra ou rádio, até o provedor de internet; depois por roteadores no meio do caminho e, se for longe, por cabo submarino, até o datacenter com o servidor. Uma seta tracejada mostra a resposta voltando pelo caminho até o seu aparelho.">
+  <figcaption>O pedido sai do seu aparelho, passa pelo roteador de casa, pelo provedor e por vários roteadores até o servidor. A resposta faz o caminho de volta, em pacotes.</figcaption>
+</figure>
+<ol>
+  <li>O navegador descobre o <b>endereço numérico</b> do site (isso é o DNS, aula 3).</li>
+  <li>Monta um <b>pedido</b> (uma requisição HTTP, aula 4) e o sistema corta esse pedido em pacotes.</li>
+  <li>Os pacotes vão do seu aparelho para o roteador de casa, dele para o provedor, e saltam de roteador em roteador.</li>
+  <li>O <b>servidor</b> recebe, monta o pedido de volta e prepara a resposta: a página.</li>
+  <li>A resposta volta em pacotes, o navegador junta tudo e desenha a página na tela.</li>
+</ol>
+<p>Nas próximas aulas, cada um desses passos ganha uma aula própria.</p>
+
+<h2 id="praticar">7. Pratique</h2>
+<p>Os exercícios abaixo usam Python, que roda aqui mesmo no navegador. Não precisa instalar nada: leia o código, complete o que falta e clique em <b>Executar e verificar</b>.</p>
+
+<div class="py" data-id="web-redes/01-ex1" data-titulo="Exercício 1 · Cortando em pacotes">
+  <p class="py-enunciado">Vamos simular a internet cortando uma mensagem em pacotes. Complete o código para que a variável <code>pacotes</code> seja uma lista com a mensagem cortada em pedaços de <b>5 letras</b> (o último pode ser menor). Depois o programa imprime quantos pacotes foram criados.<br>
+  Para <code>"Ola, internet!"</code> o resultado deve ser <code>['Ola, ', 'inter', 'net!']</code>.</p>
+  <textarea class="py-codigo">mensagem = "Ola, internet!"
+tamanho = 5
+
+pacotes = []
+for inicio in range(0, len(mensagem), tamanho):
+    pedaco = mensagem[inicio : inicio + ___]   # complete aqui
+    pacotes.append(pedaco)
+
+print(pacotes)
+print("Total de pacotes:", len(pacotes))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert pacotes == ['Ola, ', 'inter', 'net!'], f"A lista de pacotes deveria ser ['Ola, ', 'inter', 'net!'], mas ficou {pacotes}"
+assert "Total de pacotes: 3" in saida, "O programa deve imprimir: Total de pacotes: 3"
+  </script>
+  <details><summary>Dica</summary><p><code>range(0, len(mensagem), tamanho)</code> gera 0, 5, 10… Cada pedaço começa em <code>inicio</code> e termina <code>tamanho</code> letras depois.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>mensagem = "Ola, internet!"
+tamanho = 5
+
+pacotes = []
+for inicio in range(0, len(mensagem), tamanho):
+    pedaco = mensagem[inicio : inicio + tamanho]
+    pacotes.append(pedaco)
+
+print(pacotes)
+print("Total de pacotes:", len(pacotes))</code></pre></details>
+</div>
+
+<div class="py" data-id="web-redes/01-ex2" data-titulo="Exercício 2 · Pacotes fora de ordem">
+  <p class="py-enunciado">Os pacotes chegaram <b>fora de ordem</b>. Cada um é um par <code>(número, pedaço)</code>. Ordene a lista pelo número e junte os pedaços para formar a mensagem original numa variável <code>mensagem</code>. Imprima a mensagem.<br>
+  Resultado esperado: <code>A rede junta os pedaços</code></p>
+  <textarea class="py-codigo">chegaram = [(3, "os pe"), (1, "A red"), (5, "s"), (2, "e junta "), (4, "daço")]
+
+# 1) ordene a lista (dica: sorted)
+# 2) junte só os pedaços, na ordem
+mensagem = ""
+
+print(mensagem)</textarea>
+  <script type="text/x-python" class="py-testes">
+assert mensagem == "A rede junta os pedaços", f"A mensagem montada deveria ser 'A rede junta os pedaços', mas ficou '{mensagem}'"
+assert saida.strip() == "A rede junta os pedaços", "O programa deve imprimir a mensagem montada."
+  </script>
+  <details><summary>Dica</summary><p><code>sorted(chegaram)</code> ordena pelos números, porque o número é o primeiro item de cada par. Depois use um <code>for numero, pedaco in ...</code> e vá somando <code>pedaco</code> na mensagem.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>chegaram = [(3, "os pe"), (1, "A red"), (5, "s"), (2, "e junta "), (4, "daço")]
+
+mensagem = ""
+for numero, pedaco in sorted(chegaram):
+    mensagem = mensagem + pedaco
+
+print(mensagem)</code></pre></details>
+</div>
+
+<div class="py" data-id="web-redes/01-ex3" data-titulo="Exercício 3 · Faltou um pacote?">
+  <p class="py-enunciado">Quem recebe precisa perceber quando um pacote se perdeu, para pedir de novo. Escreva a função <code>faltando(numeros, total)</code> que recebe a lista de números que chegaram e o total esperado (numerados de 1 até <code>total</code>) e devolve uma lista com os números que <b>não</b> chegaram, em ordem crescente.<br>
+  Exemplo: <code>faltando([1, 2, 4, 6], 6)</code> devolve <code>[3, 5]</code>.</p>
+  <textarea class="py-codigo">def faltando(numeros, total):
+    perdidos = []
+    # percorra de 1 até total e veja quem não está em numeros
+    return perdidos
+
+print(faltando([1, 2, 4, 6], 6))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert faltando([1, 2, 4, 6], 6) == [3, 5], "faltando([1, 2, 4, 6], 6) deveria devolver [3, 5]"
+assert faltando([3, 1, 2], 3) == [], "Se chegou tudo, a função deve devolver uma lista vazia []"
+assert faltando([], 3) == [1, 2, 3], "Se nada chegou, faltam todos: [1, 2, 3]"
+assert faltando([5, 1], 5) == [2, 3, 4], "faltando([5, 1], 5) deveria devolver [2, 3, 4]"
+  </script>
+  <details><summary>Dica</summary><p>Use <code>for n in range(1, total + 1):</code> e, dentro, <code>if n not in numeros:</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def faltando(numeros, total):
+    perdidos = []
+    for n in range(1, total + 1):
+        if n not in numeros:
+            perdidos.append(n)
+    return perdidos
+
+print(faltando([1, 2, 4, 6], 6))</code></pre></details>
+</div>
+
+<div class="atividade" data-id="web-redes/01-at1"><b>Atividade no computador · Veja os saltos de um pacote</b>
+<p>Vamos ver os roteadores no caminho até um site. Abra o terminal:</p>
+<ul>
+  <li><b>Windows</b>: aperte a tecla Windows, digite <code>cmd</code> e abra o Prompt de Comando. Rode <code>tracert example.com</code></li>
+  <li><b>macOS</b>: abra o app Terminal e rode <code>traceroute example.com</code></li>
+  <li><b>Linux</b>: rode <code>traceroute example.com</code> (se disser que o comando não existe, instale com <code>sudo apt install traceroute</code> no Ubuntu/Debian, ou use <code>tracepath example.com</code>, que já costuma vir instalado).</li>
+</ul>
+<p><b>O que você deve ver:</b> uma lista numerada de linhas (1, 2, 3…). Cada linha é um <b>salto</b>, um roteador no caminho. A linha 1 normalmente é o roteador da sua casa (algo como <code>192.168.0.1</code>). Os tempos em <code>ms</code> (milissegundos) mostram quanto o pacote demorou para ir e voltar. Linhas com <code>* * *</code> são roteadores que preferem não responder: é normal.</p>
+<p>Conte quantos saltos houve. Depois teste com um site brasileiro, como <code>tracert registro.br</code> (ou <code>traceroute registro.br</code>), e compare.</p></div>
+
+<div class="atividade" data-id="web-redes/01-at2"><b>Atividade no navegador · Os cabos no fundo do mar</b>
+<p>Abra o <a href="https://www.submarinecablemap.com/" target="_blank" rel="noopener">Submarine Cable Map</a>, um mapa público dos cabos submarinos do mundo. Aproxime o mapa do litoral do Brasil e clique em um dos cabos.</p>
+<p><b>O que você deve ver:</b> linhas coloridas saindo do litoral brasileiro em direção a outros continentes. Ao clicar num cabo aparecem o nome dele, o tamanho e as cidades onde ele chega. Anote: em qual cidade brasileira chegam mais cabos?</p></div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=nlO5hySqJFA" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/nlO5hySqJFA/hqdefault.jpg" alt="" loading="lazy"><span>Como a Internet funciona? - @Curso em Vídeo HTML5 e CSS3<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=F74GKCLXUWM" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/F74GKCLXUWM/hqdefault.jpg" alt="" loading="lazy"><span>Como a Internet chega na minha casa? - @Curso em Vídeo HTML5 e CSS3<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=C5qNAT_j63M" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/C5qNAT_j63M/hqdefault.jpg" alt="" loading="lazy"><span>Como funciona a Internet? Parte 2: Sistemas Autônomos, BGP, PTTs.<small>NICbrvideos · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Howto/Web_mechanics/How_does_the_Internet_work" target="_blank" rel="noopener">Como a internet funciona? (MDN, em português)</a>: um resumo curto do que vimos nesta aula.</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="A internet é formada por muitas redes independentes interligadas que seguem os mesmos protocolos. Não existe um computador central.">
+  <div class="q">1. Por que se diz que a internet é uma “rede de redes”?</div>
+  <button class="op">Porque tudo passa por um único computador central nos EUA</button>
+  <button class="op">Porque cada país tem uma internet separada das outras</button>
+  <button class="op">Porque é feita de muitas redes ligadas entre si com regras comuns</button>
+  <button class="op">Porque só funciona quando há Wi-Fi em todas as casas</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Os dados são cortados em pacotes numerados, que podem seguir caminhos diferentes e são remontados no destino.">
+  <div class="q">2. O que acontece com uma foto que você envia pela internet?</div>
+  <button class="op">É cortada em pacotes numerados que são remontados no destino</button>
+  <button class="op">Viaja inteira de uma vez, sempre pelo mesmo caminho fixo</button>
+  <button class="op">É enviada primeiro a um satélite e depois ao destinatário</button>
+  <button class="op">Fica guardada no roteador de casa até a outra pessoa abrir</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="O roteador olha o endereço de destino do pacote e escolhe o próximo salto do caminho.">
+  <div class="q">3. Qual é o papel de um roteador?</div>
+  <button class="op">Guardar as páginas dos sites para abrirem mais rápido</button>
+  <button class="op">Transformar o nome do site em uma imagem na tela</button>
+  <button class="op">Proteger o computador contra qualquer tipo de vírus</button>
+  <button class="op">Decidir para onde mandar cada pacote no próximo salto</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O cliente faz o pedido (por exemplo, o navegador) e o servidor responde com a página ou os dados.">
+  <div class="q">4. Quando você abre um site, quem é o cliente e quem é o servidor?</div>
+  <button class="op">O site é o cliente e o seu navegador é o servidor</button>
+  <button class="op">O navegador é o cliente e o computador do site é o servidor</button>
+  <button class="op">O roteador de casa é o cliente e o provedor é o servidor</button>
+  <button class="op">Os dois são clientes, porque ninguém é dono da internet</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="A maior parte do tráfego entre continentes passa por cabos de fibra óptica no fundo do mar, e não por satélites.">
+  <div class="q">5. Por onde passa a maior parte dos dados entre continentes?</div>
+  <button class="op">Por satélites em órbita, que cobrem o planeta todo</button>
+  <button class="op">Pelas antenas de celular instaladas ao longo da costa</button>
+  <button class="op">Por cabos de fibra óptica no fundo do mar</button>
+  <button class="op">Pela rede elétrica, junto com a energia das casas</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

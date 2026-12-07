@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Decisões com if, elif e else · Lógica e programação com Python</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Lógica e programação com Python · Aula 4 de 9</p>
+  <h1>Decisões com if, elif e else</h1>
+  <p class="lead">Nesta aula seu programa vai aprender a tomar decisões: fazer uma coisa se algo for verdade e outra coisa se não for. Você vai entender a indentação (o recuo das linhas), combinar condições e construir uma calculadora de IMC com classificação.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#if">Programas que decidem: if</a></li>
+    <li><a href="#indentacao">Indentação: o recuo que define o bloco</a></li>
+    <li><a href="#else">Senão: else</a></li>
+    <li><a href="#elif">Vários caminhos: elif</a></li>
+    <li><a href="#compostas">Condições compostas</a></li>
+    <li><a href="#imc">Exemplo completo: IMC</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="if">1. Programas que decidem: if</h2>
+<p>Lembra do algoritmo da aula 1? “Se a idade for 16 ou mais, diga que pode votar.” Até agora todo código rodava todas as linhas, de cima para baixo. Com o <code>if</code> (“se”, em inglês), algumas linhas só rodam <b>se</b> uma condição for verdadeira.</p>
+<pre><code>idade = 17
+if idade &gt;= 16:
+    print("Pode votar.")
+print("Fim do programa.")</code></pre>
+<p>A <b>condição</b> é a parte entre o <code>if</code> e os dois-pontos: <code>idade &gt;= 16</code>. Na aula passada você viu que uma comparação vira <code>True</code> ou <code>False</code>. Se for <code>True</code>, o Python executa as linhas recuadas logo abaixo. Se for <code>False</code>, pula essas linhas.</p>
+
+<div class="analogia"><b>Analogia</b>
+Pense num porteiro de prédio. Ele faz a mesma pergunta para cada pessoa: “tem cadastro?”. Se a resposta for sim, abre o portão. Se for não, o portão fica fechado. O <code>if</code> é o porteiro do seu código.</div>
+
+<h2 id="indentacao">2. Indentação: o recuo que define o bloco</h2>
+<p><b>Indentação</b> é o espaço no começo da linha. Em Python ela não é enfeite: é ela que diz quais linhas pertencem ao <code>if</code>. O conjunto de linhas recuadas se chama <b>bloco</b>.</p>
+<pre><code>nota = 8
+if nota &gt;= 7:
+    print("Aprovado!")        <span class="c"># dentro do if (4 espaços)</span>
+    print("Parabéns!")        <span class="c"># dentro do if</span>
+print("Boletim impresso.")    <span class="c"># fora do if: roda sempre</span></code></pre>
+<p>Regras práticas:</p>
+<ul>
+  <li>A linha do <code>if</code> termina com <b>dois-pontos</b> <code>:</code>.</li>
+  <li>As linhas do bloco ficam recuadas com <b>4 espaços</b> (aqui na plataforma, a tecla Tab já coloca 4 espaços).</li>
+  <li>O bloco termina quando uma linha volta para a margem de antes.</li>
+</ul>
+
+<div class="armadilha"><b>Armadilhas de indentação</b>
+<ul style="margin:.3rem 0 0">
+  <li>Esquecer os dois-pontos: <code>if nota &gt;= 7</code> dá <code>SyntaxError</code>.</li>
+  <li>Esquecer o recuo da linha de baixo: dá <code>IndentationError</code>.</li>
+  <li>Recuar uma linha que deveria rodar sempre: ela passa a rodar só quando a condição é verdadeira, e o programa fica errado sem mostrar erro.</li>
+</ul></div>
+
+<h2 id="else">3. Senão: else</h2>
+<p>Muitas vezes queremos um caminho para o “sim” e outro para o “não”. O <code>else</code> (“senão”) é o bloco que roda quando a condição do <code>if</code> é falsa:</p>
+<pre><code>idade = 14
+if idade &gt;= 16:
+    print("Pode votar.")
+else:
+    print("Ainda não pode votar.")</code></pre>
+<p>Um dos dois blocos <b>sempre</b> roda, e <b>nunca</b> os dois. O <code>else</code> não tem condição: ele pega tudo o que sobrou.</p>
+
+<div class="py" data-id="python-basico/04-demo" data-titulo="Experimente">
+  <p class="py-enunciado">Rode com a entrada 14. Depois troque para 16 e depois para 30.</p>
+  <textarea class="py-codigo">idade = int(input("Sua idade: "))
+if idade &gt;= 16:
+    print("Pode votar.")
+else:
+    print("Ainda não pode votar.")
+print("Obrigado por responder.")</textarea>
+  <textarea class="py-entrada">14</textarea>
+</div>
+
+<h2 id="elif">4. Vários caminhos: elif</h2>
+<p>E quando há mais de dois caminhos? Use <code>elif</code> (abreviação de “else if”, “senão, se”). O Python testa as condições <b>de cima para baixo</b> e executa <b>só o primeiro bloco</b> cuja condição for verdadeira:</p>
+<pre><code>nota = 6
+if nota &gt;= 9:
+    print("Excelente")
+elif nota &gt;= 7:
+    print("Aprovado")
+elif nota &gt;= 5:
+    print("Recuperação")
+else:
+    print("Reprovado")</code></pre>
+<p>Com <code>nota = 6</code>: a primeira condição é falsa, a segunda é falsa, a terceira é verdadeira. Imprime <code>Recuperação</code> e ignora o resto.</p>
+
+<div class="ideia"><b>Ideia central</b>
+Numa cadeia <code>if</code>/<code>elif</code>/<code>else</code>, a <b>ordem importa</b>. Como só o primeiro caminho verdadeiro roda, comece pelo caso mais restrito. Se você colocasse <code>nota &gt;= 5</code> primeiro, uma nota 10 cairia em “Recuperação”.</div>
+
+<h2 id="compostas">5. Condições compostas</h2>
+<p>Com <code>and</code>, <code>or</code> e <code>not</code> (que você viu na aula 3), dá para juntar várias perguntas numa condição só:</p>
+<pre><code>nota = 11
+if nota &lt; 0 or nota &gt; 10:
+    print("Nota inválida")
+
+dia = "sábado"
+if dia == "sábado" or dia == "domingo":
+    print("Fim de semana!")</code></pre>
+<p>O Python também aceita escrever um intervalo do jeito da matemática: <code>0 &lt;= nota &lt;= 10</code> significa “nota entre 0 e 10, incluindo os dois”. É o mesmo que <code>nota &gt;= 0 and nota &lt;= 10</code>.</p>
+
+<div class="armadilha"><b>Armadilha: <code>or</code> com um lado incompleto</b>
+<code>if dia == "sábado" or "domingo":</code> parece certo em português, mas está errado: o lado direito é só o texto <code>"domingo"</code>, que o Python considera verdadeiro. A condição vira sempre <code>True</code>. Escreva a comparação completa dos dois lados: <code>dia == "sábado" or dia == "domingo"</code>.</div>
+
+<h2 id="imc">6. Exemplo completo: IMC</h2>
+<p>O IMC (Índice de Massa Corporal) é o peso dividido pela altura ao quadrado: <code>peso / altura ** 2</code>. A classificação usada pela Organização Mundial da Saúde para adultos é: abaixo de 18,5, abaixo do peso; de 18,5 até menos de 25, peso normal; de 25 até menos de 30, sobrepeso; 30 ou mais, obesidade.</p>
+<figure>
+  <img src="assets/04-imc.svg" alt="Fluxograma do IMC: se imc menor que 18.5, abaixo do peso; senão, se menor que 25, peso normal; senão, se menor que 30, sobrepeso; senão, obesidade.">
+  <figcaption>Cada losango é uma condição. Assim que uma dá “sim”, as outras nem são testadas.</figcaption>
+</figure>
+<p>Repare que, por causa da ordem, a segunda pergunta só precisa ser <code>imc &lt; 25</code>: se chegou nela, já sabemos que o IMC não é menor que 18,5. Você vai programar isso no exercício 3.</p>
+
+<h2 id="praticar">7. Pratique</h2>
+
+<div class="py" data-id="python-basico/04-ex1" data-titulo="Exercício 1 · Par ou ímpar">
+  <p class="py-enunciado">Leia um número inteiro e imprima <code>7 é ímpar</code> ou <code>8 é par</code> (com o número lido). Depois de passar no teste, troque a entrada para um número par e confira.</p>
+  <textarea class="py-codigo">numero = int(input("Digite um número: "))
+</textarea>
+  <textarea class="py-entrada">7</textarea>
+  <script type="text/x-python" class="py-testes">
+ultima = saida.strip().splitlines()[-1].strip()
+assert ultima == f"{numero} é " + ("par" if numero % 2 == 0 else "ímpar"), f"Para {numero}, a última linha deveria ser: {numero} é " + ("par" if numero % 2 == 0 else "ímpar")
+  </script>
+  <details><summary>Dica</summary><p>Um número é par quando o resto da divisão por 2 é zero: <code>numero % 2 == 0</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>numero = int(input("Digite um número: "))
+if numero % 2 == 0:
+    print(f"{numero} é par")
+else:
+    print(f"{numero} é ímpar")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/04-ex2" data-titulo="Exercício 2 · Faixa etária">
+  <p class="py-enunciado">Leia uma idade e guarde na variável <code>faixa</code> o texto certo: <code>criança</code> (0 a 12), <code>adolescente</code> (13 a 17), <code>adulto</code> (18 a 59) ou <code>idoso</code> (60 ou mais). Se a idade for negativa, <code>faixa</code> deve ser <code>idade inválida</code>. No fim, imprima <code>faixa</code>.<br>Teste com várias entradas: 15, 12, 13, 60 e -1.</p>
+  <textarea class="py-codigo">idade = int(input("Idade: "))
+</textarea>
+  <textarea class="py-entrada">15</textarea>
+  <script type="text/x-python" class="py-testes">
+def _esperado(i):
+    if i < 0: return "idade inválida"
+    if i <= 12: return "criança"
+    if i <= 17: return "adolescente"
+    if i <= 59: return "adulto"
+    return "idoso"
+assert "faixa" in globals(), "Crie a variável faixa."
+assert faixa == _esperado(idade), f"Para a idade {idade}, faixa deveria ser '{_esperado(idade)}', mas é '{faixa}'."
+assert saida.strip().splitlines()[-1].strip() == faixa, "Imprima a variável faixa no final."
+  </script>
+  <details><summary>Dica</summary><p>Comece testando se a idade é negativa. Depois use <code>elif idade &lt;= 12</code>, <code>elif idade &lt;= 17</code> e assim por diante: como a ordem importa, você não precisa repetir o limite de baixo.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>idade = int(input("Idade: "))
+if idade &lt; 0:
+    faixa = "idade inválida"
+elif idade &lt;= 12:
+    faixa = "criança"
+elif idade &lt;= 17:
+    faixa = "adolescente"
+elif idade &lt;= 59:
+    faixa = "adulto"
+else:
+    faixa = "idoso"
+print(faixa)</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/04-ex3" data-titulo="Exercício 3 · Calculadora de IMC">
+  <p class="py-enunciado">Leia o peso (kg) e a altura (m), calcule o IMC na variável <code>imc</code>, guarde a classificação em <code>classificacao</code> (<code>Abaixo do peso</code>, <code>Peso normal</code>, <code>Sobrepeso</code> ou <code>Obesidade</code>, conforme a seção 6) e imprima com duas casas decimais:<br><code>IMC: 22.86 - Peso normal</code> (para 70 e 1.75).</p>
+  <textarea class="py-codigo">peso = float(input("Peso (kg): "))
+altura = float(input("Altura (m): "))
+</textarea>
+  <textarea class="py-entrada">70
+1.75</textarea>
+  <script type="text/x-python" class="py-testes">
+assert "imc" in globals(), "Crie a variável imc."
+assert abs(imc - peso / altura ** 2) < 1e-6, "imc deveria ser peso / altura ** 2."
+_c = "Abaixo do peso" if imc < 18.5 else "Peso normal" if imc < 25 else "Sobrepeso" if imc < 30 else "Obesidade"
+assert "classificacao" in globals(), "Crie a variável classificacao."
+assert classificacao == _c, f"Para IMC {imc:.2f}, classificacao deveria ser '{_c}', mas é '{classificacao}'."
+assert saida.strip().splitlines()[-1].strip() == f"IMC: {imc:.2f} - {_c}", f"A última linha deveria ser: IMC: {imc:.2f} - {_c}"
+  </script>
+  <details><summary>Dica</summary><p>Para mostrar duas casas decimais, use <code>{imc:.2f}</code> dentro da f-string (você viu na aula 2). Monte a cadeia <code>if</code>/<code>elif</code>/<code>else</code> seguindo o fluxograma.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>peso = float(input("Peso (kg): "))
+altura = float(input("Altura (m): "))
+imc = peso / altura ** 2
+if imc &lt; 18.5:
+    classificacao = "Abaixo do peso"
+elif imc &lt; 25:
+    classificacao = "Peso normal"
+elif imc &lt; 30:
+    classificacao = "Sobrepeso"
+else:
+    classificacao = "Obesidade"
+print(f"IMC: {imc:.2f} - {classificacao}")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/04-ex4" data-titulo="Exercício 4 · Calculadora de quatro operações">
+  <p class="py-enunciado">Leia dois números (<code>float</code>) e uma operação (<code>+</code>, <code>-</code>, <code>*</code> ou <code>/</code>). Guarde o resultado em <code>resultado</code> e imprima <code>Resultado: 2.5</code>. Casos especiais: na divisão por zero, imprima <code>Não é possível dividir por zero</code>; com uma operação desconhecida, imprima <code>Operação inválida</code>.<br>Teste também com as entradas <code>8</code>, <code>0</code>, <code>/</code>.</p>
+  <textarea class="py-codigo">a = float(input("Primeiro número: "))
+b = float(input("Segundo número: "))
+op = input("Operação (+ - * /): ")
+</textarea>
+  <textarea class="py-entrada">10
+4
+/</textarea>
+  <script type="text/x-python" class="py-testes">
+ultima = saida.strip().splitlines()[-1].strip()
+if op == "/" and b == 0:
+    assert ultima == "Não é possível dividir por zero", "Na divisão por zero, imprima: Não é possível dividir por zero"
+elif op in ["+", "-", "*", "/"]:
+    _r = {"+": a + b, "-": a - b, "*": a * b, "/": a / b if b else 0}[op]
+    assert "resultado" in globals(), "Guarde o resultado na variável resultado."
+    assert resultado == _r, f"{a} {op} {b} deveria dar {_r}, mas resultado é {resultado}."
+    assert ultima == f"Resultado: {_r}", f"A última linha deveria ser: Resultado: {_r}"
+else:
+    assert ultima == "Operação inválida", "Para uma operação desconhecida, imprima: Operação inválida"
+  </script>
+  <details><summary>Dica</summary><p>Compare o texto da operação: <code>if op == "+":</code>, <code>elif op == "-":</code>... Na divisão, você pode colocar um <code>if</code> <b>dentro</b> do bloco do <code>elif op == "/":</code> para checar se <code>b == 0</code> (lembre de recuar mais 4 espaços).</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>a = float(input("Primeiro número: "))
+b = float(input("Segundo número: "))
+op = input("Operação (+ - * /): ")
+if op == "+":
+    resultado = a + b
+    print(f"Resultado: {resultado}")
+elif op == "-":
+    resultado = a - b
+    print(f"Resultado: {resultado}")
+elif op == "*":
+    resultado = a * b
+    print(f"Resultado: {resultado}")
+elif op == "/":
+    if b == 0:
+        print("Não é possível dividir por zero")
+    else:
+        resultado = a / b
+        print(f"Resultado: {resultado}")
+else:
+    print("Operação inválida")</code></pre></details>
+</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=K10u3XIf1-Q" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/K10u3XIf1-Q/hqdefault.jpg" alt="" loading="lazy"><span>Curso Python #10 - Condições (Parte 1)<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=j9bYDjaAYzw" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/j9bYDjaAYzw/hqdefault.jpg" alt="" loading="lazy"><span>Curso Python #012 - Condições Aninhadas<small>Curso em Vídeo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.python.org/pt-br/3/tutorial/controlflow.html#if-statements" target="_blank" rel="noopener">Comandos if</a> no tutorial oficial do Python, em português.</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="Em Python, o recuo (indentação) é o que define quais linhas pertencem ao bloco do if.">
+  <div class="q">1. Como o Python sabe quais linhas fazem parte do bloco de um <code>if</code>?</div>
+  <button class="op">Pelas chaves { } em volta das linhas</button>
+  <button class="op">Pela palavra end escrita no fim do bloco</button>
+  <button class="op">Pelo recuo (espaços) no começo das linhas</button>
+  <button class="op">Pela linha em branco depois do bloco</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O Python executa só o primeiro bloco cuja condição é verdadeira. nota >= 5 é verdadeira para 10, então imprime Recuperação e para.">
+  <div class="q">2. Com <code>nota = 10</code>, o que imprime este código?<br><code>if nota &gt;= 5: print("Recuperação")</code><br><code>elif nota &gt;= 9: print("Excelente")</code></div>
+  <button class="op">Só Recuperação, a primeira condição verdadeira</button>
+  <button class="op">Só Excelente, a condição mais específica</button>
+  <button class="op">Recuperação e depois Excelente</button>
+  <button class="op">Nada, porque as duas são verdadeiras</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="O lado direito do or é só o texto &quot;domingo&quot;, que conta como verdadeiro. Cada lado precisa da comparação completa.">
+  <div class="q">3. Por que <code>if dia == "sábado" or "domingo":</code> está errado?</div>
+  <button class="op">Porque or não pode ser usado com textos</button>
+  <button class="op">Porque faltam os parênteses em volta da condição</button>
+  <button class="op">Porque deveria ser and no lugar de or</button>
+  <button class="op">Porque o lado direito não compara nada e vira sempre verdadeiro</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O else roda quando nenhuma condição anterior foi verdadeira. Ele não tem condição própria.">
+  <div class="q">4. Quando o bloco do <code>else</code> é executado?</div>
+  <button class="op">Sempre, depois do bloco do if</button>
+  <button class="op">Quando nenhuma condição acima dele foi verdadeira</button>
+  <button class="op">Quando a condição escrita no else é verdadeira</button>
+  <button class="op">Só quando há um erro no bloco do if</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="0 <= nota <= 10 é verdadeiro quando a nota está entre 0 e 10, incluindo os extremos. É o mesmo que nota >= 0 and nota <= 10.">
+  <div class="q">5. O que significa <code>0 &lt;= nota &lt;= 10</code>?</div>
+  <button class="op">Que a nota é igual a 0 ou igual a 10</button>
+  <button class="op">Que a nota é menor que 0 ou maior que 10</button>
+  <button class="op">Que a nota está entre 0 e 10, incluindo os dois</button>
+  <button class="op">Nada, essa escrita dá erro em Python</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

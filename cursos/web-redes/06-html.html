@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTML: a estrutura da página · Web e redes</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Web e redes · Aula 6 de 8</p>
+  <h1>HTML: a estrutura da página</h1>
+  <p class="lead">Nas aulas anteriores você viu o servidor devolver um texto HTML e o navegador desenhar a página. Agora é a sua vez de escrever esse texto. Você vai aprender a estrutura de um documento, títulos, parágrafos, listas, links, imagens, tags semânticas e formulários, sempre com um editor ao vivo para testar.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#oque">O que é HTML</a></li>
+    <li><a href="#estrutura">A estrutura de todo documento</a></li>
+    <li><a href="#textos">Títulos e parágrafos</a></li>
+    <li><a href="#listas">Listas</a></li>
+    <li><a href="#links">Links e imagens</a></li>
+    <li><a href="#semantica">Tags semânticas</a></li>
+    <li><a href="#formularios">Formulários simples</a></li>
+    <li><a href="#acessibilidade">Acessibilidade básica</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="oque">1. O que é HTML</h2>
+<p><b>HTML</b> (<i>HyperText Markup Language</i>, linguagem de marcação de hipertexto) é a linguagem que descreve a <b>estrutura</b> e o <b>significado</b> do conteúdo de uma página: isto é um título, isto é um parágrafo, isto é uma lista, isto é um link.</p>
+<p>HTML não é uma linguagem de programação: ele não faz contas nem toma decisões. Ele <b>marca</b> o texto. Essa marcação é feita com <b>tags</b>, palavras entre os sinais <code>&lt;</code> e <code>&gt;</code>:</p>
+<pre><code>&lt;p&gt;Eu sou um parágrafo.&lt;/p&gt;</code></pre>
+<ul>
+  <li><code>&lt;p&gt;</code> é a <b>tag de abertura</b>.</li>
+  <li><code>&lt;/p&gt;</code> é a <b>tag de fechamento</b> (repare na barra).</li>
+  <li>Tudo junto (abertura, conteúdo e fechamento) forma um <b>elemento</b>.</li>
+</ul>
+<p>Tags podem ter <b>atributos</b>, que dão informações extras, no formato <code>nome="valor"</code>:</p>
+<pre><code>&lt;a href="https://registro.br"&gt;Registro.br&lt;/a&gt;</code></pre>
+
+<div class="analogia"><b>Analogia</b>
+Pense numa casa. O <b>HTML</b> é a estrutura: paredes, cômodos, portas. O <b>CSS</b> (próxima aula) é o acabamento: a cor das paredes, os móveis, a decoração. E o JavaScript, que você vai ver mais adiante na sua jornada, é a parte elétrica: o que faz as coisas acontecerem quando você aperta um botão.</div>
+
+<h2 id="estrutura">2. A estrutura de todo documento</h2>
+<p>Toda página HTML segue o mesmo esqueleto:</p>
+<pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="pt-BR"&gt;
+  &lt;head&gt;
+    &lt;meta charset="utf-8"&gt;
+    &lt;title&gt;Título que aparece na aba&lt;/title&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;h1&gt;Conteúdo que aparece na página&lt;/h1&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+<ul>
+  <li><code>&lt;!DOCTYPE html&gt;</code>: avisa o navegador que é HTML moderno (HTML5).</li>
+  <li><code>&lt;html lang="pt-BR"&gt;</code>: envolve tudo e diz o idioma. Leitores de tela usam isso para pronunciar certo.</li>
+  <li><code>&lt;head&gt;</code>: a “cabeça”, com informações <b>sobre</b> a página, que não aparecem nela. O <code>meta charset="utf-8"</code> faz os acentos funcionarem; o <code>title</code> é o texto da aba e dos resultados de busca.</li>
+  <li><code>&lt;body&gt;</code>: o “corpo”, tudo o que aparece na tela.</li>
+</ul>
+<p>Os elementos ficam <b>uns dentro dos outros</b>, como caixas dentro de caixas. O recuo (espaços no começo das linhas) não muda nada para o navegador, mas ajuda muito você a enxergar quem está dentro de quem.</p>
+<figure>
+  <img src="assets/arvore-html.svg" alt="Árvore de elementos: html tem dois filhos, head (informações sobre a página) e body (o que aparece na tela). Head contém meta charset e title. Body contém header, main e footer. Header contém h1; main contém p e ul; ul contém dois li.">
+  <figcaption>Um documento HTML é uma árvore: cada elemento fica dentro de outro. O navegador monta essa árvore ao ler o código.</figcaption>
+</figure>
+
+<p>Abaixo está um <b>editor ao vivo</b>: à esquerda o código, à direita o resultado. Mude o texto do <code>h1</code> e veja a página mudar. Se bagunçar, clique em <b>Recomeçar</b>.</p>
+<div class="html-lab" data-titulo="Laboratório 1 · Sua primeira página">
+<textarea><!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <title>Minha primeira página</title>
+  </head>
+  <body>
+    <h1>Olá, web!</h1>
+    <p>Esta é a minha primeira página em HTML.</p>
+  </body>
+</html></textarea>
+</div>
+
+<h2 id="textos">3. Títulos e parágrafos</h2>
+<p>Existem seis níveis de título, de <code>&lt;h1&gt;</code> (o mais importante) a <code>&lt;h6&gt;</code>. Eles funcionam como o sumário de um livro: o <code>h1</code> é o título da página (use <b>um só</b>), os <code>h2</code> são os capítulos, os <code>h3</code> são as seções dentro de cada capítulo.</p>
+<p>Para texto corrido, use <code>&lt;p&gt;</code> (parágrafo). Dentro dele você pode destacar palavras:</p>
+<ul>
+  <li><code>&lt;strong&gt;</code>: importante (aparece em negrito).</li>
+  <li><code>&lt;em&gt;</code>: ênfase (aparece em itálico).</li>
+  <li><code>&lt;br&gt;</code>: quebra de linha. É uma tag <b>vazia</b>: não tem fechamento.</li>
+</ul>
+
+<div class="html-lab" data-titulo="Laboratório 2 · Títulos e parágrafos">
+<textarea><h1>Receita de pão de queijo</h1>
+<p>Uma receita <strong>fácil</strong> e <em>muito</em> mineira.</p>
+
+<h2>Ingredientes</h2>
+<p>Polvilho, leite, óleo, ovos, queijo e sal.</p>
+
+<h2>Modo de preparo</h2>
+<p>Escalde o polvilho com o leite e o óleo quentes.<br>
+Depois acrescente os ovos e o queijo.</p>
+
+<h3>Dica</h3>
+<p>Experimente apagar o fechamento de um parágrafo e veja o que acontece.</p></textarea>
+</div>
+
+<div class="armadilha"><b>Armadilhas comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Escolher o título pelo tamanho da letra.</b> <code>h3</code> não é “letra média”: é “subseção”. O tamanho você ajusta com CSS. Não pule níveis (de <code>h1</code> direto para <code>h4</code>).</li>
+  <li><b>Esquecer de fechar a tag</b>, ou fechar na ordem errada: <code>&lt;p&gt;&lt;strong&gt;oi&lt;/p&gt;&lt;/strong&gt;</code> está errado. Quem abriu por último fecha primeiro: <code>&lt;p&gt;&lt;strong&gt;oi&lt;/strong&gt;&lt;/p&gt;</code>.</li>
+  <li><b>Usar vários <code>&lt;br&gt;</code> para dar espaço.</b> Espaço é trabalho do CSS. Use <code>&lt;br&gt;</code> só quando a quebra faz parte do texto (endereço, poema).</li>
+</ul></div>
+
+<h2 id="listas">4. Listas</h2>
+<p>Há dois tipos principais:</p>
+<ul>
+  <li><code>&lt;ul&gt;</code> (<i>unordered list</i>): lista <b>sem ordem</b>, com marcadores. Ex.: ingredientes.</li>
+  <li><code>&lt;ol&gt;</code> (<i>ordered list</i>): lista <b>numerada</b>, quando a ordem importa. Ex.: passo a passo.</li>
+</ul>
+<p>Em ambas, cada item é um <code>&lt;li&gt;</code> (<i>list item</i>). Uma lista pode ficar dentro de um item de outra lista.</p>
+
+<div class="html-lab" data-titulo="Laboratório 3 · Listas">
+<textarea><h2>Ingredientes</h2>
+<ul>
+  <li>2 xícaras de polvilho</li>
+  <li>1 xícara de leite</li>
+  <li>2 ovos</li>
+</ul>
+
+<h2>Passo a passo</h2>
+<ol>
+  <li>Ferva o leite.</li>
+  <li>Escalde o polvilho.</li>
+  <li>Misture os ovos e o queijo:
+    <ul>
+      <li>um de cada vez</li>
+      <li>mexendo sempre</li>
+    </ul>
+  </li>
+  <li>Asse por 25 minutos.</li>
+</ol>
+<!-- Desafio: troque o primeiro ul por ol e veja os números aparecerem. -->
+<!-- Isto é um comentário: o navegador ignora. --></textarea>
+</div>
+
+<h2 id="links">5. Links e imagens</h2>
+<p>O <b>link</b> é o que faz da web uma “teia”: é o “hipertexto” do nome HTML. Ele usa a tag <code>&lt;a&gt;</code> (de <i>anchor</i>, âncora) com o atributo <code>href</code>, que diz para onde ir:</p>
+<pre><code>&lt;a href="https://developer.mozilla.org/pt-BR/"&gt;Documentação da MDN&lt;/a&gt;
+&lt;a href="contato.html"&gt;Fale comigo&lt;/a&gt;
+&lt;a href="#projetos"&gt;Ver meus projetos&lt;/a&gt;</code></pre>
+<p>O primeiro é um link para outro site (endereço completo). O segundo aponta para outro arquivo na mesma pasta. O terceiro pula para o elemento com <code>id="projetos"</code> na própria página (lembra do fragmento <code>#</code> da URL, na aula 4?). Com <code>target="_blank"</code>, o link abre numa nova aba.</p>
+<p>A <b>imagem</b> usa a tag vazia <code>&lt;img&gt;</code> com dois atributos essenciais:</p>
+<ul>
+  <li><code>src</code>: o endereço do arquivo da imagem.</li>
+  <li><code>alt</code>: um <b>texto alternativo</b> que descreve a imagem. Ele aparece quando a imagem não carrega e é lido em voz alta por leitores de tela para pessoas cegas.</li>
+</ul>
+
+<div class="html-lab" data-titulo="Laboratório 4 · Links e imagens">
+<textarea><h2>Sobre mim</h2>
+
+<!-- A imagem abaixo vem da internet: é o Octocat, mascote do GitHub. -->
+<img src="https://github.com/octocat.png" alt="Octocat, o mascote do GitHub: um gato com tentáculos de polvo" width="120">
+
+<p>Estou aprendendo a criar sites. Comecei pelo curso de
+<a href="https://developer.mozilla.org/pt-BR/" target="_blank">desenvolvimento web da MDN</a>.</p>
+
+<h3>Uma imagem que não carrega</h3>
+<!-- Esta imagem está sem arquivo (src vazio), como se o link tivesse quebrado.
+     Veja o alt aparecer no lugar dela. -->
+<img src="" alt="Foto do meu gato dormindo no sofá">
+
+<!-- Desafio: apague o alt da segunda imagem. O que sobra para quem não enxerga a foto? --></textarea>
+</div>
+
+<h2 id="semantica">6. Tags semânticas</h2>
+<p><b>Semântica</b> quer dizer “significado”. Em vez de usar uma caixa genérica (<code>&lt;div&gt;</code>) para tudo, o HTML5 tem tags que dizem <b>o papel</b> de cada região da página:</p>
+<ul>
+  <li><code>&lt;header&gt;</code>: o cabeçalho (logo, nome do site, às vezes o menu).</li>
+  <li><code>&lt;nav&gt;</code>: um bloco de links de navegação (o menu).</li>
+  <li><code>&lt;main&gt;</code>: o conteúdo principal. Só um por página.</li>
+  <li><code>&lt;section&gt;</code>: uma seção temática, normalmente com seu próprio título.</li>
+  <li><code>&lt;article&gt;</code>: um conteúdo que faz sentido sozinho (um post, uma notícia, um card de projeto).</li>
+  <li><code>&lt;footer&gt;</code>: o rodapé (contato, direitos, links finais).</li>
+</ul>
+<p>Visualmente, elas não mudam nada. A diferença é para quem <b>lê o código</b>: buscadores como o Google entendem melhor a página, leitores de tela permitem pular direto para o <code>main</code> ou para o <code>nav</code>, e você mesmo se localiza mais fácil.</p>
+
+<div class="html-lab" data-titulo="Laboratório 5 · Uma página com semântica">
+<textarea><header>
+  <h1>Ana Souza</h1>
+  <nav>
+    <a href="#sobre">Sobre</a> |
+    <a href="#projetos">Projetos</a> |
+    <a href="#contato">Contato</a>
+  </nav>
+</header>
+
+<main>
+  <section id="sobre">
+    <h2>Sobre</h2>
+    <p>Estudante de programação, apaixonada por café e por mapas.</p>
+  </section>
+
+  <section id="projetos">
+    <h2>Projetos</h2>
+    <article>
+      <h3>Calculadora de gorjeta</h3>
+      <p>Um programa em Python que divide a conta entre amigos.</p>
+    </article>
+    <article>
+      <h3>Consulta de CEP</h3>
+      <p>Usa a API do ViaCEP para mostrar o endereço.</p>
+    </article>
+  </section>
+</main>
+
+<footer id="contato">
+  <p>Fale comigo: ana@exemplo.com</p>
+</footer></textarea>
+</div>
+
+<h2 id="formularios">7. Formulários simples</h2>
+<p>Formulários são a forma de a pessoa <b>enviar dados</b> para o servidor: login, busca, cadastro, contato. Os elementos básicos:</p>
+<ul>
+  <li><code>&lt;form&gt;</code>: envolve o formulário. O atributo <code>action</code> diz para qual endereço enviar e <code>method</code> diz como (<code>get</code> ou <code>post</code>, os métodos HTTP da aula 4).</li>
+  <li><code>&lt;label&gt;</code>: o rótulo do campo. O atributo <code>for</code> liga o rótulo ao <code>id</code> do campo: clicar no rótulo coloca o cursor no campo.</li>
+  <li><code>&lt;input&gt;</code>: o campo. O atributo <code>type</code> muda o tipo: <code>text</code>, <code>email</code>, <code>password</code>, <code>number</code>, <code>checkbox</code>… O <code>name</code> é o nome com que o dado vai ser enviado.</li>
+  <li><code>&lt;button&gt;</code>: o botão de enviar.</li>
+</ul>
+<p>Num formulário com <code>method="get"</code>, os dados vão na URL como consulta: <code>?nome=Ana&amp;email=ana%40exemplo.com</code>. Lembra do <code>parse_qs</code>?</p>
+
+<div class="html-lab" data-titulo="Laboratório 6 · Formulário de contato">
+<textarea><h2>Fale comigo</h2>
+<form action="/contato" method="post">
+  <p>
+    <label for="nome">Nome</label><br>
+    <input type="text" id="nome" name="nome" required>
+  </p>
+  <p>
+    <label for="email">E-mail</label><br>
+    <input type="email" id="email" name="email" placeholder="voce@exemplo.com">
+  </p>
+  <p>
+    <input type="checkbox" id="novidades" name="novidades">
+    <label for="novidades">Quero receber novidades</label>
+  </p>
+  <button type="submit">Enviar</button>
+</form>
+<!-- Teste: clique no texto "Nome" e veja o cursor ir para o campo.
+     Este formulário não envia nada de verdade: aqui não há servidor. --></textarea>
+</div>
+
+<h2 id="acessibilidade">8. Acessibilidade básica</h2>
+<p><b>Acessibilidade</b> é fazer páginas que todas as pessoas consigam usar, inclusive quem é cego e usa um leitor de tela, quem não usa mouse, quem enxerga pouco. No Brasil, a Lei Brasileira de Inclusão (Lei 13.146/2015) exige acessibilidade nos sites de empresas e do governo. E boa parte dela vem de graça, só usando o HTML direito:</p>
+<ul>
+  <li><b><code>alt</code> em toda imagem</b>, descrevendo o que importa nela. Se a imagem é só decoração, use <code>alt=""</code> (vazio), para o leitor de tela pular.</li>
+  <li><b><code>label</code> em todo campo</b> de formulário. Só o <code>placeholder</code> (o texto cinza dentro do campo) não basta: ele some quando a pessoa digita.</li>
+  <li><b>Títulos em ordem</b> (<code>h1</code>, <code>h2</code>, <code>h3</code>): leitores de tela deixam navegar pelos títulos, como um sumário.</li>
+  <li><b>Links que fazem sentido sozinhos</b>: “Baixe o currículo em PDF” em vez de “clique aqui”.</li>
+  <li><b><code>lang="pt-BR"</code></b> no <code>&lt;html&gt;</code>, para a pronúncia sair em português.</li>
+</ul>
+
+<div class="ideia"><b>Ideia central</b>
+Escolha a tag pelo <b>significado</b>, não pela aparência. Um título é <code>h2</code>, um botão é <code>button</code>, um menu é <code>nav</code>. A aparência você muda com CSS; o significado ajuda pessoas e programas a entenderem a página.</div>
+
+<h2 id="praticar">9. Pratique</h2>
+
+<div class="html-lab" data-titulo="Desafio 1 · Conserte o HTML">
+<textarea><!-- Este código tem 5 problemas. Encontre e corrija:
+  1) um parágrafo sem fechamento
+  2) tags fechadas na ordem errada
+  3) uma imagem sem alt
+  4) um título que pula de h1 para h4
+  5) um link "clique aqui" pouco descritivo -->
+
+<h1>Viagem a Ouro Preto</h1>
+<h4>Roteiro</h4>
+<p>Três dias de <strong>ladeiras e <em>história</strong></em>.
+<img src="https://github.com/octocat.png" width="80">
+<p>Para ver o mapa, <a href="https://www.openstreetmap.org/">clique aqui</a>.</p></textarea>
+</div>
+<details><summary>Ver uma solução do Desafio 1</summary><pre><code>&lt;h1&gt;Viagem a Ouro Preto&lt;/h1&gt;
+&lt;h2&gt;Roteiro&lt;/h2&gt;
+&lt;p&gt;Três dias de &lt;strong&gt;ladeiras e &lt;em&gt;história&lt;/em&gt;&lt;/strong&gt;.&lt;/p&gt;
+&lt;img src="https://github.com/octocat.png" width="80" alt="Octocat, o mascote do GitHub"&gt;
+&lt;p&gt;Veja o &lt;a href="https://www.openstreetmap.org/"&gt;mapa de Ouro Preto no OpenStreetMap&lt;/a&gt;.&lt;/p&gt;</code></pre></details>
+
+<div class="html-lab" data-titulo="Desafio 2 · Monte do zero">
+<textarea><!-- Monte aqui, do zero, uma página sobre um lugar de que você gosta, com:
+  - um header com h1 (nome do lugar)
+  - um main com duas section, cada uma com um h2
+  - uma lista ul (o que fazer lá) e uma lista ol (como chegar, passo a passo)
+  - uma imagem com alt (pode usar src="https://github.com/octocat.png" só para testar)
+  - um link para um site sobre o lugar
+  - um footer com o seu nome -->
+</textarea>
+</div>
+
+<div class="atividade" data-id="web-redes/06-at1"><b>Atividade no computador · Uma página HTML de verdade</b>
+<p>Até aqui você usou o editor da aula. Agora vamos criar um arquivo no seu computador.</p>
+<ol>
+  <li>Instale um editor de código, se ainda não tiver. O <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">Visual Studio Code</a> é gratuito e muito usado (o Bloco de Notas também serve, por enquanto).</li>
+  <li>Crie uma pasta chamada <code>minha-pagina</code>. Dentro dela, crie um arquivo chamado exatamente <code>index.html</code>.</li>
+  <li>Copie o código do Laboratório 5 (ou o seu Desafio 2) para dentro de um esqueleto completo (seção 2: <code>&lt;!DOCTYPE html&gt;</code>, <code>head</code> com <code>meta charset</code> e <code>title</code>, e o conteúdo no <code>body</code>). Salve.</li>
+  <li>Dê dois cliques no arquivo <code>index.html</code>: ele abre no navegador.</li>
+</ol>
+<p><b>O que você deve ver:</b> a sua página, com o texto do <code>title</code> na aba do navegador. Na barra de endereço aparece algo como <code>file:///C:/Users/.../minha-pagina/index.html</code>: o arquivo está sendo aberto direto do disco, sem servidor. Mude algo no editor, salve e aperte <kbd>F5</kbd> no navegador para ver a mudança. Guarde essa pasta: ela vai ser a base do projeto da aula 8.</p></div>
+
+<div class="atividade" data-id="web-redes/06-at2"><b>Atividade no navegador · Inspecione um site de verdade</b>
+<ol>
+  <li>Abra qualquer site de notícias ou o <code>https://example.com</code>.</li>
+  <li>Clique com o botão direito num título e escolha <b>Inspecionar</b>. O DevTools abre na aba <b>Elementos</b> (<i>Elements</i>).</li>
+  <li>Passe o mouse sobre as linhas do código: a parte correspondente da página fica destacada.</li>
+  <li>Dê dois cliques num texto dentro do código e mude o que está escrito. Aperte Enter.</li>
+</ol>
+<p><b>O que você deve ver:</b> a árvore de elementos HTML da página, uns dentro dos outros, com <code>head</code> e <code>body</code>. Procure tags semânticas como <code>header</code>, <code>nav</code>, <code>main</code> e <code>footer</code>. A sua alteração aparece na tela, mas só no seu navegador: ao recarregar, volta ao original. Você mudou a cópia que recebeu, não o arquivo no servidor.</p></div>
+
+<h2 id="videos">10. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=E6CdIawPTh0" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/E6CdIawPTh0/hqdefault.jpg" alt="" loading="lazy"><span>Seu primeiro código HTML - @Curso em Vídeo HTML5 e CSS3<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=HaSgt1hK2Fs" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/HaSgt1hK2Fs/hqdefault.jpg" alt="" loading="lazy"><span>Semântica na HTML5 é importante - @Curso em Vídeo HTML5 e CSS3<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=4dQtz1PpY9A" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/4dQtz1PpY9A/hqdefault.jpg" alt="" loading="lazy"><span>HTML // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Core/Structuring_content/Basic_HTML_syntax" target="_blank" rel="noopener">Sintaxe básica do HTML (MDN, em português)</a></li>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Core/Structuring_content/HTML_images" target="_blank" rel="noopener">Imagens no HTML (MDN, em português)</a></li>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Core/Accessibility/HTML" target="_blank" rel="noopener">HTML: uma boa base para acessibilidade (MDN, em português)</a></li>
+</ul>
+
+<h2 id="quiz">11. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="O head guarda informações sobre a página (como title e charset). O que aparece na tela fica no body.">
+  <div class="q">1. Onde fica o conteúdo que aparece na tela?</div>
+  <button class="op">Dentro do <code>&lt;head&gt;</code></button>
+  <button class="op">Dentro do <code>&lt;body&gt;</code></button>
+  <button class="op">Dentro do <code>&lt;title&gt;</code></button>
+  <button class="op">Antes do <code>&lt;!DOCTYPE html&gt;</code></button>
+</div>
+<div class="quiz" data-certa="3" data-porque="O alt descreve a imagem: aparece se ela não carregar e é lido por leitores de tela.">
+  <div class="q">2. Para que serve o atributo <code>alt</code> de uma imagem?</div>
+  <button class="op">Para definir a altura da imagem na página</button>
+  <button class="op">Para trocar a imagem quando o mouse passa por cima</button>
+  <button class="op">Para indicar o endereço do arquivo da imagem</button>
+  <button class="op">Para descrever a imagem a quem não pode vê-la</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="ol é a lista ordenada (numerada). Use quando a ordem dos itens importa, como num passo a passo.">
+  <div class="q">3. Qual lista usar para os passos de uma receita, em que a ordem importa?</div>
+  <button class="op"><code>&lt;ol&gt;</code> com itens <code>&lt;li&gt;</code></button>
+  <button class="op"><code>&lt;ul&gt;</code> com itens <code>&lt;li&gt;</code></button>
+  <button class="op"><code>&lt;li&gt;</code> com itens <code>&lt;ol&gt;</code></button>
+  <button class="op"><code>&lt;p&gt;</code> com vários <code>&lt;br&gt;</code></button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Tags semânticas não mudam a aparência; elas dizem o papel de cada parte, o que ajuda leitores de tela e buscadores.">
+  <div class="q">4. Qual a vantagem de usar <code>&lt;nav&gt;</code> e <code>&lt;main&gt;</code> em vez de <code>&lt;div&gt;</code>?</div>
+  <button class="op">A página carrega mais rápido no navegador</button>
+  <button class="op">O texto fica automaticamente maior e colorido</button>
+  <button class="op">Leitores de tela e buscadores entendem o papel de cada parte</button>
+  <button class="op">O site passa a funcionar sem precisar de servidor</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O for do label precisa ter o mesmo valor do id do campo. Assim o rótulo fica ligado ao campo.">
+  <div class="q">5. Como ligar o rótulo “E-mail” ao campo <code>&lt;input id="email"&gt;</code>?</div>
+  <button class="op"><code>&lt;label name="email"&gt;E-mail&lt;/label&gt;</code></button>
+  <button class="op"><code>&lt;label for="email"&gt;E-mail&lt;/label&gt;</code></button>
+  <button class="op"><code>&lt;label href="email"&gt;E-mail&lt;/label&gt;</code></button>
+  <button class="op"><code>&lt;label alt="email"&gt;E-mail&lt;/label&gt;</code></button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/html-lab.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

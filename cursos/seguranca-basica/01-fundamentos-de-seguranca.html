@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fundamentos de segurança · Segurança básica</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Segurança básica · Aula 1 de 8</p>
+  <h1>Fundamentos de segurança</h1>
+  <p class="lead">Nesta aula você vai aprender o vocabulário básico da segurança: o que estamos protegendo (a tríade CIA), a diferença entre ameaça, vulnerabilidade e risco, por que usamos várias camadas de defesa e como pensar como alguém que se preocupa com segurança.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#porque">Por que segurança é assunto de todo mundo</a></li>
+    <li><a href="#cia">A tríade CIA: o que estamos protegendo</a></li>
+    <li><a href="#risco">Ameaça, vulnerabilidade e risco</a></li>
+    <li><a href="#camadas">Defesa em camadas</a></li>
+    <li><a href="#mentalidade">Mentalidade de segurança (e ética)</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="porque">1. Por que segurança é assunto de todo mundo</h2>
+<p>Pense no seu celular. Nele estão suas conversas, fotos, o aplicativo do banco, o e-mail que recupera todas as outras contas. Se alguém tiver acesso a ele, consegue se passar por você, pedir dinheiro aos seus contatos e trocar suas senhas.</p>
+<p><b>Segurança da informação</b> é o conjunto de cuidados para que as informações e os sistemas continuem protegidos, corretos e funcionando. Não é só coisa de “hacker” ou de empresa grande: muitos golpes são automáticos e testam milhares de contas por minuto, sem escolher ninguém em especial.</p>
+<p>Neste curso você vai cuidar de dois lados:</p>
+<ul>
+  <li><b>Você como pessoa</b>: senhas, autenticação em duas etapas, golpes por mensagem.</li>
+  <li><b>Você como programador(a)</b>: como não deixar falhas no código que escreve.</li>
+</ul>
+<div class="ideia"><b>Ideia central</b>
+Segurança não é um produto que se instala uma vez. É um <b>hábito</b>: pequenas escolhas repetidas que tornam o ataque mais difícil e o estrago menor.</div>
+
+<h2 id="cia">2. A tríade CIA: o que estamos protegendo</h2>
+<p>Quase todo problema de segurança atinge pelo menos um de três objetivos. Em inglês eles formam a sigla <b>CIA</b> (<i>Confidentiality, Integrity, Availability</i>). Em português muita gente chama de <b>CID</b>. É a mesma ideia:</p>
+<ul>
+  <li><b>Confidencialidade</b>: só quem tem permissão consegue <b>ver</b> a informação. Exemplo de falha: um estranho lê suas mensagens.</li>
+  <li><b>Integridade</b>: a informação não é <b>alterada</b> sem permissão, e dá para perceber se foi. Exemplo de falha: alguém troca o código de barras de um boleto e o dinheiro vai para outra conta.</li>
+  <li><b>Disponibilidade</b>: a informação e o sistema <b>funcionam quando você precisa</b>. Exemplo de falha: o site de uma loja sai do ar na Black Friday porque foi inundado de acessos falsos.</li>
+</ul>
+<figure>
+  <img src="assets/cia.svg" alt="Triângulo da tríade CIA: Confidencialidade no topo (só quem pode vê), Integridade à esquerda (ninguém altera escondido) e Disponibilidade à direita (funciona quando preciso), com a informação no centro.">
+  <figcaption>Os três objetivos da segurança. Cada vértice traz um exemplo do que acontece quando ele falha.</figcaption>
+</figure>
+<div class="analogia"><b>Analogia</b>
+Pense numa carta registrada. <b>Confidencialidade</b>: o envelope fechado impede que o carteiro leia. <b>Integridade</b>: o lacre mostra se alguém abriu e trocou o conteúdo. <b>Disponibilidade</b>: a carta precisa chegar, e no prazo. Um envelope lindo que nunca chega também é um problema.</div>
+<p>Os três às vezes brigam entre si. Um cofre enterrado no quintal é muito confidencial, mas pouco disponível. Boa segurança procura o <b>equilíbrio</b> certo para cada caso.</p>
+
+<h2 id="risco">3. Ameaça, vulnerabilidade e risco</h2>
+<p>Essas três palavras parecem sinônimos, mas têm significados diferentes. Vamos com um exemplo antes da definição.</p>
+<p>Você sai de casa e deixa a janela aberta. Existem ladrões no bairro. A chance de entrarem e levarem o notebook é real.</p>
+<ul>
+  <li><b>Ativo</b>: aquilo que tem valor e queremos proteger. Aqui, o notebook. No mundo digital: suas contas, seus dados, seu código.</li>
+  <li><b>Ameaça</b>: quem ou o que pode causar dano. Aqui, o ladrão. No digital: um golpista, um programa malicioso, ou até uma queda de energia.</li>
+  <li><b>Vulnerabilidade</b>: a fraqueza que permite o dano. Aqui, a janela aberta. No digital: uma senha fraca, um programa desatualizado, um erro no código.</li>
+  <li><b>Risco</b>: a combinação da <b>chance</b> de algo acontecer com o <b>tamanho do estrago</b>. Uma forma simples de estimar é <code>risco = probabilidade × impacto</code>.</li>
+</ul>
+<div class="ideia"><b>Ideia central</b>
+Você quase nunca consegue eliminar as ameaças (os golpistas continuam existindo). O que você controla são as <b>vulnerabilidades</b>: fechar a janela, trocar a senha fraca, atualizar o programa. Fazer isso <b>diminui o risco</b>.</div>
+<p>Como não dá para resolver tudo ao mesmo tempo, comece pelo risco <b>maior</b>. Uma conta de e-mail sem proteção é mais urgente do que a senha do fórum de receitas, porque o e-mail recupera todas as outras contas.</p>
+<div class="armadilha"><b>Armadilhas comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li>“Ninguém vai querer me atacar.” Muitos ataques são automáticos e não escolhem vítima.</li>
+  <li>Confundir ameaça com vulnerabilidade: o vírus é a ameaça; o sistema desatualizado é a vulnerabilidade.</li>
+  <li>Tentar proteger tudo igual. Priorize pelo risco.</li>
+</ul></div>
+
+<h2 id="camadas">4. Defesa em camadas</h2>
+<p>Nenhuma proteção é perfeita. Senhas vazam, pessoas clicam em links errados, programas têm falhas. Por isso usamos <b>várias barreiras seguidas</b>: se uma falhar, a próxima ainda segura. Isso se chama <b>defesa em camadas</b> (ou defesa em profundidade).</p>
+<figure>
+  <img src="assets/camadas.svg" alt="Fluxo do atacante até os dados passando por cinco camadas: senha forte, MFA, permissões mínimas, alertas e registros, e backup.">
+  <figcaption>Para chegar aos seus dados, o atacante precisa passar por várias barreiras. Cada camada que você adiciona torna o ataque mais caro.</figcaption>
+</figure>
+<div class="analogia"><b>Analogia</b>
+Uma agência bancária não confia só na porta. Tem porta giratória, segurança, câmeras, cofre com senha e seguro. Se alguém passar pela porta, ainda não chegou ao dinheiro.</div>
+<p>No seu dia a dia, isso fica assim: senha forte <b>e</b> autenticação em duas etapas <b>e</b> celular com bloqueio de tela <b>e</b> backup das fotos. Você vai ver cada camada nas próximas aulas.</p>
+
+<h2 id="mentalidade">5. Mentalidade de segurança (e ética)</h2>
+<p>Ter <b>mentalidade de segurança</b> é se acostumar a fazer uma pergunta extra: <b>“como isso pode dar errado?”</b></p>
+<ul>
+  <li>Ao receber uma mensagem urgente pedindo dinheiro: “e se não for quem diz ser?”</li>
+  <li>Ao escrever um formulário: “e se a pessoa digitar algo que eu não esperava?”</li>
+  <li>Ao instalar um aplicativo: “por que uma lanterna precisa ver meus contatos?”</li>
+</ul>
+<p>Outros hábitos dessa mentalidade:</p>
+<ul>
+  <li><b>Desconfiar do inesperado</b>, principalmente quando há pressa ou dinheiro envolvido.</li>
+  <li><b>Menor privilégio</b>: cada pessoa ou programa recebe só o acesso de que precisa. Você vai ver isso na aula 7.</li>
+  <li><b>Segurança x conveniência</b>: toda proteção dá um pouco de trabalho. O objetivo é escolher proteções que você realmente vai manter.</li>
+</ul>
+<div class="armadilha"><b>Atenção: ataque só para aprender defesa, e só no que é seu</b>
+Neste curso você vai ver como alguns ataques funcionam, sempre em <b>ambiente próprio</b> (por exemplo, um banco de dados de mentira dentro do seu navegador). Isso serve para entender a defesa. <b>Testar sistemas de outras pessoas ou empresas sem autorização é crime no Brasil.</b> A Lei 12.737/2012 (conhecida como Lei Carolina Dieckmann) incluiu no Código Penal o art. 154-A, que pune quem “invadir dispositivo informático de uso alheio” sem autorização. Com a redação dada pela Lei 14.155/2021, a pena é de reclusão de 1 a 4 anos e multa. Curiosidade não é autorização: só teste o que é seu, ou com permissão por escrito do dono.</div>
+
+<h2 id="praticar">6. Pratique</h2>
+<p>Vamos usar Python para transformar a ideia de risco em números. Se ainda não conhece Python, não tem problema: cada exercício tem dica e solução. Use uma escala de 1 a 5 para probabilidade e impacto (1 = muito baixo, 5 = muito alto).</p>
+
+<div class="py" data-id="seguranca-basica/01-fundamentos-de-seguranca-ex1" data-titulo="Exercício 1 · Calcule o risco">
+  <p class="py-enunciado">Complete a função <code>calcular_risco(probabilidade, impacto)</code> para devolver (<code>return</code>) a multiplicação dos dois valores. Exemplo: <code>calcular_risco(4, 5)</code> devolve <code>20</code>.</p>
+  <textarea class="py-codigo">def calcular_risco(probabilidade, impacto):
+    # devolva probabilidade vezes impacto
+    pass
+
+print(calcular_risco(4, 5))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert calcular_risco(4, 5) == 20, "calcular_risco(4, 5) deveria devolver 20."
+assert calcular_risco(1, 1) == 1, "calcular_risco(1, 1) deveria devolver 1."
+assert calcular_risco(2, 3) == 6, "calcular_risco(2, 3) deveria devolver 6."
+  </script>
+  <details><summary>Dica</summary><p>Troque o <code>pass</code> por <code>return probabilidade * impacto</code>. O <code>*</code> é o sinal de multiplicação em Python.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def calcular_risco(probabilidade, impacto):
+    return probabilidade * impacto
+
+print(calcular_risco(4, 5))</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/01-fundamentos-de-seguranca-ex2" data-titulo="Exercício 2 · Classifique o nível do risco">
+  <p class="py-enunciado">Escreva <code>nivel_risco(probabilidade, impacto)</code> que calcula o risco (probabilidade × impacto) e devolve o texto <code>"baixo"</code> se o resultado for até 6, <code>"médio"</code> se for de 7 a 14 e <code>"alto"</code> se for 15 ou mais.</p>
+  <textarea class="py-codigo">def nivel_risco(probabilidade, impacto):
+    risco = probabilidade * impacto
+    # use if / elif / else para devolver "baixo", "médio" ou "alto"
+
+
+print(nivel_risco(5, 5))  # alto
+print(nivel_risco(2, 2))  # baixo</textarea>
+  <script type="text/x-python" class="py-testes">
+assert nivel_risco(5, 5) == "alto", "Risco 25 deveria ser 'alto'."
+assert nivel_risco(3, 5) == "alto", "Risco 15 deveria ser 'alto' (15 ou mais)."
+assert nivel_risco(2, 2) == "baixo", "Risco 4 deveria ser 'baixo'."
+assert nivel_risco(2, 3) == "baixo", "Risco 6 deveria ser 'baixo' (até 6)."
+assert nivel_risco(7, 1) == "médio", "Risco 7 deveria ser 'médio'."
+assert nivel_risco(2, 7) == "médio", "Risco 14 deveria ser 'médio'."
+  </script>
+  <details><summary>Dica</summary><p>Comece testando o maior: <code>if risco &gt;= 15:</code> devolve <code>"alto"</code>; <code>elif risco &gt;= 7:</code> devolve <code>"médio"</code>; <code>else:</code> devolve <code>"baixo"</code>. Atenção ao acento em “médio”.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def nivel_risco(probabilidade, impacto):
+    risco = probabilidade * impacto
+    if risco &gt;= 15:
+        return "alto"
+    elif risco &gt;= 7:
+        return "médio"
+    else:
+        return "baixo"
+
+print(nivel_risco(5, 5))
+print(nivel_risco(2, 2))</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/01-fundamentos-de-seguranca-ex3" data-titulo="Exercício 3 · O que resolver primeiro?">
+  <p class="py-enunciado">Cada item da lista <code>riscos</code> tem um nome, uma probabilidade e um impacto. Escreva <code>priorizar(riscos)</code> que devolve <b>a lista de nomes</b>, do maior risco para o menor. Com os dados abaixo, o resultado deve começar por <code>"E-mail sem verificação em duas etapas"</code>.</p>
+  <textarea class="py-codigo">riscos = [
+    ("Senha repetida no fórum de receitas", 3, 1),
+    ("E-mail sem verificação em duas etapas", 4, 5),
+    ("Celular sem bloqueio de tela", 3, 4),
+    ("Fotos sem backup", 2, 3),
+]
+
+def priorizar(riscos):
+    # dica: crie uma lista de (risco, nome), ordene do maior para o menor
+    # e depois pegue só os nomes
+    pass
+
+for nome in priorizar(riscos):
+    print(nome)</textarea>
+  <script type="text/x-python" class="py-testes">
+r = priorizar(riscos)
+assert isinstance(r, list), "priorizar deve devolver uma lista."
+assert r == ["E-mail sem verificação em duas etapas", "Celular sem bloqueio de tela", "Fotos sem backup", "Senha repetida no fórum de receitas"], f"Ordem esperada: e-mail (20), celular (12), fotos (6), fórum (3). Veio: {r}"
+assert priorizar([("a", 1, 1), ("b", 5, 5)]) == ["b", "a"], "Teste com outra lista falhou: o de maior risco vem primeiro."
+  </script>
+  <details><summary>Dica</summary><p>Monte <code>pares = [(p * i, nome) for nome, p, i in riscos]</code>. Depois use <code>pares.sort(reverse=True)</code> para ordenar do maior para o menor, e devolva <code>[nome for risco, nome in pares]</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>riscos = [
+    ("Senha repetida no fórum de receitas", 3, 1),
+    ("E-mail sem verificação em duas etapas", 4, 5),
+    ("Celular sem bloqueio de tela", 3, 4),
+    ("Fotos sem backup", 2, 3),
+]
+
+def priorizar(riscos):
+    pares = []
+    for nome, p, i in riscos:
+        pares.append((p * i, nome))
+    pares.sort(reverse=True)
+    return [nome for risco, nome in pares]
+
+for nome in priorizar(riscos):
+    print(nome)</code></pre></details>
+</div>
+
+<div class="atividade" data-id="seguranca-basica/01-fundamentos-de-seguranca-at1"><b>Atividade 1 · Mapa dos seus bens digitais</b>
+Num papel ou arquivo de texto, faça uma tabela com 5 linhas e 4 colunas: <b>ativo</b>, <b>ameaça</b>, <b>vulnerabilidade</b> e <b>o que reduziria o risco</b>.
+<ol>
+  <li>Liste 5 ativos seus: por exemplo, e-mail principal, WhatsApp, app do banco, celular, fotos.</li>
+  <li>Para cada um, escreva uma ameaça (quem poderia causar dano) e uma vulnerabilidade (que fraqueza existe hoje).</li>
+  <li>Dê uma nota de 1 a 5 para probabilidade e impacto e calcule o risco.</li>
+  <li>Marque os dois maiores riscos. Eles serão os primeiros a resolver no projeto final (aula 8).</li>
+</ol>
+<b>Resultado esperado:</b> uma tabela curta, com o e-mail principal quase sempre no topo, porque ele recupera as outras contas. Guarde-a: você vai usar de novo.</div>
+
+<div class="atividade" data-id="seguranca-basica/01-fundamentos-de-seguranca-at2"><b>Atividade 2 · Encontre as camadas</b>
+Abra a página de segurança de uma conta sua. Se usa Google, entre em <a href="https://myaccount.google.com/security" target="_blank" rel="noopener">myaccount.google.com/security</a>.
+<ol>
+  <li>Procure itens como “verificação em duas etapas”, “seus dispositivos” e “atividade recente de segurança”.</li>
+  <li>Para cada item, pergunte: isso é uma camada de proteção? Ela protege mais a confidencialidade, a integridade ou a disponibilidade?</li>
+</ol>
+<b>Resultado esperado:</b> você identifica pelo menos três camadas (por exemplo: senha, segundo fator, alerta de login em aparelho novo). Ainda não precisa mudar nada; só observe.</div>
+
+<h2 id="videos">7. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=tc1vnk7t9kw" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/tc1vnk7t9kw/hqdefault.jpg" alt="" loading="lazy"><span>Os Pilares da Segurança da Informação - Conheça o CID<small>Guia Anônima · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=0rkpa2jLqFg" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/0rkpa2jLqFg/hqdefault.jpg" alt="" loading="lazy"><span>CIBERSEGURANÇA: Muito Além do Login e Senha<small>Código Fonte TV · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://cartilha.cert.br/" target="_blank" rel="noopener">Cartilha de Segurança para Internet (CERT.br)</a>: material oficial brasileiro, gratuito e em linguagem simples.</li>
+  <li><a href="https://cartilha.cert.br/fasciculos/" target="_blank" rel="noopener">Fascículos da Cartilha</a>: textos curtos por tema (senhas, golpes, celulares, backup).</li>
+  <li><a href="https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/lei/l12737.htm" target="_blank" rel="noopener">Lei 12.737/2012 no site do Planalto</a>: o texto oficial da lei citada nesta aula.</li>
+</ul>
+
+<h2 id="quiz">8. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="Integridade é garantir que a informação não foi alterada sem permissão. Trocar o valor do boleto é uma alteração indevida.">
+  <div class="q">1. Um golpista troca o código de barras de um boleto. Qual objetivo da tríade foi atingido?</div>
+  <button class="op">Confidencialidade, porque alguém viu o boleto</button>
+  <button class="op">Disponibilidade, porque o boleto ficou fora do ar</button>
+  <button class="op">Integridade, porque o conteúdo foi alterado</button>
+  <button class="op">Nenhum, porque boleto não é informação digital</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="A vulnerabilidade é a fraqueza (a senha fraca). O golpista é a ameaça, e o risco combina chance e estrago.">
+  <div class="q">2. No caso “um golpista tenta entrar na sua conta que usa a senha 123456”, qual é a vulnerabilidade?</div>
+  <button class="op">A senha fraca 123456 usada na conta</button>
+  <button class="op">O golpista que está tentando entrar</button>
+  <button class="op">O dinheiro guardado dentro da conta</button>
+  <button class="op">A internet usada para fazer o acesso</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Uma forma simples de estimar risco é multiplicar a probabilidade pelo impacto.">
+  <div class="q">3. Qual fórmula simples usamos para estimar o risco?</div>
+  <button class="op">Risco = ameaça + vulnerabilidade + ativo</button>
+  <button class="op">Risco = impacto dividido pela probabilidade</button>
+  <button class="op">Risco = número de senhas que você tem</button>
+  <button class="op">Risco = probabilidade vezes impacto</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Defesa em camadas usa várias barreiras seguidas. Se uma falhar, as outras continuam protegendo.">
+  <div class="q">4. O que é defesa em camadas?</div>
+  <button class="op">Usar uma única senha muito comprida em tudo</button>
+  <button class="op">Usar várias barreiras, para uma cobrir a falha da outra</button>
+  <button class="op">Trocar todas as senhas a cada semana, sem exceção</button>
+  <button class="op">Instalar vários antivírus ao mesmo tempo no computador</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Testar sistemas de terceiros sem autorização pode ser crime (art. 154-A do Código Penal, incluído pela Lei 12.737/2012). Treine só no que é seu ou com permissão por escrito.">
+  <div class="q">5. Você aprendeu um ataque e quer testar. Onde pode fazer isso?</div>
+  <button class="op">No site de uma loja, desde que não leve nada</button>
+  <button class="op">No sistema da escola, para avisar depois</button>
+  <button class="op">Só no seu ambiente ou com permissão por escrito</button>
+  <button class="op">Em qualquer site, se for só por curiosidade</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

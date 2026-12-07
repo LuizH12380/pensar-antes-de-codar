@@ -1,0 +1,178 @@
+/* Plataforma de estudos: menu lateral, página inicial e componentes interativos.
+   Usado junto com _compartilhado/estilo.css. */
+
+:root { --menu-w: 18.5rem; --menu-bg: #10192E; --menu-ink: #DCE4F0; --menu-muted: #8FA3BF; }
+
+body.com-menu { padding-left: var(--menu-w); }
+.menu-lateral {
+  position: fixed; inset: 0 auto 0 0; width: var(--menu-w); background: var(--menu-bg); color: var(--menu-ink);
+  overflow-y: auto; z-index: 40; display: flex; flex-direction: column; font-size: .93rem;
+}
+.menu-lateral a { color: var(--menu-ink); text-decoration: none; }
+.menu-lateral .marca { display: block; padding: 1.1rem 1.1rem .9rem; border-bottom: 1px solid #22304D; }
+.menu-lateral .marca b { display: block; font-family: "Source Serif 4", Georgia, serif; font-size: 1.15rem; }
+.menu-lateral .marca small { color: var(--menu-muted); }
+.menu-lateral .geral { padding: .8rem 1.1rem; border-bottom: 1px solid #22304D; }
+.menu-lateral .geral .barra-m { height: 6px; background: #22304D; border-radius: 9px; overflow: hidden; margin-top: .35rem; }
+.menu-lateral .geral .barra-m span { display: block; height: 100%; background: #5FD1C6; }
+.menu-lateral nav { padding: .4rem 0 2rem; }
+.menu-lateral .nivel { padding: .9rem 1.1rem .3rem; color: var(--menu-muted); font-size: .76rem; font-weight: 600; letter-spacing: .02em; }
+.menu-lateral details { border-bottom: 1px solid #1A2640; }
+.menu-lateral summary {
+  list-style: none; cursor: pointer; padding: .65rem 1.1rem; display: grid; grid-template-columns: 1fr auto; gap: .2rem .6rem; align-items: center;
+}
+.menu-lateral summary::-webkit-details-marker { display: none; }
+.menu-lateral summary .nome { font-weight: 600; }
+.menu-lateral summary .pct { color: var(--menu-muted); font-size: .8rem; }
+.menu-lateral summary .mini { grid-column: 1 / -1; height: 3px; background: #22304D; border-radius: 9px; overflow: hidden; }
+.menu-lateral summary .mini span { display: block; height: 100%; background: var(--cor, #5FD1C6); }
+.menu-lateral summary:hover, .menu-lateral li a:hover { background: #18233D; }
+.menu-lateral ol { list-style: none; margin: 0; padding: 0 0 .5rem; }
+.menu-lateral li a { display: flex; gap: .55rem; align-items: flex-start; padding: .42rem 1.1rem .42rem 1.3rem; color: var(--menu-ink); line-height: 1.35; }
+.menu-lateral li a .ok { flex: none; width: 1.05rem; height: 1.05rem; border-radius: 50%; border: 2px solid #3A4B6E; margin-top: .1rem; display: grid; place-items: center; font-size: .65rem; }
+.menu-lateral li a.feita .ok { background: #5FD1C6; border-color: #5FD1C6; color: #10192E; }
+.menu-lateral li a.atual { background: #1E2D4D; box-shadow: inset 3px 0 0 #5FD1C6; }
+.menu-lateral li a small { display: block; color: var(--menu-muted); font-size: .76rem; }
+.menu-lateral :focus-visible { outline: 2px solid #5FD1C6; outline-offset: -2px; }
+
+.menu-botao { display: none; }
+@media (max-width: 900px) {
+  body.com-menu { padding-left: 0; padding-top: 3.2rem; }
+  .menu-lateral { transform: translateX(-100%); transition: transform .2s; box-shadow: 4px 0 24px rgba(0,0,0,.3); }
+  body.menu-aberto .menu-lateral { transform: none; }
+  .menu-botao {
+    display: flex; position: fixed; top: 0; left: 0; right: 0; height: 3.2rem; z-index: 39; align-items: center; gap: .7rem;
+    background: var(--menu-bg); color: #fff; border: 0; padding: 0 1rem; font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+  }
+  .menu-botao i { width: 20px; height: 2px; background: #fff; box-shadow: 0 6px 0 #fff, 0 -6px 0 #fff; }
+}
+@media print { .menu-lateral, .menu-botao, .rodape-aula { display: none !important; } body.com-menu { padding-left: 0; } }
+
+/* Rodapé de navegação da aula */
+.rodape-aula { max-width: 46rem; margin: 2.5rem auto 3rem; padding: 0 1.25rem; }
+.rodape-aula .concluir {
+  width: 100%; min-height: 52px; font: inherit; font-weight: 600; font-size: 1.02rem; border-radius: 8px; cursor: pointer;
+  border: 2px solid var(--accent); background: var(--accent); color: #fff;
+}
+.rodape-aula .concluir.feita { background: #E4F3E9; color: #1D6B3A; border-color: #1D6B3A; }
+.rodape-aula .navega { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
+.rodape-aula .navega a {
+  flex: 1; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: .7rem 1rem; text-decoration: none; color: var(--ink);
+}
+.rodape-aula .navega a small { display: block; color: var(--muted); }
+.rodape-aula .navega a.prox { text-align: right; }
+
+/* Atividade prática com marcação */
+.atividade { border: 1px solid var(--line); border-left: 5px solid #1D6B3A; background: #F3FAF5; border-radius: 0 6px 6px 0; padding: .9rem 1.1rem; margin: 1.3rem 0; }
+.atividade > b:first-child { display: block; margin-bottom: .3rem; }
+.atividade .marcar { display: flex; gap: .5rem; align-items: center; margin-top: .7rem; font-weight: 600; color: #1D6B3A; cursor: pointer; }
+.atividade .marcar input { width: 20px; height: 20px; accent-color: #1D6B3A; }
+
+/* Exercício de Python */
+.py { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); margin: 1.4rem 0; overflow: hidden; }
+.py .py-topo { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .6rem .9rem; background: var(--accent-soft); border-bottom: 1px solid var(--line); }
+.py .py-topo b { font-size: .95rem; }
+.py .py-status { font-size: .82rem; font-weight: 600; color: var(--muted); }
+.py .py-status.passou { color: #1D6B3A; }
+.py .py-corpo { padding: .8rem .9rem; }
+.py .py-enunciado { margin: 0 0 .6rem; }
+.py textarea.py-codigo, .py textarea.py-entrada, .html-lab textarea {
+  width: 100%; font-family: "IBM Plex Mono", Consolas, monospace; font-size: .88rem; line-height: 1.5; tab-size: 4;
+  background: var(--code-bg); color: var(--code-ink); border: 0; border-radius: 6px; padding: .8rem; resize: vertical; min-height: 7rem;
+}
+.py textarea.py-entrada { min-height: 2.6rem; background: #1B2640; }
+.py label.rot { display: block; font-size: .82rem; color: var(--muted); margin: .6rem 0 .25rem; }
+.py .py-botoes { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+.py .py-botoes button, .html-lab button {
+  font: inherit; font-weight: 600; border-radius: 6px; padding: .5rem .95rem; min-height: 42px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+}
+.py .py-botoes button.prim { background: var(--accent); border-color: var(--accent); color: #fff; }
+.py .py-botoes button:disabled { opacity: .6; cursor: wait; }
+.py pre.py-saida { margin: .7rem 0 0; min-height: 2.4rem; white-space: pre-wrap; background: #0B1222; }
+.py .py-resultado { margin-top: .6rem; padding: .6rem .8rem; border-radius: 6px; font-size: .93rem; }
+.py .py-resultado.ok { background: #E4F3E9; color: #1D6B3A; }
+.py .py-resultado.erro { background: #F8E1DF; color: #A3302A; }
+.py .py-resultado.info { background: var(--warn-soft); color: var(--warn); }
+.py details { margin: .7rem 0 0; }
+
+/* Laboratório de HTML/CSS */
+.html-lab { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); margin: 1.4rem 0; overflow: hidden; }
+.html-lab .lab-topo { padding: .6rem .9rem; background: var(--accent-soft); border-bottom: 1px solid var(--line); font-weight: 600; font-size: .95rem; }
+.html-lab .lab-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.html-lab textarea { border-radius: 0; min-height: 16rem; height: 100%; }
+.html-lab iframe { width: 100%; min-height: 16rem; border: 0; border-left: 1px solid var(--line); background: #fff; }
+@media (max-width: 700px) { .html-lab .lab-grade { grid-template-columns: 1fr; } .html-lab iframe { border-left: 0; border-top: 1px solid var(--line); } }
+
+/* Vídeos (cartões) */
+.videos-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .9rem; margin: 1rem 0; }
+.video-card { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); text-decoration: none; color: var(--ink); display: flex; flex-direction: column; }
+.video-card img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: #000; }
+.video-card span { padding: .55rem .75rem; font-size: .9rem; }
+.video-card small { display: block; color: var(--muted); }
+
+/* Página inicial */
+.inicio main { max-width: 68rem; }
+.hero { background: var(--ink); color: #fff; border-radius: 12px; padding: 2rem 1.8rem; display: grid; grid-template-columns: 1fr auto; gap: 1.5rem; align-items: center; }
+.hero h1 { margin: .2rem 0 .5rem; color: #fff; }
+.hero p { margin: 0; color: #C9D3E3; }
+.hero .anel-num { font-family: "Source Serif 4", serif; font-size: 2.4rem; font-weight: 700; text-align: center; }
+.hero .anel-num small { display: block; font-family: "IBM Plex Sans", sans-serif; font-size: .8rem; font-weight: 400; color: #C9D3E3; }
+.continuar-box { margin: 1.3rem 0; background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--accent); border-radius: 8px; padding: 1rem 1.2rem; display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.continuar-box b { display: block; font-size: 1.08rem; }
+.botao { display: inline-block; background: var(--accent); color: #fff; border-radius: 6px; padding: .6rem 1.1rem; text-decoration: none; font-weight: 600; }
+.botao.sec { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.cursos-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1rem; }
+.curso-card { background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--cor); border-radius: 8px; padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: .55rem; }
+.curso-card h3 { margin: 0; font-size: 1.2rem; }
+.curso-card p { margin: 0; color: var(--muted); font-size: .94rem; }
+.curso-card .meta { display: flex; gap: .4rem; flex-wrap: wrap; font-size: .8rem; color: var(--muted); }
+.curso-card .meta span { border: 1px solid var(--line); border-radius: 4px; padding: 0 .4rem; }
+.curso-card .barra-c { height: 8px; background: var(--accent-soft); border-radius: 9px; overflow: hidden; }
+.curso-card .barra-c span { display: block; height: 100%; background: var(--cor); }
+.curso-card .acoes { margin-top: auto; padding-top: .4rem; }
+.passos { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .8rem; counter-reset: ps; padding: 0; list-style: none; }
+.passos li { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; }
+.passos li b { display: block; }
+.ferramentas { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+@media (max-width: 700px) { .hero { grid-template-columns: 1fr; } }
+
+/* O estilo.css das aulas formata <details>; anula isso no menu */
+.menu-lateral details { background: none; border: 0; border-bottom: 1px solid #1A2640; border-radius: 0; padding: 0; margin: 0; }
+.menu-lateral summary { color: var(--menu-ink); font-weight: 400; }
+.menu-lateral summary .nome { color: #fff; }
+
+/* ================= Tema escuro (padrão) =================
+   Ativo quando <html> não tem data-tema="claro". O botão no menu lateral alterna. */
+html:not([data-tema=claro]) {
+  --ink: #E6EDF3; --muted: #9FB0C8; --paper: #0E1525; --surface: #162036; --line: #2A3754;
+  --accent: #4FC9BE; --accent-soft: #15313A; --warn: #F2B544; --warn-soft: #2E2414;
+  --good: #5BD18A; --good-soft: #14301F; --bad: #F28B82; --code-bg: #0A1020; --code-ink: #E6EDF3;
+  color-scheme: dark;
+}
+html:not([data-tema=claro]) body { background: var(--paper); color: var(--ink); }
+html:not([data-tema=claro]) th { background: #22304D; color: #fff; }
+html:not([data-tema=claro]) .analogia { background: #221F3A; border-color: #9C8CE0; }
+html:not([data-tema=claro]) .pratica, html:not([data-tema=claro]) .atividade { background: #14301F; }
+html:not([data-tema=claro]) .atividade .marcar { color: var(--good); }
+html:not([data-tema=claro]) .quiz button.certa { background: #14301F; border-color: var(--good); }
+html:not([data-tema=claro]) .quiz button.errada { background: #3A1A1A; border-color: var(--bad); }
+html:not([data-tema=claro]) figure { background: #F4F6F8; border-color: #2A3754; }
+html:not([data-tema=claro]) figure figcaption { color: #4A5872; }
+html:not([data-tema=claro]) .hero { background: #162036; border: 1px solid var(--line); }
+html:not([data-tema=claro]) .botao:not(.sec), html:not([data-tema=claro]) .btn:not(.sec),
+html:not([data-tema=claro]) .py .py-botoes button.prim, html:not([data-tema=claro]) .rodape-aula .concluir:not(.feita) { background: #0B7A75; border-color: #0B7A75; color: #fff; }
+html:not([data-tema=claro]) .rodape-aula .concluir.feita { background: var(--good-soft); color: var(--good); border-color: var(--good); }
+html:not([data-tema=claro]) .py .py-resultado.ok { background: var(--good-soft); color: var(--good); }
+html:not([data-tema=claro]) .py .py-resultado.erro { background: #3A1A1A; color: var(--bad); }
+html:not([data-tema=claro]) .py .py-status.passou { color: var(--good); }
+html:not([data-tema=claro]) .html-lab iframe { background: #fff; }
+html:not([data-tema=claro]) input, html:not([data-tema=claro]) textarea:not(.py-codigo):not(.py-entrada) { background: var(--surface); color: var(--ink); }
+
+/* Botão de tema no menu */
+.menu-lateral .tema-botao { margin: .2rem 1.1rem .8rem; background: #1A2640; color: var(--menu-ink); border: 1px solid #2A3754; border-radius: 6px;
+  padding: .45rem .8rem; font: inherit; font-size: .85rem; cursor: pointer; min-height: 38px; text-align: left; }
+.menu-lateral .tema-botao:hover { background: #22304D; }
+@media print {
+  html:not([data-tema=claro]) { --ink:#14213D; --muted:#4A5872; --paper:#fff; --surface:#fff; --line:#D5DEE3; --accent:#0B7A75; --accent-soft:#E3EEF0; --warn:#9A5B00; --warn-soft:#FFF4E0; }
+  html:not([data-tema=claro]) body { background:#fff; color:#14213D; }
+}

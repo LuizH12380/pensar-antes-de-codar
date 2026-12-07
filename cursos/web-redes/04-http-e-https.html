@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTTP e HTTPS · Web e redes</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+  table.tab { border-collapse: collapse; margin: .6rem 0 1rem; width: 100%; }
+  table.tab th, table.tab td { border: 1px solid #ccd; padding: .35rem .6rem; text-align: left; vertical-align: top; }
+  table.tab th { background: #E3EEF0; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Web e redes · Aula 4 de 8</p>
+  <h1>HTTP e HTTPS</h1>
+  <p class="lead">Você já sabe achar o servidor (DNS e IP). Agora vai aprender a língua que o navegador e o servidor falam: o HTTP. Pedidos, respostas, métodos, códigos de status, cabeçalhos, cookies e por que o “S” de HTTPS importa. E vai espiar tudo isso acontecendo de verdade no seu navegador.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#url">As partes de uma URL</a></li>
+    <li><a href="#conversa">Requisição e resposta</a></li>
+    <li><a href="#metodos">Métodos: o verbo do pedido</a></li>
+    <li><a href="#status">Códigos de status: como foi?</a></li>
+    <li><a href="#cabecalhos">Cabeçalhos: as informações extras</a></li>
+    <li><a href="#cookies">Cookies: como o site lembra de você</a></li>
+    <li><a href="#https">Por que HTTPS</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="url">1. As partes de uma URL</h2>
+<p>Uma <b>URL</b> (o “endereço” que você digita no navegador) junta numa linha só tudo o que vimos até aqui:</p>
+<figure>
+  <img src="assets/url.svg" alt="A URL https://www.exemplo.com.br:443/loja/busca?q=livro#topo dividida em partes: esquema (https), domínio ou host (www.exemplo.com.br, que vira IP pelo DNS), porta (443, opcional), caminho (/loja/busca), consulta (?q=livro) e fragmento (#topo).">
+  <figcaption>Cada parte da URL tem uma função. O domínio é resolvido pelo DNS (aula 3) e a porta diz qual serviço atende (aula 2).</figcaption>
+</figure>
+<ul>
+  <li><b>Esquema</b>: qual protocolo usar (<code>http</code> ou <code>https</code>).</li>
+  <li><b>Domínio</b> (ou <i>host</i>): qual servidor. O DNS transforma em IP.</li>
+  <li><b>Porta</b>: quase sempre fica escondida (80 para HTTP, 443 para HTTPS).</li>
+  <li><b>Caminho</b> (<i>path</i>): qual recurso dentro do servidor, como uma pasta e um arquivo.</li>
+  <li><b>Consulta</b> (<i>query string</i>): parâmetros extras depois do <code>?</code>, no formato <code>nome=valor</code>, separados por <code>&amp;</code>. Ex.: <code>?q=livro&amp;pagina=2</code>.</li>
+  <li><b>Fragmento</b>: depois do <code>#</code>, aponta um trecho da página. Ele nem é enviado ao servidor; o navegador usa sozinho.</li>
+</ul>
+
+<h2 id="conversa">2. Requisição e resposta</h2>
+<p><b>HTTP</b> (<i>HyperText Transfer Protocol</i>) é o protocolo da web. Ele funciona sempre do mesmo jeito: o cliente envia uma <b>requisição</b> (o pedido) e o servidor devolve uma <b>resposta</b>. Uma requisição para cada coisa: a página, o arquivo de estilo, cada imagem.</p>
+<figure>
+  <img src="assets/http.svg" alt="Diagrama de sequência entre cliente (navegador) e servidor. O cliente envia a requisição GET /index.html HTTP/1.1 com Host: www.exemplo.com.br. O servidor procura a página e responde HTTP/1.1 200 OK, Content-Type: text/html, com o HTML no corpo. Depois o cliente pede GET /estilo.css e recebe 200 OK com o CSS; pede GET /foto.jpg e recebe 404 Not Found.">
+  <figcaption>Para montar uma página, o navegador faz várias requisições. Cada uma recebe sua própria resposta, com seu próprio código de status.</figcaption>
+</figure>
+<p>Uma requisição de verdade é só texto. Ela se parece com isto:</p>
+<pre><code>GET /loja/busca?q=livro HTTP/1.1
+Host: www.exemplo.com.br
+User-Agent: Mozilla/5.0 (...)
+Accept-Language: pt-BR</code></pre>
+<p>A primeira linha tem o <b>método</b> (<code>GET</code>), o <b>caminho</b> e a versão do protocolo. As linhas seguintes são <b>cabeçalhos</b>. A resposta tem a mesma ideia:</p>
+<pre><code>HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Length: 5120
+
+&lt;!DOCTYPE html&gt;
+&lt;html&gt; ... a página ... &lt;/html&gt;</code></pre>
+<p>Primeiro a <b>linha de status</b> (<code>200 OK</code>), depois os cabeçalhos, uma linha em branco e, por fim, o <b>corpo</b>: o conteúdo de fato.</p>
+
+<div class="analogia"><b>Analogia</b>
+É como pedir no balcão de uma lanchonete. Você diz o que quer (método e caminho: “quero ver o cardápio”), com detalhes (cabeçalhos: “para viagem, em português”). O atendente responde com um aviso (status: “aqui está”, “acabou”, “a cozinha pegou fogo”) e entrega o pedido (o corpo).</div>
+
+<h2 id="metodos">3. Métodos: o verbo do pedido</h2>
+<p>O <b>método</b> diz o que o cliente quer fazer com o recurso. Os quatro mais usados:</p>
+<table class="tab">
+  <tr><th>Método</th><th>Significa</th><th>Exemplo do dia a dia</th></tr>
+  <tr><td><code>GET</code></td><td><b>Buscar</b> algo, sem mudar nada</td><td>Abrir uma página, ver um produto</td></tr>
+  <tr><td><code>POST</code></td><td><b>Enviar</b> dados para criar algo</td><td>Enviar um formulário de cadastro, postar um comentário</td></tr>
+  <tr><td><code>PUT</code></td><td><b>Substituir/atualizar</b> algo que já existe</td><td>Salvar a edição do seu perfil</td></tr>
+  <tr><td><code>DELETE</code></td><td><b>Apagar</b> algo</td><td>Excluir uma foto</td></tr>
+</table>
+<p>Quando você digita um endereço ou clica num link, o navegador sempre faz um <code>GET</code>. <code>POST</code> aparece quando você envia um formulário. <code>PUT</code> e <code>DELETE</code> aparecem mais em APIs, assunto da próxima aula.</p>
+
+<h2 id="status">4. Códigos de status: como foi?</h2>
+<p>Toda resposta traz um <b>código de status</b> de três dígitos. O <b>primeiro dígito</b> diz a família:</p>
+<table class="tab">
+  <tr><th>Família</th><th>Significa</th><th>Os mais comuns</th></tr>
+  <tr><td><b>1xx</b></td><td>Informação (raro de ver)</td><td><code>101</code> trocando de protocolo</td></tr>
+  <tr><td><b>2xx</b></td><td><b>Sucesso</b></td><td><code>200 OK</code>, <code>201 Created</code> (criado)</td></tr>
+  <tr><td><b>3xx</b></td><td><b>Redirecionamento</b>: “vá para outro lugar”</td><td><code>301</code> mudou de endereço de vez, <code>304</code> não mudou, use o que você já tem</td></tr>
+  <tr><td><b>4xx</b></td><td><b>Erro do cliente</b>: o pedido tem problema</td><td><code>400</code> pedido mal feito, <code>401</code> precisa entrar (login), <code>403</code> proibido, <code>404</code> não encontrado</td></tr>
+  <tr><td><b>5xx</b></td><td><b>Erro do servidor</b>: o pedido estava certo, mas o servidor falhou</td><td><code>500</code> erro interno, <code>503</code> serviço indisponível</td></tr>
+</table>
+
+<div class="ideia"><b>Ideia central</b>
+Olhe o primeiro dígito. <b>2</b>: deu certo. <b>3</b>: foi para outro lugar. <b>4</b>: o problema está no pedido (endereço errado, sem permissão). <b>5</b>: o problema está no servidor, e não adianta você mudar nada; tente mais tarde.</div>
+
+<h2 id="cabecalhos">5. Cabeçalhos: as informações extras</h2>
+<p><b>Cabeçalhos</b> (<i>headers</i>) são pares <code>Nome: valor</code> que acompanham requisições e respostas. Alguns que você vai ver bastante:</p>
+<ul>
+  <li><code>Host</code> (requisição): qual site está sendo pedido. Um mesmo servidor pode hospedar muitos sites.</li>
+  <li><code>User-Agent</code> (requisição): qual navegador ou programa fez o pedido.</li>
+  <li><code>Accept-Language</code> (requisição): quais idiomas você prefere. É assim que um site sabe que deve aparecer em português.</li>
+  <li><code>Content-Type</code> (resposta): que tipo de conteúdo vem no corpo: <code>text/html</code>, <code>image/png</code>, <code>application/json</code>…</li>
+  <li><code>Location</code> (resposta): junto com um 301, diz para onde ir.</li>
+  <li><code>Set-Cookie</code> (resposta) e <code>Cookie</code> (requisição): veja a próxima seção.</li>
+</ul>
+
+<h2 id="cookies">6. Cookies: como o site lembra de você</h2>
+<p>O HTTP não tem memória: cada requisição é independente. Para o servidor, o seu segundo clique é tão desconhecido quanto o primeiro. Então como o site sabe que você já fez login?</p>
+<p>Com <b>cookies</b>. Um cookie é um pequeno texto que o servidor pede para o navegador guardar (cabeçalho <code>Set-Cookie</code> na resposta). Daí em diante, o navegador devolve esse texto automaticamente em toda requisição para aquele site (cabeçalho <code>Cookie</code>).</p>
+<pre><code><span class="c"># resposta do servidor depois do login</span>
+Set-Cookie: sessao=a8f3c21e; Secure; HttpOnly
+
+<span class="c"># próximas requisições do navegador</span>
+Cookie: sessao=a8f3c21e</code></pre>
+<p>Cookies servem para manter você logado, lembrar o carrinho de compras e preferências (como tema escuro). Também são usados para rastrear o que você visita, e é por isso que os sites pedem consentimento para alguns deles.</p>
+
+<div class="analogia"><b>Analogia</b>
+É a pulseirinha de uma festa. Na entrada (login), você mostra o documento e ganha a pulseira (o cookie). Depois, para pegar bebida, você só mostra a pulseira. Por isso um cookie de sessão é tão valioso quanto a sua senha: quem tem a pulseira entra no seu lugar.</div>
+
+<h2 id="https">7. Por que HTTPS</h2>
+<p>No HTTP comum, tudo viaja como texto aberto. Qualquer um no meio do caminho (o Wi-Fi público da praça, um roteador mal-intencionado) poderia ler sua senha ou seu cookie, ou até alterar a página.</p>
+<p>O <b>HTTPS</b> é o mesmo HTTP, só que dentro de um túnel <b>criptografado</b> (com uma tecnologia chamada TLS). Ele garante três coisas:</p>
+<ul>
+  <li><b>Sigilo</b>: quem está no meio do caminho vê só dados embaralhados.</li>
+  <li><b>Integridade</b>: ninguém consegue alterar a página no caminho sem que o navegador perceba.</li>
+  <li><b>Autenticidade</b>: o servidor apresenta um <b>certificado digital</b>, emitido por uma autoridade confiável, provando que é mesmo o dono daquele domínio.</li>
+</ul>
+<p>É o cadeado (ou o ícone de configurações) que aparece ao lado do endereço. Hoje praticamente todo site sério usa HTTPS, e os navegadores avisam “Não seguro” quando a página usa só HTTP.</p>
+
+<div class="armadilha"><b>Armadilhas comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Cadeado não quer dizer “site honesto”.</b> HTTPS garante que a conversa é sigilosa e que você está falando com o dono do domínio. Um site de golpe também pode ter HTTPS. Sempre confira se o domínio é o certo (ex.: <code>banco-do-brasil-promo.com</code> não é o seu banco).</li>
+  <li><b>Achar que 404 é “o site caiu”.</b> 404 quer dizer que o servidor está funcionando, mas aquele caminho não existe. Site fora do ar costuma dar erro de conexão ou 5xx.</li>
+  <li><b>Usar GET para enviar senha.</b> Dados de um GET vão na URL (aparecem no histórico). Formulários com dados sensíveis usam POST, sempre em HTTPS.</li>
+</ul></div>
+
+<h2 id="praticar">8. Pratique</h2>
+<p>O Python tem o módulo <code>urllib.parse</code>, que sabe separar as partes de uma URL. A função <code>urlparse</code> devolve um objeto com <code>.scheme</code>, <code>.hostname</code>, <code>.port</code>, <code>.path</code>, <code>.query</code> e <code>.fragment</code>. Rode o exemplo:</p>
+
+<div class="py" data-id="web-redes/04-demo" data-titulo="Experimente">
+  <p class="py-enunciado">Troque a URL por outra (por exemplo, a de uma busca que você fez hoje) e rode de novo.</p>
+  <textarea class="py-codigo">from urllib.parse import urlparse
+
+url = "https://www.exemplo.com.br:443/loja/busca?q=livro&amp;pagina=2#topo"
+partes = urlparse(url)
+
+print("esquema:  ", partes.scheme)
+print("domínio:  ", partes.hostname)
+print("porta:    ", partes.port)
+print("caminho:  ", partes.path)
+print("consulta: ", partes.query)
+print("fragmento:", partes.fragment)</textarea>
+</div>
+
+<div class="py" data-id="web-redes/04-ex1" data-titulo="Exercício 1 · Desmonte a URL">
+  <p class="py-enunciado">Use <code>urlparse</code> para guardar, a partir da URL dada, o domínio em <code>dominio</code>, o caminho em <code>caminho</code> e a consulta em <code>consulta</code>. Imprima os três, um por linha.</p>
+  <textarea class="py-codigo">from urllib.parse import urlparse
+
+url = "https://loja.exemplo.com.br/produtos/camisetas?cor=azul&amp;tamanho=M"
+
+dominio = ""
+caminho = ""
+consulta = ""
+
+print(dominio)
+print(caminho)
+print(consulta)</textarea>
+  <script type="text/x-python" class="py-testes">
+assert dominio == "loja.exemplo.com.br", f"dominio deveria ser 'loja.exemplo.com.br', mas é {dominio!r}"
+assert caminho == "/produtos/camisetas", f"caminho deveria ser '/produtos/camisetas', mas é {caminho!r}"
+assert consulta == "cor=azul&tamanho=M", f"consulta deveria ser 'cor=azul&tamanho=M', mas é {consulta!r}"
+assert saida.split() == ["loja.exemplo.com.br", "/produtos/camisetas", "cor=azul&tamanho=M"], "Imprima os três valores, um por linha."
+  </script>
+  <details><summary>Dica</summary><p>Faça <code>partes = urlparse(url)</code> e use <code>partes.hostname</code>, <code>partes.path</code> e <code>partes.query</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>from urllib.parse import urlparse
+
+url = "https://loja.exemplo.com.br/produtos/camisetas?cor=azul&amp;tamanho=M"
+
+partes = urlparse(url)
+dominio = partes.hostname
+caminho = partes.path
+consulta = partes.query
+
+print(dominio)
+print(caminho)
+print(consulta)</code></pre></details>
+</div>
+
+<div class="py" data-id="web-redes/04-ex2" data-titulo="Exercício 2 · Lendo a consulta">
+  <p class="py-enunciado">A função <code>parse_qs</code> transforma a consulta num dicionário, com <b>listas</b> de valores: <code>parse_qs("q=livro&amp;pagina=2")</code> dá <code>{'q': ['livro'], 'pagina': ['2']}</code>.<br>
+  Escreva <code>termo_buscado(url)</code> que devolve o valor do parâmetro <code>q</code> da URL, ou <code>""</code> (texto vazio) se não houver <code>q</code>. Repare que <code>parse_qs</code> já transforma <code>+</code> e <code>%C3%A3</code> em espaço e “ã”.</p>
+  <textarea class="py-codigo">from urllib.parse import urlparse, parse_qs
+
+def termo_buscado(url):
+    pass
+
+print(termo_buscado("https://busca.exemplo.com/?q=pao+de+queijo&amp;lang=pt"))
+print(termo_buscado("https://busca.exemplo.com/?q=feij%C3%A3o"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert termo_buscado("https://busca.exemplo.com/?q=pao+de+queijo&lang=pt") == "pao de queijo", "Para ?q=pao+de+queijo deveria devolver 'pao de queijo'"
+assert termo_buscado("https://busca.exemplo.com/?q=feij%C3%A3o") == "feijão", "Para ?q=feij%C3%A3o deveria devolver 'feijão'"
+assert termo_buscado("https://busca.exemplo.com/?lang=pt") == "", "Sem o parâmetro q, deveria devolver ''"
+assert termo_buscado("https://busca.exemplo.com/") == "", "Sem consulta nenhuma, deveria devolver ''"
+  </script>
+  <details><summary>Dica</summary><p><code>params = parse_qs(urlparse(url).query)</code>. Se <code>"q" in params</code>, devolva <code>params["q"][0]</code> (o primeiro item da lista).</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>from urllib.parse import urlparse, parse_qs
+
+def termo_buscado(url):
+    params = parse_qs(urlparse(url).query)
+    if "q" in params:
+        return params["q"][0]
+    return ""
+
+print(termo_buscado("https://busca.exemplo.com/?q=pao+de+queijo&amp;lang=pt"))
+print(termo_buscado("https://busca.exemplo.com/?q=feij%C3%A3o"))</code></pre></details>
+</div>
+
+<div class="py" data-id="web-redes/04-ex3" data-titulo="Exercício 3 · Interprete o código de status">
+  <p class="py-enunciado">Escreva a função <code>interpretar(codigo)</code> que recebe um número de status e devolve:<br>
+  <code>"sucesso"</code> (200 a 299), <code>"redirecionamento"</code> (300 a 399), <code>"erro do cliente"</code> (400 a 499), <code>"erro do servidor"</code> (500 a 599) ou <code>"informação"</code> (100 a 199). Qualquer outro número: <code>"inválido"</code>.</p>
+  <textarea class="py-codigo">def interpretar(codigo):
+    pass
+
+for c in [200, 301, 404, 503, 999]:
+    print(c, interpretar(c))</textarea>
+  <script type="text/x-python" class="py-testes">
+casos = {200: "sucesso", 201: "sucesso", 299: "sucesso", 301: "redirecionamento", 304: "redirecionamento",
+         400: "erro do cliente", 404: "erro do cliente", 499: "erro do cliente",
+         500: "erro do servidor", 503: "erro do servidor", 101: "informação",
+         99: "inválido", 600: "inválido", 999: "inválido", 0: "inválido"}
+for c, esperado in casos.items():
+    r = interpretar(c)
+    assert r == esperado, f"interpretar({c}) deveria devolver {esperado!r}, mas devolveu {r!r}"
+  </script>
+  <details><summary>Dica</summary><p>Dá para usar uma escada de <code>if 200 &lt;= codigo &lt;= 299:</code>… Ou, mais curto: confira se está entre 100 e 599 e olhe o primeiro dígito com <code>codigo // 100</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def interpretar(codigo):
+    if codigo &lt; 100 or codigo &gt; 599:
+        return "inválido"
+    familias = {
+        1: "informação",
+        2: "sucesso",
+        3: "redirecionamento",
+        4: "erro do cliente",
+        5: "erro do servidor",
+    }
+    return familias[codigo // 100]
+
+for c in [200, 301, 404, 503, 999]:
+    print(c, interpretar(c))</code></pre></details>
+</div>
+
+<div class="py" data-id="web-redes/04-ex4" data-titulo="Exercício 4 · Lendo uma resposta HTTP crua">
+  <p class="py-enunciado">A variável <code>resposta</code> tem o texto de uma resposta HTTP (só a linha de status e os cabeçalhos). Escreva <code>ler_resposta(texto)</code> que devolve uma tupla <code>(status, cabecalhos)</code>: <code>status</code> é o código como <b>número inteiro</b> e <code>cabecalhos</code> é um dicionário com os nomes <b>em minúsculas</b> e os valores sem espaços nas pontas.<br>
+  Para o exemplo: <code>(301, {'content-length': '0', 'location': 'https://github.com/'})</code></p>
+  <textarea class="py-codigo">resposta = """HTTP/1.1 301 Moved Permanently
+Content-Length: 0
+Location: https://github.com/"""
+
+def ler_resposta(texto):
+    linhas = texto.splitlines()
+    # linhas[0] é a linha de status: pegue o segundo pedaço dela
+    # as outras linhas são "Nome: valor" (corte só no primeiro ": ")
+    pass
+
+status, cabecalhos = ler_resposta(resposta)
+print(status)
+print(cabecalhos)</textarea>
+  <script type="text/x-python" class="py-testes">
+s, c = ler_resposta(resposta)
+assert s == 301 and type(s) is int, f"O status deveria ser o número 301, mas é {s!r}"
+assert c == {'content-length': '0', 'location': 'https://github.com/'}, f"Cabeçalhos esperados: {{'content-length': '0', 'location': 'https://github.com/'}}, mas veio {c}"
+outra = "HTTP/2 404 Not Found\nContent-Type: text/html; charset=utf-8\nX-Hora:  12:30 "
+s2, c2 = ler_resposta(outra)
+assert s2 == 404, "Para 'HTTP/2 404 Not Found' o status deveria ser 404"
+assert c2 == {'content-type': 'text/html; charset=utf-8', 'x-hora': '12:30'}, f"Cuidado com valores que têm ':' dentro (como 12:30) e com espaços sobrando. Veio {c2}"
+  </script>
+  <details><summary>Dica</summary><p><code>int(linhas[0].split()[1])</code> pega o código. Para cada outra linha, <code>nome, valor = linha.split(":", 1)</code> corta só no <b>primeiro</b> dois-pontos. Depois use <code>.lower()</code> e <code>.strip()</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>resposta = """HTTP/1.1 301 Moved Permanently
+Content-Length: 0
+Location: https://github.com/"""
+
+def ler_resposta(texto):
+    linhas = texto.splitlines()
+    status = int(linhas[0].split()[1])
+    cabecalhos = {}
+    for linha in linhas[1:]:
+        nome, valor = linha.split(":", 1)
+        cabecalhos[nome.strip().lower()] = valor.strip()
+    return status, cabecalhos
+
+status, cabecalhos = ler_resposta(resposta)
+print(status)
+print(cabecalhos)</code></pre></details>
+</div>
+
+<div class="atividade" data-id="web-redes/04-at1"><b>Atividade no navegador · A aba Rede do DevTools</b>
+<p>Todo navegador moderno tem as <b>Ferramentas do desenvolvedor</b> (DevTools). Vamos ver as requisições HTTP de verdade. Use Chrome, Edge ou Firefox no computador.</p>
+<ol>
+  <li>Abra uma nova aba e aperte <kbd>F12</kbd> (no macOS: <kbd>Cmd</kbd>+<kbd>Option</kbd>+<kbd>I</kbd>). Clique na aba <b>Rede</b> (<i>Network</i>).</li>
+  <li>Com o DevTools aberto, acesse <code>https://example.com</code>.</li>
+  <li>Clique na primeira linha da lista (<code>example.com</code>). Veja a parte <b>Cabeçalhos</b> (<i>Headers</i>): URL da solicitação, <b>Método</b> <code>GET</code> e <b>Código de status</b> <code>200</code>. Role e encontre os cabeçalhos de resposta (como <code>content-type: text/html</code>) e os de requisição (como <code>accept-language</code> e <code>user-agent</code>).</li>
+  <li>Agora acesse <code>https://example.com/pagina-que-nao-existe</code>. A coluna <b>Status</b> deve mostrar <code>404</code>.</li>
+  <li>Acesse <code>https://www.github.com</code>. Na lista, procure a primeira linha: status <code>301</code>, com o cabeçalho de resposta <code>location: https://github.com/</code>. Logo depois vem a requisição para <code>github.com</code>, com <code>200</code>. Você viu um redirecionamento acontecer.</li>
+  <li>Ainda no github.com, repare quantas linhas aparecem: dezenas de requisições (estilos, scripts, imagens) para montar uma única página. A barra de baixo mostra o total de requisições e o tempo.</li>
+</ol>
+<p><b>Dica:</b> se a lista ficar vazia, recarregue a página com o DevTools aberto. Marque “Preservar registro” (<i>Preserve log</i>) para não perder as linhas no redirecionamento.</p></div>
+
+<div class="atividade" data-id="web-redes/04-at2"><b>Atividade no terminal · HTTP com curl</b>
+<p>O <code>curl</code> é um programa de terminal que faz requisições HTTP. Ele já vem no Windows 10 e 11, no macOS e na maioria dos Linux.</p>
+<pre><code>curl -I https://example.com</code></pre>
+<p>O <code>-I</code> pede só os cabeçalhos da resposta. <b>O que você deve ver:</b> a primeira linha com a versão e o status (<code>HTTP/2 200</code> ou <code>HTTP/1.1 200 OK</code>) e depois cabeçalhos como <code>content-type: text/html</code>.</p>
+<pre><code>curl -I https://www.github.com</code></pre>
+<p>Agora a primeira linha mostra <code>301</code> e há um cabeçalho <code>location: https://github.com/</code>. O curl, por padrão, não segue o redirecionamento; ele só mostra o que o servidor respondeu.</p>
+<p>Por fim, sem o <code>-I</code>, veja o corpo da página (o HTML):</p>
+<pre><code>curl https://example.com</code></pre>
+<p>Aparece o código HTML da página, o mesmo que o navegador recebe e desenha. Na aula 6 você vai aprender a escrever esse tipo de código.</p>
+<p><b>No Windows (PowerShell antigo):</b> se <code>curl</code> abrir outra coisa, use <code>curl.exe -I https://example.com</code>.</p></div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=CXzbUwK6lc8" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/CXzbUwK6lc8/hqdefault.jpg" alt="" loading="lazy"><span>Conceitos Essenciais: O Básico de HTTP<small>Cod3r Cursos · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=UPjbJWKbPSU" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/UPjbJWKbPSU/hqdefault.jpg" alt="" loading="lazy"><span>Cookies // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Guides/Overview" target="_blank" rel="noopener">Uma visão geral do HTTP (MDN, em português)</a></li>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Reference/Status" target="_blank" rel="noopener">Códigos de status de respostas HTTP (MDN, em português)</a>: a lista completa, para consultar.</li>
+  <li><a href="https://developer.chrome.com/docs/devtools/network?hl=pt-br" target="_blank" rel="noopener">Inspecionar a atividade de rede (Chrome DevTools)</a></li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="GET busca um recurso sem modificar nada. É o que o navegador faz ao abrir uma página.">
+  <div class="q">1. Qual método o navegador usa quando você digita um endereço e aperta Enter?</div>
+  <button class="op"><code>POST</code></button>
+  <button class="op"><code>GET</code></button>
+  <button class="op"><code>PUT</code></button>
+  <button class="op"><code>DELETE</code></button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Códigos 4xx indicam erro do cliente. 404 quer dizer que o servidor funciona, mas o recurso pedido não existe.">
+  <div class="q">2. Um link devolve <code>404</code>. O que isso significa?</div>
+  <button class="op">O servidor caiu e está totalmente fora do ar</button>
+  <button class="op">A internet da sua casa parou de funcionar agora</button>
+  <button class="op">O site exige login antes de mostrar a página</button>
+  <button class="op">O servidor respondeu, mas esse caminho não existe</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="5xx são erros do servidor: o pedido estava correto, mas algo falhou do lado de lá.">
+  <div class="q">3. Qual família de códigos indica que o problema está no <b>servidor</b>?</div>
+  <button class="op">5xx</button>
+  <button class="op">4xx</button>
+  <button class="op">3xx</button>
+  <button class="op">2xx</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O servidor manda Set-Cookie, o navegador guarda e devolve o cookie em cada requisição seguinte. É assim que o site lembra do login.">
+  <div class="q">4. Como um site lembra que você já fez login, se cada requisição HTTP é independente?</div>
+  <button class="op">Pelo seu IP, que é sempre o mesmo em qualquer rede</button>
+  <button class="op">Pelo DNS, que guarda o nome do usuário no cache</button>
+  <button class="op">Por um cookie que o navegador envia em cada requisição</button>
+  <button class="op">Pelo código de status 200, que confirma o login</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="HTTPS criptografa a conversa e prova que o servidor é dono do domínio, mas não garante que o site seja honesto.">
+  <div class="q">5. O que o cadeado do HTTPS garante?</div>
+  <button class="op">Que o site é de uma empresa honesta e sem golpes</button>
+  <button class="op">Que a conversa é criptografada com o dono daquele domínio</button>
+  <button class="op">Que o site não tem nenhum vírus nos arquivos</button>
+  <button class="op">Que a página vai carregar mais rápido que no HTTP</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

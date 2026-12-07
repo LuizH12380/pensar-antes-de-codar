@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSS: o visual da página · Web e redes</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+  table.tab { border-collapse: collapse; margin: .6rem 0 1rem; width: 100%; }
+  table.tab th, table.tab td { border: 1px solid #ccd; padding: .35rem .6rem; text-align: left; vertical-align: top; }
+  table.tab th { background: #E3EEF0; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Web e redes · Aula 7 de 8</p>
+  <h1>CSS: o visual da página</h1>
+  <p class="lead">Na aula passada você montou a estrutura com HTML. Agora vai dar cara a ela com CSS: escolher elementos com seletores, mudar cores e fontes, entender o modelo de caixa, alinhar coisas lado a lado com flexbox e fazer a página se adaptar ao celular.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#regra">A regra do CSS</a></li>
+    <li><a href="#onde">Onde escrever o CSS</a></li>
+    <li><a href="#seletores">Seletores: escolhendo quem vai mudar</a></li>
+    <li><a href="#cores">Cores e fontes</a></li>
+    <li><a href="#caixa">O modelo de caixa</a></li>
+    <li><a href="#flex">Flexbox: coisas lado a lado</a></li>
+    <li><a href="#responsivo">Responsivo: do celular ao monitor</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="regra">1. A regra do CSS</h2>
+<p><b>CSS</b> (<i>Cascading Style Sheets</i>, folhas de estilo em cascata) é a linguagem que define a <b>aparência</b> do HTML. Todo CSS é feito de <b>regras</b> com o mesmo formato:</p>
+<pre><code>h1 {
+  color: navy;
+  font-size: 32px;
+}</code></pre>
+<ul>
+  <li><code>h1</code> é o <b>seletor</b>: quem vai receber o estilo (aqui, todos os <code>h1</code>).</li>
+  <li>Entre chaves ficam as <b>declarações</b>, cada uma com uma <b>propriedade</b> (<code>color</code>), dois-pontos, um <b>valor</b> (<code>navy</code>) e ponto e vírgula no fim.</li>
+</ul>
+
+<div class="analogia"><b>Analogia</b>
+Lembra da casa? O HTML ergueu as paredes. O CSS é a ordem de serviço para o pintor: “<b>todas as paredes da sala</b> (seletor): <b>cor</b> azul-claro, <b>rodapé</b> branco (declarações)”. Uma única regra pode pintar dezenas de paredes de uma vez.</div>
+
+<h2 id="onde">2. Onde escrever o CSS</h2>
+<p>Há três lugares possíveis:</p>
+<ol>
+  <li><b>Arquivo separado</b> (o recomendado): um arquivo <code>estilo.css</code>, ligado no <code>&lt;head&gt;</code> do HTML com <code>&lt;link rel="stylesheet" href="estilo.css"&gt;</code>. Um mesmo arquivo serve para todas as páginas do site.</li>
+  <li><b>Dentro da página</b>, numa tag <code>&lt;style&gt;</code> no <code>&lt;head&gt;</code>. Bom para testes e páginas únicas, e é o que vamos usar nos laboratórios.</li>
+  <li><b>No próprio elemento</b>, com o atributo <code>style</code>: <code>&lt;p style="color: red"&gt;</code>. Evite: fica espalhado e difícil de manter.</li>
+</ol>
+
+<div class="html-lab" data-titulo="Laboratório 1 · Sua primeira regra">
+<textarea><style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #FFF8EC;
+  }
+  h1 {
+    color: #2F6DB5;
+  }
+  p {
+    color: #444;
+    font-size: 18px;
+  }
+</style>
+
+<h1>Meu cantinho na web</h1>
+<p>Troque as cores e o tamanho da letra. Experimente "color: tomato" no h1.</p>
+<p>Todos os parágrafos mudam juntos, porque a regra vale para todo p.</p></textarea>
+</div>
+
+<h2 id="seletores">3. Seletores: escolhendo quem vai mudar</h2>
+<p>O seletor diz <b>quais elementos</b> a regra atinge. Os principais:</p>
+<table class="tab">
+  <tr><th>Seletor</th><th>Atinge</th><th>No HTML</th></tr>
+  <tr><td><code>p</code></td><td>Todos os elementos <code>p</code> (seletor de <b>tag</b>)</td><td><code>&lt;p&gt;</code></td></tr>
+  <tr><td><code>.destaque</code></td><td>Todos com a <b>classe</b> destaque (o ponto indica classe)</td><td><code>&lt;p class="destaque"&gt;</code></td></tr>
+  <tr><td><code>#topo</code></td><td>O elemento com o <b>id</b> topo (a cerquilha indica id; um id é único na página)</td><td><code>&lt;header id="topo"&gt;</code></td></tr>
+  <tr><td><code>nav a</code></td><td>Os <code>a</code> que estão <b>dentro</b> de um <code>nav</code> (seletor de <b>descendente</b>)</td><td><code>&lt;nav&gt;&lt;a&gt;…</code></td></tr>
+  <tr><td><code>h1, h2</code></td><td><code>h1</code> <b>e</b> <code>h2</code> (agrupamento, com vírgula)</td><td></td></tr>
+  <tr><td><code>a:hover</code></td><td>Um link <b>enquanto o mouse está em cima</b> (uma <i>pseudo-classe</i>)</td><td></td></tr>
+</table>
+<p>Use <b>classes</b> para quase tudo: elas podem se repetir e um elemento pode ter várias (<code>class="card destaque"</code>).</p>
+
+<div class="html-lab" data-titulo="Laboratório 2 · Seletores">
+<textarea><style>
+  p { color: #333; }
+  .destaque { background: #FFE9A8; font-weight: bold; }
+  #aviso { border: 2px solid crimson; padding: 8px; }
+  nav a { color: white; background: #2F6DB5; padding: 4px 10px; text-decoration: none; }
+  nav a:hover { background: #14213D; }
+</style>
+
+<nav>
+  <a href="#">Início</a>
+  <a href="#">Projetos</a>
+  <a href="#">Contato</a>
+</nav>
+
+<p>Um parágrafo comum.</p>
+<p class="destaque">Um parágrafo com a classe destaque.</p>
+<p>Outro comum, com uma <span class="destaque">palavra destacada</span>.</p>
+<p id="aviso">Um parágrafo com id="aviso".</p>
+<!-- Passe o mouse nos links do menu. Desafio: dê a classe destaque ao primeiro parágrafo. --></textarea>
+</div>
+
+<div class="armadilha"><b>Quando duas regras brigam (a “cascata”)</b>
+<ul style="margin:.3rem 0 0">
+  <li>Se duas regras com o <b>mesmo tipo</b> de seletor mudam a mesma propriedade, vence a que vem <b>por último</b>.</li>
+  <li>Seletores mais <b>específicos</b> vencem os mais gerais: <code>#id</code> vence <code>.classe</code>, que vence <code>tag</code>. Por isso, se “o CSS não pega”, confira se outra regra mais específica está ganhando (o DevTools mostra a regra vencida riscada).</li>
+  <li>Erros de digitação não dão mensagem: <code>colr: red</code> é simplesmente ignorado. Esquecer o <code>;</code> estraga a declaração seguinte.</li>
+</ul></div>
+
+<h2 id="cores">4. Cores e fontes</h2>
+<p><b>Cores</b> podem ser escritas de vários jeitos. Todos estes são o mesmo azul:</p>
+<ul>
+  <li>Nome: <code>royalblue</code> (existem cerca de 140 nomes, em inglês).</li>
+  <li>Hexadecimal: <code>#4169E1</code>. São três pares de dígitos (de <code>00</code> a <code>FF</code>) para <b>vermelho</b>, <b>verde</b> e <b>azul</b>.</li>
+  <li>RGB: <code>rgb(65, 105, 225)</code>. As mesmas três quantidades, de 0 a 255. Com <code>rgb(65 105 225 / 50%)</code> a cor fica meio transparente.</li>
+</ul>
+<p>As propriedades mais usadas: <code>color</code> (cor do texto) e <code>background</code> (fundo).</p>
+<p>Para <b>texto</b>:</p>
+<ul>
+  <li><code>font-family: Georgia, serif;</code>: a fonte. Liste alternativas separadas por vírgula; a última (<code>serif</code>, <code>sans-serif</code>, <code>monospace</code>) é uma família genérica que sempre existe.</li>
+  <li><code>font-size: 1.25rem;</code>: o tamanho. <code>px</code> é fixo; <code>rem</code> é relativo ao tamanho padrão do navegador (normalmente 16px), e respeita quem aumenta a letra nas configurações.</li>
+  <li><code>font-weight: bold;</code>, <code>line-height: 1.6;</code> (espaço entre linhas), <code>text-align: center;</code>.</li>
+</ul>
+
+<div class="html-lab" data-titulo="Laboratório 3 · Cores e fontes">
+<textarea><style>
+  body { background: #14213D; color: #F5F5F5; font-family: Georgia, serif; padding: 16px; }
+  h1 { color: #F2B544; font-size: 2rem; text-align: center; }
+  p { line-height: 1.6; font-size: 1.1rem; }
+  .mono { font-family: "Courier New", monospace; color: rgb(140, 220, 200); }
+</style>
+
+<h1>Noite estrelada</h1>
+<p>Um texto claro sobre um fundo escuro precisa de bom contraste para ser lido com conforto.</p>
+<p class="mono">Esta linha usa uma fonte monoespaçada.</p>
+<!-- Desafio: troque o fundo para um tom claro e ajuste a cor do texto para continuar legível. --></textarea>
+</div>
+
+<div class="ideia"><b>Ideia central</b>
+Bonito é bom, <b>legível</b> é obrigatório. Texto cinza-claro sobre branco ou letra muito pequena atrapalha todo mundo, principalmente quem enxerga pouco. Contraste forte, letra a partir de 16px e <code>line-height</code> por volta de 1.5 resolvem a maior parte dos casos.</div>
+
+<h2 id="caixa">5. O modelo de caixa</h2>
+<p>Este é o conceito mais importante do CSS: <b>todo elemento é uma caixa retangular</b>, mesmo quando não parece. E toda caixa tem quatro camadas:</p>
+<figure>
+  <img src="assets/box-model.svg" alt="Quatro retângulos, um dentro do outro. No centro, o content (conteúdo), o texto ou a imagem, com largura e altura. Em volta, o padding (preenchimento), espaço entre a borda e o conteúdo. Em volta dele, a border (borda). Por fora de tudo, a margin (margem), espaço fora da borda. De dentro para fora: conteúdo, padding, border, margin.">
+  <figcaption>O modelo de caixa: conteúdo, preenchimento (padding), borda (border) e margem (margin), de dentro para fora.</figcaption>
+</figure>
+<ul>
+  <li><b>content</b>: o conteúdo. Seu tamanho é definido por <code>width</code> (largura) e <code>height</code> (altura).</li>
+  <li><b>padding</b>: o espaço <b>de dentro</b>, entre o conteúdo e a borda. Pega a cor de fundo da caixa.</li>
+  <li><b>border</b>: a borda: <code>border: 2px solid black;</code> (espessura, estilo, cor).</li>
+  <li><b>margin</b>: o espaço <b>de fora</b>, que afasta a caixa das vizinhas. É sempre transparente.</li>
+</ul>
+<p>Padding e margin aceitam um valor para os quatro lados (<code>padding: 16px</code>), dois (<code>16px 24px</code>: em cima/embaixo e nas laterais) ou lados específicos (<code>margin-top: 8px</code>).</p>
+
+<div class="analogia"><b>Analogia</b>
+Um quadro na parede. A <b>pintura</b> é o conteúdo. O <b>paspatur</b> (a moldura de papel em volta da pintura) é o padding. A <b>moldura</b> de madeira é a borda. E o <b>espaço na parede</b> até o próximo quadro é a margem.</div>
+
+<p>Um detalhe que confunde todo iniciante: por padrão, <code>width</code> mede só o conteúdo. Uma caixa com <code>width: 200px</code>, <code>padding: 20px</code> e <code>border: 5px</code> ocupa na tela 200 + 20 + 20 + 5 + 5 = <b>250px</b>. Para o <code>width</code> incluir padding e borda (bem mais fácil de prever), quase todo site começa com:</p>
+<pre><code>* { box-sizing: border-box; }</code></pre>
+
+<div class="html-lab" data-titulo="Laboratório 4 · Mexendo nas camadas da caixa">
+<textarea><style>
+  body { font-family: Arial, sans-serif; background: #FFF4E0; }
+  .caixa {
+    width: 200px;
+    background: #E3EEF0;
+    padding: 20px;
+    border: 5px solid #0B7A75;
+    margin: 30px;
+  }
+  .outra { box-sizing: border-box; }
+</style>
+
+<div class="caixa">Caixa 1: ocupa 250px de largura.</div>
+<div class="caixa outra">Caixa 2: com border-box, ocupa 200px.</div>
+<!-- Mude padding e margin e observe a diferença:
+     padding aumenta a área colorida; margin afasta a caixa das outras.
+     Desafio: centralize a caixa 1 trocando "margin: 30px" por "margin: 30px auto". --></textarea>
+</div>
+
+<h2 id="flex">6. Flexbox: coisas lado a lado</h2>
+<p>Por padrão, elementos como <code>div</code>, <code>p</code> e <code>section</code> ficam um <b>embaixo</b> do outro. Para colocar lado a lado (um menu, uma fileira de cards), o jeito moderno é o <b>flexbox</b>. Você aplica <code>display: flex</code> no elemento <b>pai</b>, e os filhos diretos passam a ser organizados em linha:</p>
+<ul>
+  <li><code>gap: 16px;</code>: espaço entre os filhos.</li>
+  <li><code>justify-content</code>: distribui na <b>horizontal</b>: <code>flex-start</code> (início), <code>center</code>, <code>space-between</code> (espalha, sem sobra nas pontas).</li>
+  <li><code>align-items</code>: alinha na <b>vertical</b>: <code>center</code>, <code>flex-start</code>, <code>stretch</code> (estica, o padrão).</li>
+  <li><code>flex-wrap: wrap;</code>: deixa os filhos “quebrarem” para a linha de baixo quando não cabem.</li>
+  <li><code>flex-direction: column;</code>: empilha em coluna em vez de linha.</li>
+  <li>No filho, <code>flex: 1;</code> faz ele ocupar o espaço que sobrar.</li>
+</ul>
+
+<div class="html-lab" data-titulo="Laboratório 5 · Flexbox">
+<textarea><style>
+  * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; margin: 0; }
+  .menu {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #14213D;
+    color: white;
+    padding: 10px 16px;
+  }
+  .menu nav { display: flex; gap: 12px; }
+  .menu a { color: white; }
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px;
+  }
+  .card {
+    flex: 1;
+    min-width: 120px;
+    background: #E3EEF0;
+    border-radius: 8px;
+    padding: 12px;
+  }
+</style>
+
+<header class="menu">
+  <strong>Ana Souza</strong>
+  <nav><a href="#">Projetos</a> <a href="#">Contato</a></nav>
+</header>
+<section class="cards">
+  <article class="card">Projeto 1</article>
+  <article class="card">Projeto 2</article>
+  <article class="card">Projeto 3</article>
+</section>
+<!-- Experimente: justify-content: center no .menu;
+     flex-direction: column no .cards; apagar o flex-wrap. --></textarea>
+</div>
+
+<h2 id="responsivo">7. Responsivo: do celular ao monitor</h2>
+<p>A mesma página é aberta num celular de 360px de largura e num monitor de 1920px. Um site <b>responsivo</b> se adapta aos dois. Três ingredientes:</p>
+<ol>
+  <li><b>A meta viewport</b>, no <code>&lt;head&gt;</code>. Sem ela, o celular finge ter uma tela larga e mostra tudo minúsculo:
+<pre><code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</code></pre></li>
+  <li><b>Medidas flexíveis</b>: <code>max-width</code> em vez de <code>width</code> fixo, porcentagens, <code>rem</code>, e imagens com <code>max-width: 100%</code> para nunca estourarem a tela.</li>
+  <li><b>Media queries</b>: regras que só valem a partir de (ou até) certa largura de tela:
+<pre><code>@media (max-width: 600px) {
+  .cards { flex-direction: column; }
+}</code></pre>
+  Lê-se: “quando a tela tiver <b>no máximo</b> 600px, empilhe os cards”.</li>
+</ol>
+
+<div class="html-lab" data-titulo="Laboratório 6 · Media query">
+<textarea><style>
+  body { font-family: Arial, sans-serif; margin: 0; }
+  .colunas { display: flex; gap: 12px; padding: 12px; }
+  .colunas div { flex: 1; background: #E3EEF0; padding: 12px; border-radius: 8px; }
+  .aviso::after { content: "Tela larga: colunas lado a lado"; }
+
+  @media (max-width: 600px) {
+    .colunas { flex-direction: column; }
+    .colunas div { background: #FFE9A8; }
+    .aviso::after { content: "Tela estreita (até 600px): colunas empilhadas"; }
+  }
+</style>
+
+<p class="aviso"></p>
+<div class="colunas">
+  <div>Sobre</div>
+  <div>Projetos</div>
+  <div>Contato</div>
+</div>
+<!-- Esta pré-visualização é estreita, como a tela de um celular,
+     então a media query está valendo.
+     Troque 600px por 200px: agora a pré-visualização é "larga" e as colunas ficam lado a lado. --></textarea>
+</div>
+
+<div class="armadilha"><b>Armadilhas comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Larguras fixas grandes</b>, como <code>width: 900px</code>: no celular aparece uma barra de rolagem lateral. Prefira <code>max-width: 900px</code>.</li>
+  <li><b>Esquecer a meta viewport</b>: a media query “não funciona” no celular de verdade.</li>
+  <li><b><code>display: flex</code> no elemento errado</b>: ele vai no <b>pai</b>, e organiza só os <b>filhos diretos</b>.</li>
+</ul></div>
+
+<h2 id="praticar">8. Pratique</h2>
+
+<div class="py" data-id="web-redes/07-ex1" data-titulo="Exercício 1 · Quanto a caixa ocupa?">
+  <p class="py-enunciado">Escreva a função <code>largura_total(width, padding, border, margin)</code> que devolve quantos pixels a caixa ocupa na horizontal, <b>contando a margem</b>, no modo padrão (<code>content-box</code>). Lembre que padding, borda e margem aparecem dos <b>dois lados</b>.<br>
+  Exemplo: <code>largura_total(200, 20, 5, 30)</code> devolve <code>310</code>.</p>
+  <textarea class="py-codigo">def largura_total(width, padding, border, margin):
+    pass
+
+print(largura_total(200, 20, 5, 30))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert largura_total(200, 20, 5, 30) == 310, f"largura_total(200, 20, 5, 30) deveria ser 310, mas deu {largura_total(200, 20, 5, 30)}"
+assert largura_total(100, 0, 0, 0) == 100, "Sem padding, borda e margem, sobra só o width: 100"
+assert largura_total(300, 10, 1, 0) == 322, "largura_total(300, 10, 1, 0) deveria ser 322"
+  </script>
+  <details><summary>Dica</summary><p>Some o width com o dobro de cada um dos outros: <code>width + 2 * padding + ...</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def largura_total(width, padding, border, margin):
+    return width + 2 * padding + 2 * border + 2 * margin
+
+print(largura_total(200, 20, 5, 30))</code></pre></details>
+</div>
+
+<div class="py" data-id="web-redes/07-ex2" data-titulo="Exercício 2 · De hexadecimal para RGB">
+  <p class="py-enunciado">Escreva a função <code>hex_para_rgb(cor)</code> que recebe uma cor como <code>"#2F6DB5"</code> e devolve a tupla <code>(47, 109, 181)</code>. Cada par de dígitos depois do <code>#</code> é um número em base 16, e o Python converte com <code>int(texto, 16)</code>: <code>int("FF", 16)</code> dá <code>255</code>.</p>
+  <textarea class="py-codigo">def hex_para_rgb(cor):
+    # cor[1:3] é o vermelho, cor[3:5] o verde, cor[5:7] o azul
+    pass
+
+print(hex_para_rgb("#2F6DB5"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert hex_para_rgb("#2F6DB5") == (47, 109, 181), f"hex_para_rgb('#2F6DB5') deveria devolver (47, 109, 181), mas devolveu {hex_para_rgb('#2F6DB5')}"
+assert hex_para_rgb("#FFFFFF") == (255, 255, 255), "Branco #FFFFFF deveria ser (255, 255, 255)"
+assert hex_para_rgb("#000000") == (0, 0, 0), "Preto #000000 deveria ser (0, 0, 0)"
+assert hex_para_rgb("#ff8000") == (255, 128, 0), "Letras minúsculas também valem: #ff8000 é (255, 128, 0)"
+  </script>
+  <details><summary>Dica</summary><p><code>r = int(cor[1:3], 16)</code>, e o mesmo para os outros dois pares. Devolva <code>(r, g, b)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def hex_para_rgb(cor):
+    r = int(cor[1:3], 16)
+    g = int(cor[3:5], 16)
+    b = int(cor[5:7], 16)
+    return (r, g, b)
+
+print(hex_para_rgb("#2F6DB5"))</code></pre></details>
+</div>
+
+<div class="html-lab" data-titulo="Desafio 1 · Um cartão de visitas">
+<textarea><!-- Use CSS para deixar este cartão assim:
+  1) o .cartao com largura máxima de 320px, centralizado (margin: 40px auto),
+     fundo branco, padding de 24px, cantos arredondados (border-radius: 12px)
+     e uma sombra (box-shadow: 0 4px 12px rgb(0 0 0 / 15%))
+  2) o body com fundo #E3EEF0 e fonte sem serifa
+  3) o h1 sem margem em cima e com a cor #2F6DB5
+  4) os links do .redes lado a lado, com espaço entre eles (flexbox + gap)
+  5) BÔNUS: um a:hover que muda a cor dos links -->
+<style>
+
+</style>
+
+<div class="cartao">
+  <h1>Ana Souza</h1>
+  <p>Estudante de desenvolvimento web</p>
+  <div class="redes">
+    <a href="#">GitHub</a>
+    <a href="#">LinkedIn</a>
+    <a href="#">E-mail</a>
+  </div>
+</div></textarea>
+</div>
+<details><summary>Ver uma solução do Desafio 1</summary><pre><code>body { background: #E3EEF0; font-family: Arial, sans-serif; }
+.cartao {
+  max-width: 320px;
+  margin: 40px auto;
+  background: white;
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+}
+h1 { margin-top: 0; color: #2F6DB5; }
+.redes { display: flex; gap: 16px; }
+a:hover { color: #14213D; }</code></pre></details>
+
+<div class="atividade" data-id="web-redes/07-at1"><b>Atividade no navegador · Edite o CSS ao vivo no DevTools</b>
+<ol>
+  <li>Abra <code>https://example.com</code>, clique com o botão direito no título e escolha <b>Inspecionar</b>.</li>
+  <li>Na lateral do DevTools, encontre o painel <b>Estilos</b> (<i>Styles</i>). Ele mostra as regras CSS que valem para o elemento selecionado.</li>
+  <li>Clique ao lado de uma propriedade e mude um valor (por exemplo, a cor). Clique num espaço vazio dentro de uma regra e adicione <code>color: tomato</code>.</li>
+  <li>Role até o fim do painel (ou abra a aba <b>Computado</b>/<i>Computed</i>): aparece um desenho do <b>modelo de caixa</b> do elemento, com os números de margin, border, padding e conteúdo.</li>
+  <li>Aperte <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> (no macOS: <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>) para ligar o modo de dispositivo e ver a página com largura de celular.</li>
+</ol>
+<p><b>O que você deve ver:</b> o título mudando de cor na hora; o desenho das quatro camadas da caixa com os valores em pixels, igual ao diagrama desta aula; e, no modo de dispositivo, a página redimensionada. Como na aula 6, tudo volta ao normal ao recarregar.</p></div>
+
+<div class="atividade" data-id="web-redes/07-at2"><b>Atividade no computador · Um arquivo CSS de verdade</b>
+<ol>
+  <li>Na pasta <code>minha-pagina</code> da aula 6, crie um arquivo <code>estilo.css</code>.</li>
+  <li>No <code>&lt;head&gt;</code> do <code>index.html</code>, adicione a meta viewport e o link para o CSS:
+<pre><code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;link rel="stylesheet" href="estilo.css"&gt;</code></pre></li>
+  <li>Escreva no <code>estilo.css</code> regras para o <code>body</code> (fonte, cor de fundo, <code>max-width: 720px</code> e <code>margin: 0 auto</code> para centralizar) e para os títulos. Salve os dois arquivos e recarregue o navegador.</li>
+</ol>
+<p><b>O que você deve ver:</b> a página com o novo visual, com o conteúdo centralizado numa coluna. Se nada mudou, confira se o nome no <code>href</code> é exatamente igual ao nome do arquivo (maiúsculas contam) e se os dois estão na mesma pasta. No DevTools, aba Rede, recarregue: a requisição para <code>estilo.css</code> deve aparecer (num arquivo local, sem o código de status HTTP).</p></div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=229xfk3EEM8" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/229xfk3EEM8/hqdefault.jpg" alt="" loading="lazy"><span>CSS (Cascading Style Sheets) // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=3ZFYXkzXhqE" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/3ZFYXkzXhqE/hqdefault.jpg" alt="" loading="lazy"><span>Modelo de Caixas: primeiros passos - @Curso em Vídeo HTML5 e CSS3<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=WcGPSeuJDJ0" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/WcGPSeuJDJ0/hqdefault.jpg" alt="" loading="lazy"><span>Responsividade para sites - @Curso em Vídeo HTML5 e CSS3<small>Curso em Vídeo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Core/Styling_basics/Box_model" target="_blank" rel="noopener">O modelo de caixa (MDN, em português)</a></li>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Web/CSS/Guides/Flexible_box_layout/Basic_concepts" target="_blank" rel="noopener">Conceitos básicos do flexbox (MDN, em português)</a></li>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Web/CSS/Guides/Media_queries/Using" target="_blank" rel="noopener">Usando media queries (MDN, em português)</a></li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="O ponto indica classe: .card atinge todos os elementos com class=&quot;card&quot;. A cerquilha (#) é para id.">
+  <div class="q">1. Qual seletor atinge todos os elementos com <code>class="card"</code>?</div>
+  <button class="op"><code>card</code></button>
+  <button class="op"><code>#card</code></button>
+  <button class="op"><code>.card</code></button>
+  <button class="op"><code>*card</code></button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O padding é o espaço interno, entre o conteúdo e a borda. A margin é o espaço externo, fora da borda.">
+  <div class="q">2. Qual a diferença entre <code>padding</code> e <code>margin</code>?</div>
+  <button class="op">Padding é o espaço de dentro da borda; margin, o de fora</button>
+  <button class="op">Padding é o espaço de fora da borda; margin, o de dentro</button>
+  <button class="op">Padding muda a cor do texto; margin muda a cor do fundo</button>
+  <button class="op">Não há diferença: são dois nomes para a mesma coisa</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="display: flex vai no elemento pai, e organiza em linha os seus filhos diretos.">
+  <div class="q">3. Para colocar três cards lado a lado com flexbox, onde vai o <code>display: flex</code>?</div>
+  <button class="op">Em cada um dos três cards, separadamente</button>
+  <button class="op">Só no primeiro card, que puxa os outros</button>
+  <button class="op">No body, sempre, para valer na página toda</button>
+  <button class="op">No elemento pai que contém os três cards</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Com content-box (o padrão), o width é só do conteúdo: 200 + 2×10 de padding + 2×2 de borda = 224px.">
+  <div class="q">4. Uma caixa tem <code>width: 200px</code>, <code>padding: 10px</code> e <code>border: 2px</code>, sem <code>box-sizing</code>. Quanto ela ocupa de largura?</div>
+  <button class="op">200px</button>
+  <button class="op">224px</button>
+  <button class="op">212px</button>
+  <button class="op">188px</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Regras dentro de @media (max-width: 600px) só valem quando a largura da tela é de até 600px.">
+  <div class="q">5. Quando valem as regras dentro de <code>@media (max-width: 600px) { ... }</code>?</div>
+  <button class="op">Sempre, em qualquer tamanho de tela</button>
+  <button class="op">Só em telas com mais de 600px de largura</button>
+  <button class="op">Só em telas com até 600px de largura</button>
+  <button class="op">Só quando a página é impressa no papel</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_plataforma/html-lab.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

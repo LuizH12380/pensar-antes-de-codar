@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DNS: os nomes da internet · Web e redes</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+  table.tab { border-collapse: collapse; margin: .6rem 0 1rem; width: 100%; }
+  table.tab th, table.tab td { border: 1px solid #ccd; padding: .35rem .6rem; text-align: left; vertical-align: top; }
+  table.tab th { background: #E3EEF0; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Web e redes · Aula 3 de 8</p>
+  <h1>DNS: os nomes da internet</h1>
+  <p class="lead">Na aula passada você viu que os pacotes viajam até um endereço IP. Mas ninguém digita <code>200.160.2.3</code> no navegador: a gente digita <code>registro.br</code>. Nesta aula você vai entender quem faz essa tradução, como ela funciona e vai consultar o DNS pelo terminal.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#problema">O problema: pessoas gostam de nomes</a></li>
+    <li><a href="#hierarquia">Um nome lido da direita para a esquerda</a></li>
+    <li><a href="#consulta">Como uma consulta acontece</a></li>
+    <li><a href="#cache">Cache: lembrar para não perguntar de novo</a></li>
+    <li><a href="#registros">Tipos de registro: A, AAAA, CNAME e MX</a></li>
+    <li><a href="#dominio">Quem é dono de um nome</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="problema">1. O problema: pessoas gostam de nomes</h2>
+<p>Computadores se encontram por IP. Pessoas lembram de nomes. O <b>DNS</b> (<i>Domain Name System</i>, sistema de nomes de domínio) é o serviço que <b>traduz um nome em um endereço IP</b>. Esse processo se chama <b>resolver</b> o nome.</p>
+<p>Quando você digita <code>registro.br</code> e aperta Enter, antes de qualquer outra coisa o navegador pergunta ao DNS: “qual é o IP de registro.br?”. A resposta é <code>200.160.2.3</code> (e também um IPv6). Só então o pedido da página é enviado.</p>
+
+<div class="analogia"><b>Analogia</b>
+O DNS é a agenda de contatos do celular. Você toca em “Mãe” e o celular disca o número certo. Você não precisa decorar números; só os nomes. E se a sua mãe trocar de número, você atualiza a agenda e continua tocando em “Mãe”. Do mesmo jeito, um site pode mudar de servidor (e de IP) sem você perceber.</div>
+
+<h2 id="hierarquia">2. Um nome lido da direita para a esquerda</h2>
+<p>Um nome como <code>www.exemplo.com.br</code> é organizado em níveis, separados por ponto. Ele é lido <b>da direita para a esquerda</b>, do mais geral para o mais específico:</p>
+<table class="tab">
+  <tr><th>Parte</th><th>Nome do nível</th><th>Quem cuida</th></tr>
+  <tr><td>(um ponto invisível no fim)</td><td><b>Raiz</b></td><td>Os servidores raiz, espalhados pelo mundo</td></tr>
+  <tr><td><code>br</code></td><td><b>Domínio de topo</b> (TLD)</td><td>No caso do <code>.br</code>, o Registro.br</td></tr>
+  <tr><td><code>com.br</code></td><td>Segundo nível</td><td>Também o Registro.br</td></tr>
+  <tr><td><code>exemplo.com.br</code></td><td><b>Domínio</b></td><td>Quem registrou o nome</td></tr>
+  <tr><td><code>www.exemplo.com.br</code></td><td><b>Subdomínio</b></td><td>O dono do domínio cria quantos quiser</td></tr>
+</table>
+<p>Outros domínios de topo conhecidos: <code>.com</code>, <code>.org</code>, <code>.net</code>, <code>.pt</code> (Portugal), <code>.gov.br</code> (governo brasileiro).</p>
+
+<div class="ideia"><b>Ideia central</b>
+Ninguém guarda todos os nomes do mundo. Cada nível só sabe <b>quem cuida do nível de baixo</b>. A raiz sabe quem cuida do <code>.br</code>; o <code>.br</code> sabe quem cuida de <code>exemplo.com.br</code>; e o servidor de <code>exemplo.com.br</code> sabe o IP de <code>www.exemplo.com.br</code>.</div>
+
+<h2 id="consulta">3. Como uma consulta acontece</h2>
+<p>O seu computador não sai perguntando para a raiz sozinho. Ele pergunta a um <b>resolvedor DNS</b>, normalmente oferecido pelo seu provedor de internet (ou um público, como o do Google ou da Cloudflare). O resolvedor faz o trabalho de ir de nível em nível:</p>
+<figure>
+  <img src="assets/dns.svg" alt="Diagrama de sequência. O navegador pergunta ao resolvedor DNS do provedor qual o IP de www.exemplo.com.br. O resolvedor olha o cache primeiro. Se não souber, pergunta ao servidor raiz quem cuida de .br e recebe a indicação do servidor do .br; pergunta ao servidor do .br quem cuida de exemplo.com.br e recebe a indicação do servidor do exemplo.com.br; pergunta a esse servidor o IP e recebe 203.0.113.10. Por fim, devolve 203.0.113.10 ao navegador e guarda a resposta no cache.">
+  <figcaption>Uma resolução DNS completa: o resolvedor desce da raiz até o servidor que conhece a resposta, e guarda o resultado no cache.</figcaption>
+</figure>
+<p>Tudo isso costuma levar alguns milissegundos. E na maioria das vezes nem acontece por inteiro, por causa do cache.</p>
+
+<h2 id="cache">4. Cache: lembrar para não perguntar de novo</h2>
+<p><b>Cache</b> é uma memória temporária de respostas recentes. O navegador, o sistema operacional e o resolvedor guardam as respostas do DNS por um tempo. Se você abriu o site há pouco, a resposta já está guardada e a página abre mais rápido.</p>
+<p>Cada resposta vem com um prazo de validade chamado <b>TTL</b> (<i>Time To Live</i>, tempo de vida), em segundos. Um TTL de 3600 quer dizer: “pode guardar esta resposta por uma hora”. Depois disso, pergunta-se de novo.</p>
+
+<div class="armadilha"><b>Armadilhas comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>“Mudei o DNS do meu site e não mudou nada!”</b> Muitas vezes é o cache: computadores pelo mundo ainda têm a resposta antiga guardada até o TTL vencer. Espere um pouco.</li>
+  <li><b>Achar que o DNS guarda a página.</b> O DNS só devolve o endereço (IP). Quem entrega a página é o servidor web.</li>
+  <li><b>Confundir domínio com hospedagem.</b> O domínio é o <i>nome</i> (registrado num registro como o Registro.br). A hospedagem é o <i>servidor</i> onde os arquivos do site ficam. São coisas diferentes, que muitas vezes são contratadas em lugares diferentes.</li>
+</ul></div>
+
+<h2 id="registros">5. Tipos de registro: A, AAAA, CNAME e MX</h2>
+<p>O DNS não guarda só IPs de sites. Cada informação é um <b>registro</b>, e cada registro tem um tipo. Os mais comuns:</p>
+<table class="tab">
+  <tr><th>Tipo</th><th>O que diz</th><th>Exemplo</th></tr>
+  <tr><td><b>A</b></td><td>O endereço <b>IPv4</b> do nome</td><td><code>registro.br → 200.160.2.3</code></td></tr>
+  <tr><td><b>AAAA</b></td><td>O endereço <b>IPv6</b> do nome</td><td><code>registro.br → 2001:12ff:0:2::3</code></td></tr>
+  <tr><td><b>CNAME</b></td><td>Um <b>apelido</b>: “este nome é outro nome”</td><td><code>www.github.com → github.com</code></td></tr>
+  <tr><td><b>MX</b></td><td>Qual servidor recebe os <b>e-mails</b> do domínio</td><td>e-mails para <code>@registro.br</code> vão para <code>clone.registro.br</code></td></tr>
+</table>
+<p>Por que “AAAA”? Porque um IPv6 é quatro vezes maior que um IPv4 (128 bits contra 32). Existem outros tipos, como <b>NS</b> (quais servidores cuidam do domínio) e <b>TXT</b> (textos usados para verificações), mas esses quatro já explicam o dia a dia.</p>
+
+<h2 id="dominio">6. Quem é dono de um nome</h2>
+<p>Para ter um domínio próprio, como <code>meunome.com.br</code>, você <b>registra</b> o nome e paga uma taxa anual. Domínios <code>.br</code> são registrados no <a href="https://registro.br/" target="_blank" rel="noopener">Registro.br</a>, mantido pelo NIC.br. No site dele dá para consultar se um nome está livre.</p>
+<p>Na aula 8 você vai publicar uma página no GitHub Pages, que dá um endereço gratuito no formato <code>seu-usuario.github.io</code>. Repare: é um subdomínio de <code>github.io</code>.</p>
+
+<h2 id="praticar">7. Pratique</h2>
+
+<div class="py" data-id="web-redes/03-ex1" data-titulo="Exercício 1 · Os níveis de um nome">
+  <p class="py-enunciado">Escreva a função <code>niveis(nome)</code> que recebe um nome como <code>"www.exemplo.com.br"</code> e devolve a lista de níveis <b>do mais geral para o mais específico</b>:<br>
+  <code>['br', 'com.br', 'exemplo.com.br', 'www.exemplo.com.br']</code></p>
+  <textarea class="py-codigo">def niveis(nome):
+    partes = nome.split(".")   # ['www', 'exemplo', 'com', 'br']
+    resultado = []
+    # monte do fim para o começo: 'br', depois 'com.br', depois 'exemplo.com.br'...
+    return resultado
+
+print(niveis("www.exemplo.com.br"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert niveis("www.exemplo.com.br") == ['br', 'com.br', 'exemplo.com.br', 'www.exemplo.com.br'], f"niveis('www.exemplo.com.br') devolveu {niveis('www.exemplo.com.br')}"
+assert niveis("github.com") == ['com', 'github.com'], "niveis('github.com') deveria devolver ['com', 'github.com']"
+assert niveis("org") == ['org'], "niveis('org') deveria devolver ['org']"
+  </script>
+  <details><summary>Dica</summary><p>Comece com <code>atual = ""</code>. Percorra <code>reversed(partes)</code>: se <code>atual</code> estiver vazio, ele vira a parte; senão, vira <code>parte + "." + atual</code>. Adicione cada <code>atual</code> no resultado.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def niveis(nome):
+    partes = nome.split(".")
+    resultado = []
+    atual = ""
+    for parte in reversed(partes):
+        if atual == "":
+            atual = parte
+        else:
+            atual = parte + "." + atual
+        resultado.append(atual)
+    return resultado
+
+print(niveis("www.exemplo.com.br"))</code></pre></details>
+</div>
+
+<div class="py" data-id="web-redes/03-ex2" data-titulo="Exercício 2 · Um DNS de brinquedo">
+  <p class="py-enunciado">O dicionário <code>zona</code> guarda registros do tipo A. Escreva a função <code>resolver(nome)</code> que devolve o IP do nome ou o texto <code>"NXDOMAIN"</code> se o nome não existir (é assim que o DNS responde “esse nome não existe”).</p>
+  <textarea class="py-codigo">zona = {
+    "exemplo.com.br": "203.0.113.10",
+    "loja.exemplo.com.br": "203.0.113.20",
+    "blog.exemplo.com.br": "198.51.100.7",
+}
+
+def resolver(nome):
+    pass
+
+print(resolver("loja.exemplo.com.br"))
+print(resolver("nada.exemplo.com.br"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert resolver("exemplo.com.br") == "203.0.113.10", "resolver('exemplo.com.br') deveria devolver '203.0.113.10'"
+assert resolver("blog.exemplo.com.br") == "198.51.100.7", "resolver('blog.exemplo.com.br') deveria devolver '198.51.100.7'"
+assert resolver("nada.exemplo.com.br") == "NXDOMAIN", "Para um nome que não existe, devolva 'NXDOMAIN'"
+  </script>
+  <details><summary>Dica</summary><p><code>zona.get(nome, "NXDOMAIN")</code> resolve em uma linha.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>zona = {
+    "exemplo.com.br": "203.0.113.10",
+    "loja.exemplo.com.br": "203.0.113.20",
+    "blog.exemplo.com.br": "198.51.100.7",
+}
+
+def resolver(nome):
+    return zona.get(nome, "NXDOMAIN")
+
+print(resolver("loja.exemplo.com.br"))
+print(resolver("nada.exemplo.com.br"))</code></pre></details>
+</div>
+
+<div class="py" data-id="web-redes/03-ex3" data-titulo="Exercício 3 · Seguindo o apelido (CNAME)">
+  <p class="py-enunciado">Agora a zona tem registros <code>A</code> e <code>CNAME</code>. Cada valor é um par <code>(tipo, valor)</code>. Escreva <code>resolver(nome)</code> que, se encontrar um CNAME, <b>segue o apelido</b> até chegar num registro A e devolve o IP. Se em algum momento o nome não existir, devolva <code>"NXDOMAIN"</code>.<br>
+  Exemplo: <code>www.exemplo.com.br</code> → CNAME <code>exemplo.com.br</code> → A <code>203.0.113.10</code>.</p>
+  <textarea class="py-codigo">zona = {
+    "exemplo.com.br": ("A", "203.0.113.10"),
+    "www.exemplo.com.br": ("CNAME", "exemplo.com.br"),
+    "site.exemplo.com.br": ("CNAME", "www.exemplo.com.br"),
+    "velho.exemplo.com.br": ("CNAME", "sumiu.exemplo.com.br"),
+}
+
+def resolver(nome):
+    # repita: procure o nome; se for A, devolva o IP; se for CNAME, troque o nome e continue
+    pass
+
+print(resolver("site.exemplo.com.br"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert resolver("exemplo.com.br") == "203.0.113.10", "resolver('exemplo.com.br') deveria devolver o IP direto"
+assert resolver("www.exemplo.com.br") == "203.0.113.10", "www.exemplo.com.br é um apelido de exemplo.com.br: deveria devolver 203.0.113.10"
+assert resolver("site.exemplo.com.br") == "203.0.113.10", "site → www → exemplo.com.br: deveria devolver 203.0.113.10"
+assert resolver("velho.exemplo.com.br") == "NXDOMAIN", "velho aponta para um nome que não existe: deveria devolver 'NXDOMAIN'"
+assert resolver("outro.com.br") == "NXDOMAIN", "Nome inexistente: deveria devolver 'NXDOMAIN'"
+  </script>
+  <details><summary>Dica</summary><p>Use <code>while True:</code>. Dentro: se <code>nome not in zona</code>, devolva <code>"NXDOMAIN"</code>. Pegue <code>tipo, valor = zona[nome]</code>. Se o tipo for <code>"A"</code>, devolva <code>valor</code>; senão, faça <code>nome = valor</code> e o laço continua.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>zona = {
+    "exemplo.com.br": ("A", "203.0.113.10"),
+    "www.exemplo.com.br": ("CNAME", "exemplo.com.br"),
+    "site.exemplo.com.br": ("CNAME", "www.exemplo.com.br"),
+    "velho.exemplo.com.br": ("CNAME", "sumiu.exemplo.com.br"),
+}
+
+def resolver(nome):
+    while True:
+        if nome not in zona:
+            return "NXDOMAIN"
+        tipo, valor = zona[nome]
+        if tipo == "A":
+            return valor
+        nome = valor
+
+print(resolver("site.exemplo.com.br"))</code></pre></details>
+</div>
+
+<div class="py" data-id="web-redes/03-ex4" data-titulo="Exercício 4 · Um resolvedor com cache">
+  <p class="py-enunciado">Simule o cache. A função <code>consultar_servidor(nome)</code> (já pronta) representa a viagem demorada até os servidores DNS e conta quantas vezes foi chamada. Escreva <code>resolver(nome)</code> que primeiro olha o dicionário <code>cache</code>; se o nome estiver lá, devolve direto; se não, chama <code>consultar_servidor</code>, <b>guarda a resposta no cache</b> e devolve.<br>
+  Resolvendo <code>a.com</code>, <code>b.com</code>, <code>a.com</code>, <code>a.com</code>, o servidor deve ser consultado só <b>2 vezes</b>.</p>
+  <textarea class="py-codigo">zona = {"a.com": "192.0.2.1", "b.com": "192.0.2.2"}
+consultas = 0
+cache = {}
+
+def consultar_servidor(nome):
+    global consultas
+    consultas = consultas + 1
+    return zona.get(nome, "NXDOMAIN")
+
+def resolver(nome):
+    # olhe o cache antes de consultar o servidor
+    pass
+
+for n in ["a.com", "b.com", "a.com", "a.com"]:
+    print(n, "->", resolver(n))
+print("Consultas ao servidor:", consultas)</textarea>
+  <script type="text/x-python" class="py-testes">
+assert "Consultas ao servidor: 2" in saida, "Com o cache, o servidor deveria ser consultado só 2 vezes."
+assert cache == {"a.com": "192.0.2.1", "b.com": "192.0.2.2"}, f"O cache deveria terminar com a.com e b.com, mas ficou {cache}"
+antes = consultas
+assert resolver("b.com") == "192.0.2.2" and consultas == antes, "Um nome que já está no cache não deve consultar o servidor de novo."
+  </script>
+  <details><summary>Dica</summary><p><code>if nome in cache: return cache[nome]</code>. Senão: <code>ip = consultar_servidor(nome)</code>, depois <code>cache[nome] = ip</code> e <code>return ip</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>zona = {"a.com": "192.0.2.1", "b.com": "192.0.2.2"}
+consultas = 0
+cache = {}
+
+def consultar_servidor(nome):
+    global consultas
+    consultas = consultas + 1
+    return zona.get(nome, "NXDOMAIN")
+
+def resolver(nome):
+    if nome in cache:
+        return cache[nome]
+    ip = consultar_servidor(nome)
+    cache[nome] = ip
+    return ip
+
+for n in ["a.com", "b.com", "a.com", "a.com"]:
+    print(n, "->", resolver(n))
+print("Consultas ao servidor:", consultas)</code></pre></details>
+</div>
+
+<div class="atividade" data-id="web-redes/03-at1"><b>Atividade no terminal · Consulte o DNS com nslookup</b>
+<p>O <code>nslookup</code> existe no Windows, no macOS e no Linux. Abra o terminal e rode:</p>
+<pre><code>nslookup registro.br</code></pre>
+<p><b>O que você deve ver:</b> primeiro o “Server”/“Servidor” (o resolvedor que respondeu, muitas vezes o IP do seu roteador ou do provedor). Depois, em “Non-authoritative answer” / “Resposta não autoritativa”, o nome e os endereços: <code>200.160.2.3</code> (IPv4) e <code>2001:12ff:0:2::3</code> (IPv6). “Não autoritativa” quer dizer que a resposta veio de um resolvedor (talvez do cache), e não do servidor dono do domínio.</p>
+<p>Agora peça os servidores de e-mail (registro MX):</p>
+<pre><code>nslookup -type=mx registro.br</code></pre>
+<p>Você deve ver uma linha com <code>mail exchanger = 1 clone.registro.br</code> (o número antes do nome é a prioridade). Teste também <code>nslookup -type=mx gmail.com</code>: aparecem vários servidores, com prioridades diferentes.</p></div>
+
+<div class="atividade" data-id="web-redes/03-at2"><b>Atividade no terminal · dig, CNAME e TTL (macOS e Linux)</b>
+<p>O <code>dig</code> mostra mais detalhes. Ele já vem no macOS e na maioria dos Linux (se faltar no Ubuntu/Debian: <code>sudo apt install dnsutils</code>). No Windows, pule para o fim desta atividade.</p>
+<pre><code>dig www.github.com +noall +answer</code></pre>
+<p><b>O que você deve ver:</b> duas linhas. A primeira diz que <code>www.github.com.</code> é um <b>CNAME</b> de <code>github.com.</code>; a segunda dá o registro <b>A</b> de <code>github.com.</code> com um IPv4. O número na segunda coluna é o <b>TTL</b> em segundos. Rode o mesmo comando de novo depois de alguns segundos: o TTL diminui, porque a resposta está vindo do cache e o prazo está correndo.</p>
+<p>Experimente também:</p>
+<ul>
+  <li><code>dig registro.br AAAA +short</code> (só o IPv6)</li>
+  <li><code>dig registro.br MX +short</code> (só o servidor de e-mail)</li>
+  <li><code>dig nome-que-nao-existe-123.com.br</code> e procure <code>status: NXDOMAIN</code> no cabeçalho da resposta.</li>
+</ul>
+<p><b>No Windows</b>, o equivalente para ver o CNAME é <code>nslookup www.github.com</code>: a resposta mostra o nome <code>github.com</code> e, em “Aliases”, o apelido <code>www.github.com</code>.</p></div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=ACGuo26MswI" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/ACGuo26MswI/hqdefault.jpg" alt="" loading="lazy"><span>Como funciona a Internet? Parte 3: DNS<small>NICbrvideos · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=shEoRtaB6dE" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/shEoRtaB6dE/hqdefault.jpg" alt="" loading="lazy"><span>DNS // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=RFHSt1PCy0k" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/RFHSt1PCy0k/hqdefault.jpg" alt="" loading="lazy"><span>O que é domínio e hospedagem? - @Curso em Vídeo HTML5 e CSS3<small>Curso em Vídeo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_domain_name" target="_blank" rel="noopener">O que é um nome de domínio? (MDN, em português)</a></li>
+  <li><a href="https://registro.br/" target="_blank" rel="noopener">Registro.br</a>: consulte se um domínio <code>.br</code> está disponível.</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="0" data-porque="O DNS traduz nomes de domínio em endereços IP. Quem entrega a página é o servidor web.">
+  <div class="q">1. Qual é o trabalho principal do DNS?</div>
+  <button class="op">Traduzir nomes de domínio em endereços IP</button>
+  <button class="op">Guardar uma cópia das páginas dos sites</button>
+  <button class="op">Criptografar a conexão entre navegador e site</button>
+  <button class="op">Escolher o caminho dos pacotes entre roteadores</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O nome é lido da direita para a esquerda: br é o domínio de topo, depois com.br, depois exemplo.com.br.">
+  <div class="q">2. Em <code>loja.exemplo.com.br</code>, qual parte é o domínio de topo (TLD)?</div>
+  <button class="op"><code>loja</code></button>
+  <button class="op"><code>exemplo</code></button>
+  <button class="op"><code>br</code></button>
+  <button class="op"><code>com</code></button>
+</div>
+<div class="quiz" data-certa="3" data-porque="O registro MX indica qual servidor recebe os e-mails do domínio.">
+  <div class="q">3. Qual registro diz para onde vão os e-mails de um domínio?</div>
+  <button class="op">O registro A</button>
+  <button class="op">O registro AAAA</button>
+  <button class="op">O registro CNAME</button>
+  <button class="op">O registro MX</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O CNAME é um apelido: diz que um nome é, na verdade, outro nome, que depois é resolvido.">
+  <div class="q">4. <code>www.github.com</code> tem um registro CNAME apontando para <code>github.com</code>. O que isso significa?</div>
+  <button class="op">Que www.github.com tem um IPv6 em vez de IPv4</button>
+  <button class="op">Que www.github.com é um apelido de github.com</button>
+  <button class="op">Que os e-mails de www.github.com vão para github.com</button>
+  <button class="op">Que www.github.com está fora do ar no momento</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="As respostas ficam no cache até o TTL vencer. Até lá, muitos computadores ainda usam o IP antigo.">
+  <div class="q">5. Você mudou o IP do seu site no DNS, mas algumas pessoas ainda caem no servidor antigo. Por quê?</div>
+  <button class="op">Porque o DNS só atualiza uma vez por ano</button>
+  <button class="op">Porque o navegador delas não aceita IPs novos</button>
+  <button class="op">Porque a resposta antiga ainda está em cache até o TTL vencer</button>
+  <button class="op">Porque o registro MX ainda aponta para o servidor velho</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

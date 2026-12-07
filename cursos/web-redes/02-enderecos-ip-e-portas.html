@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Endereços IP e portas · Web e redes</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+  table.tab { border-collapse: collapse; margin: .6rem 0 1rem; width: 100%; }
+  table.tab th, table.tab td { border: 1px solid #ccd; padding: .35rem .6rem; text-align: left; }
+  table.tab th { background: #E3EEF0; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Web e redes · Aula 2 de 8</p>
+  <h1>Endereços IP e portas</h1>
+  <p class="lead">Na aula passada os pacotes viajavam “com o endereço de destino”. Agora você vai ver que endereço é esse (o IP), a diferença entre IPv4 e IPv6, entre IP público e privado, o que o roteador de casa faz e para que servem as portas. No fim, você vai rodar um servidor no seu próprio computador.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#ip">O que é um endereço IP</a></li>
+    <li><a href="#ipv4">IPv4: quatro números</a></li>
+    <li><a href="#ipv6">IPv6: a versão com muito mais endereços</a></li>
+    <li><a href="#privado">IP público e IP privado</a></li>
+    <li><a href="#nat">O roteador de casa (NAT)</a></li>
+    <li><a href="#portas">Portas: qual programa vai atender</a></li>
+    <li><a href="#localhost">localhost: o seu próprio computador</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="ip">1. O que é um endereço IP</h2>
+<p>Todo aparelho conectado a uma rede precisa de um endereço para receber pacotes. Esse endereço se chama <b>endereço IP</b>. IP vem de <i>Internet Protocol</i>, o protocolo (o acordo) que define como os pacotes são endereçados e entregues.</p>
+<p>Um endereço IP tem esta cara: <code>192.168.0.10</code>. É com ele que os roteadores sabem para onde mandar cada pacote.</p>
+
+<div class="analogia"><b>Analogia</b>
+O IP é como o endereço de uma casa numa carta: rua, número, cidade. O carteiro (roteador) não sabe quem mora lá nem o que tem na carta; só olha o endereço e encaminha para o próximo centro de distribuição.</div>
+
+<h2 id="ipv4">2. IPv4: quatro números</h2>
+<p>A versão mais conhecida é o <b>IPv4</b> (versão 4). Ele é formado por <b>quatro números separados por ponto</b>, e cada número vai de <b>0 a 255</b>:</p>
+<ul>
+  <li><code>8.8.8.8</code> é válido.</li>
+  <li><code>200.160.2.3</code> é válido.</li>
+  <li><code>192.168.1.300</code> <b>não</b> é válido: 300 passa de 255.</li>
+  <li><code>10.0.1</code> <b>não</b> é válido: tem só três partes.</li>
+</ul>
+<p>Por que 255? Cada parte é guardada em 8 bits (8 “zeros ou uns”), e 8 bits conseguem representar de 0 a 255. Quatro partes de 8 bits dão 32 bits, o que permite cerca de <b>4,3 bilhões</b> de endereços diferentes.</p>
+<p>Parece muito, mas hoje há mais aparelhos conectados do que pessoas no planeta. Os endereços IPv4 novos praticamente acabaram, e foi por isso que surgiu o IPv6.</p>
+
+<h2 id="ipv6">3. IPv6: a versão com muito mais endereços</h2>
+<p>O <b>IPv6</b> usa 128 bits em vez de 32. O número de endereços possíveis é tão grande que não acaba tão cedo. Ele é escrito em <b>oito grupos</b> separados por dois-pontos, usando os dígitos 0 a 9 e as letras a a f (isso se chama <b>hexadecimal</b>):</p>
+<pre><code>2001:0db8:0000:0000:0000:0000:0000:0001</code></pre>
+<p>Como é comprido, existem atalhos: zeros à esquerda podem sumir e uma sequência de grupos zerados vira <code>::</code>. O endereço acima pode ser escrito assim:</p>
+<pre><code>2001:db8::1</code></pre>
+<p>Hoje o IPv4 e o IPv6 funcionam ao mesmo tempo. Seu celular provavelmente já tem os dois.</p>
+
+<h2 id="privado">4. IP público e IP privado</h2>
+<p>Nem todo IP é visível na internet inteira. Existem dois tipos:</p>
+<ul>
+  <li><b>IP público</b>: único no mundo, alcançável pela internet. Os servidores dos sites têm IPs públicos.</li>
+  <li><b>IP privado</b>: só vale <b>dentro</b> de uma rede local (sua casa, a escola, a empresa). Milhões de casas usam os mesmos IPs privados ao mesmo tempo, e tudo bem, porque eles não saem da rede local.</li>
+</ul>
+<p>As faixas de IPv4 reservadas para uso privado são:</p>
+<table class="tab">
+  <tr><th>Faixa</th><th>Onde costuma aparecer</th></tr>
+  <tr><td><code>10.0.0.0</code> até <code>10.255.255.255</code></td><td>Empresas, redes grandes, alguns provedores</td></tr>
+  <tr><td><code>172.16.0.0</code> até <code>172.31.255.255</code></td><td>Empresas, máquinas virtuais</td></tr>
+  <tr><td><code>192.168.0.0</code> até <code>192.168.255.255</code></td><td>Quase todo roteador de casa</td></tr>
+</table>
+
+<div class="analogia"><b>Analogia</b>
+Pense num prédio. O endereço da rua (IP público) é único na cidade. Dentro do prédio, os apartamentos têm números como 101, 102, 201 (IPs privados). Existem milhares de “apartamento 101” na cidade, mas dentro de cada prédio o número é único. Quem está de fora só enxerga o endereço do prédio.</div>
+
+<h2 id="nat">5. O roteador de casa (NAT)</h2>
+<p>Normalmente o seu provedor dá <b>um</b> IP público para a sua casa. Mas você tem vários aparelhos. Como todos navegam ao mesmo tempo?</p>
+<p>O roteador de casa faz um truque chamado <b>NAT</b> (<i>Network Address Translation</i>, tradução de endereços de rede). Cada aparelho recebe um IP privado (<code>192.168.0.10</code>, <code>192.168.0.11</code>…). Quando um pacote sai para a internet, o roteador troca o endereço privado pelo IP público da casa e anota numa tabela quem pediu o quê. Quando a resposta chega, ele consulta a tabela e entrega ao aparelho certo.</p>
+<figure>
+  <img src="assets/nat.svg" alt="Três aparelhos com IPs privados (notebook 192.168.0.10, celular 192.168.0.11 e TV 192.168.0.12) ligados ao roteador de casa, que tem o IP interno 192.168.0.1 e um único IP público para fora, ligado à internet.">
+  <figcaption>Dentro de casa, cada aparelho tem um IP privado. Para a internet, a casa toda aparece com um único IP público, graças ao NAT do roteador.</figcaption>
+</figure>
+<p>É como a portaria do prédio: as cartas saem com o endereço do prédio, e o porteiro sabe para qual apartamento entregar a resposta.</p>
+
+<h2 id="portas">6. Portas: qual programa vai atender</h2>
+<p>O IP leva o pacote até o computador certo. Mas dentro dele rodam vários programas ao mesmo tempo: navegador, Spotify, WhatsApp. Como o computador sabe para qual programa entregar?</p>
+<p>Pela <b>porta</b>: um número de 0 a 65535 que identifica o serviço. O endereço completo de uma conversa é <b>IP + porta</b>, escrito assim: <code>200.160.2.3:443</code>.</p>
+<p>Alguns serviços têm portas padrão, que você vai ver muito:</p>
+<table class="tab">
+  <tr><th>Porta</th><th>Serviço</th><th>Para quê</th></tr>
+  <tr><td><code>80</code></td><td>HTTP</td><td>Sites sem criptografia</td></tr>
+  <tr><td><code>443</code></td><td>HTTPS</td><td>Sites com criptografia (o cadeado do navegador)</td></tr>
+  <tr><td><code>22</code></td><td>SSH</td><td>Acessar outro computador pelo terminal, com segurança</td></tr>
+  <tr><td><code>53</code></td><td>DNS</td><td>Traduzir nomes em IPs (próxima aula)</td></tr>
+</table>
+<p>Quando você digita <code>https://registro.br</code>, não escreve a porta porque o navegador já sabe que HTTPS usa a 443. Escrever <code>https://registro.br:443</code> dá no mesmo.</p>
+
+<div class="analogia"><b>Analogia</b>
+O IP é o endereço do prédio; a porta é o número do apartamento (ou do guichê). O pacote chega ao prédio certo pelo IP e ao morador certo pela porta.</div>
+
+<h2 id="localhost">7. localhost: o seu próprio computador</h2>
+<p>Existe um endereço especial que sempre significa “<b>este computador aqui</b>”: <code>127.0.0.1</code> no IPv4 e <code>::1</code> no IPv6. O nome dele é <b>localhost</b>.</p>
+<p>Programadores usam o localhost o tempo todo para testar sites e sistemas no próprio computador antes de publicar. Um endereço como <code>http://localhost:8000</code> quer dizer: “converse com o programa que está na porta 8000 desta máquina”. Nada sai para a internet.</p>
+
+<div class="armadilha"><b>Armadilhas comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Mandar o link do localhost para alguém.</b> <code>http://localhost:8000</code> no computador da sua amiga aponta para o computador <i>dela</i>, não para o seu.</li>
+  <li><b>Achar que <code>192.168.0.10</code> identifica você na internet.</b> Esse IP é privado: só existe dentro da sua casa.</li>
+  <li><b>Achar que o IP é fixo para sempre.</b> Em casa, o IP público costuma mudar de tempos em tempos, e o IP privado pode mudar quando o aparelho reconecta.</li>
+  <li><b>Esquecer a porta.</b> Se o programa está na 8000 e você abre <code>http://localhost</code> (porta 80), não vai encontrar nada.</li>
+</ul></div>
+
+<h2 id="praticar">8. Pratique</h2>
+
+<div class="py" data-id="web-redes/02-ex1" data-titulo="Exercício 1 · Separe IP e porta">
+  <p class="py-enunciado">O endereço <code>"192.168.0.1:8080"</code> junta IP e porta com dois-pontos. Separe as duas partes: guarde o IP (texto) em <code>ip</code> e a porta (como <b>número inteiro</b>) em <code>porta</code>. Imprima <code>IP: 192.168.0.1</code> e, na linha de baixo, <code>Porta: 8080</code>.</p>
+  <textarea class="py-codigo">endereco = "192.168.0.1:8080"
+
+partes = endereco.split(":")
+# partes agora é uma lista com dois textos
+ip = ___
+porta = ___
+
+print("IP:", ip)
+print("Porta:", porta)</textarea>
+  <script type="text/x-python" class="py-testes">
+assert ip == "192.168.0.1", f"ip deveria ser '192.168.0.1', mas é {ip!r}"
+assert porta == 8080 and type(porta) is int, f"porta deveria ser o número inteiro 8080 (use int()), mas é {porta!r}"
+linhas = [l.strip() for l in saida.strip().splitlines()]
+assert linhas == ["IP: 192.168.0.1", "Porta: 8080"], "A saída deve ter as linhas: IP: 192.168.0.1 / Porta: 8080"
+  </script>
+  <details><summary>Dica</summary><p><code>partes[0]</code> é o IP e <code>partes[1]</code> é a porta, ainda como texto. Converta com <code>int(...)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>endereco = "192.168.0.1:8080"
+
+partes = endereco.split(":")
+ip = partes[0]
+porta = int(partes[1])
+
+print("IP:", ip)
+print("Porta:", porta)</code></pre></details>
+</div>
+
+<div class="py" data-id="web-redes/02-ex2" data-titulo="Exercício 2 · Qual serviço usa esta porta?">
+  <p class="py-enunciado">Escreva a função <code>servico(porta)</code> que devolve <code>"HTTP"</code> para 80, <code>"HTTPS"</code> para 443, <code>"SSH"</code> para 22, <code>"DNS"</code> para 53 e <code>"desconhecido"</code> para qualquer outra porta. Use um <b>dicionário</b>.</p>
+  <textarea class="py-codigo">portas_padrao = {
+    80: "HTTP",
+    # complete com 443, 22 e 53
+}
+
+def servico(porta):
+    # devolva o nome do serviço ou "desconhecido"
+    pass
+
+print(servico(443))
+print(servico(3000))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert servico(80) == "HTTP", "servico(80) deveria devolver 'HTTP'"
+assert servico(443) == "HTTPS", "servico(443) deveria devolver 'HTTPS'"
+assert servico(22) == "SSH", "servico(22) deveria devolver 'SSH'"
+assert servico(53) == "DNS", "servico(53) deveria devolver 'DNS'"
+assert servico(3000) == "desconhecido", "servico(3000) deveria devolver 'desconhecido'"
+assert servico(8080) == "desconhecido", "servico(8080) deveria devolver 'desconhecido'"
+  </script>
+  <details><summary>Dica</summary><p>O método <code>get</code> do dicionário aceita um valor padrão: <code>portas_padrao.get(porta, "desconhecido")</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>portas_padrao = {
+    80: "HTTP",
+    443: "HTTPS",
+    22: "SSH",
+    53: "DNS",
+}
+
+def servico(porta):
+    return portas_padrao.get(porta, "desconhecido")
+
+print(servico(443))
+print(servico(3000))</code></pre></details>
+</div>
+
+<div class="py" data-id="web-redes/02-ex3" data-titulo="Exercício 3 · Esse IPv4 é válido?">
+  <p class="py-enunciado">Escreva a função <code>ipv4_valido(texto)</code> que devolve <code>True</code> se o texto for um IPv4 válido e <code>False</code> se não for. Regras: exatamente <b>4 partes</b> separadas por ponto, cada parte formada só por dígitos, e cada número entre <b>0 e 255</b>.</p>
+  <textarea class="py-codigo">def ipv4_valido(texto):
+    partes = texto.split(".")
+    # 1) se não tiver 4 partes, devolva False
+    # 2) para cada parte: se não for só dígitos (isdigit) ou passar de 255, devolva False
+    # 3) se passou por tudo, devolva True
+    pass
+
+print(ipv4_valido("192.168.0.1"))   # True
+print(ipv4_valido("192.168.1.300")) # False</textarea>
+  <script type="text/x-python" class="py-testes">
+casos = {
+    "192.168.0.1": True, "8.8.8.8": True, "0.0.0.0": True, "255.255.255.255": True,
+    "192.168.1.300": False, "10.0.1": False, "1.2.3.4.5": False, "a.b.c.d": False,
+    "1.2.3.": False, "": False, "12.-1.3.4": False,
+}
+for t, esperado in casos.items():
+    r = ipv4_valido(t)
+    assert r is esperado, f"ipv4_valido({t!r}) deveria devolver {esperado}, mas devolveu {r}"
+  </script>
+  <details><summary>Dica</summary><p><code>"12".isdigit()</code> é <code>True</code>; <code>"".isdigit()</code> e <code>"-1".isdigit()</code> são <code>False</code>. Só depois de saber que é dígito, converta com <code>int()</code> e compare com 255.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def ipv4_valido(texto):
+    partes = texto.split(".")
+    if len(partes) != 4:
+        return False
+    for parte in partes:
+        if not parte.isdigit():
+            return False
+        if int(parte) &gt; 255:
+            return False
+    return True
+
+print(ipv4_valido("192.168.0.1"))   # True
+print(ipv4_valido("192.168.1.300")) # False</code></pre></details>
+</div>
+
+<div class="py" data-id="web-redes/02-ex4" data-titulo="Exercício 4 · Público ou privado?">
+  <p class="py-enunciado">Escreva a função <code>tipo_ip(texto)</code> que recebe um IPv4 válido e devolve <code>"privado"</code> se ele estiver numa das faixas privadas da tabela da seção 4, <code>"localhost"</code> se começar com 127, e <code>"público"</code> nos outros casos.<br>
+  Lembre: a faixa do meio vai de <code>172.16</code> a <code>172.31</code>, então <code>172.20.0.5</code> é privado mas <code>172.40.0.5</code> é público.</p>
+  <textarea class="py-codigo">def tipo_ip(texto):
+    a, b, c, d = [int(x) for x in texto.split(".")]
+    # a é o primeiro número, b o segundo...
+    pass
+
+print(tipo_ip("192.168.0.10"))  # privado
+print(tipo_ip("8.8.8.8"))       # público</textarea>
+  <script type="text/x-python" class="py-testes">
+casos = {
+    "192.168.0.10": "privado", "10.1.2.3": "privado", "172.16.0.1": "privado",
+    "172.31.255.255": "privado", "172.20.0.5": "privado",
+    "172.15.0.1": "público", "172.32.0.1": "público", "172.40.0.5": "público",
+    "8.8.8.8": "público", "200.160.2.3": "público", "192.169.0.1": "público",
+    "127.0.0.1": "localhost",
+}
+for t, esperado in casos.items():
+    r = tipo_ip(t)
+    assert r == esperado, f"tipo_ip({t!r}) deveria devolver {esperado!r}, mas devolveu {r!r}"
+  </script>
+  <details><summary>Dica</summary><p>Teste uma faixa por vez: <code>a == 10</code>; <code>a == 172 and 16 &lt;= b &lt;= 31</code>; <code>a == 192 and b == 168</code>; <code>a == 127</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def tipo_ip(texto):
+    a, b, c, d = [int(x) for x in texto.split(".")]
+    if a == 127:
+        return "localhost"
+    if a == 10:
+        return "privado"
+    if a == 172 and 16 &lt;= b &lt;= 31:
+        return "privado"
+    if a == 192 and b == 168:
+        return "privado"
+    return "público"
+
+print(tipo_ip("192.168.0.10"))  # privado
+print(tipo_ip("8.8.8.8"))       # público</code></pre></details>
+</div>
+
+<div class="atividade" data-id="web-redes/02-at1"><b>Atividade no computador · Descubra seus IPs</b>
+<p><b>1. O IP privado</b> (dentro de casa). Abra o terminal e rode:</p>
+<ul>
+  <li><b>Windows</b>: <code>ipconfig</code>. Procure a linha “Endereço IPv4” do adaptador Wi-Fi ou Ethernet.</li>
+  <li><b>macOS</b>: <code>ipconfig getifaddr en0</code> (no Wi-Fi).</li>
+  <li><b>Linux</b>: <code>ip addr</code>. Procure a linha que começa com <code>inet</code> no adaptador <code>wlan0</code>, <code>wlp…</code> ou <code>eth0</code>/<code>enp…</code>.</li>
+</ul>
+<p><b>O que você deve ver:</b> um IP que, muito provavelmente, começa com <code>192.168.</code> ou <code>10.</code>. Use a função do Exercício 4 para confirmar: ele é privado.</p>
+<p><b>2. O IP público</b> (como a internet vê sua casa). Abra <a href="https://test-ipv6.com/" target="_blank" rel="noopener">test-ipv6.com</a> no navegador.</p>
+<p><b>O que você deve ver:</b> o seu endereço IPv4 público (diferente do privado do passo 1) e, se o seu provedor já oferece, um endereço IPv6, com vários grupos separados por <code>:</code>. Se você testar no celular usando o Wi-Fi de casa, o IP público será o mesmo do computador: é o NAT em ação.</p></div>
+
+<div class="atividade" data-id="web-redes/02-at2"><b>Atividade no computador · Um servidor no localhost</b>
+<p>Você vai transformar o seu computador num servidor web por alguns minutos. Precisa ter o Python instalado no computador (no Windows, use <code>python</code> no lugar de <code>python3</code>).</p>
+<ol>
+  <li>Crie uma pasta nova e vazia, por exemplo <code>teste-servidor</code>, e coloque dentro um arquivo de texto qualquer, como <code>oi.txt</code> com a frase “Olá do meu servidor”.</li>
+  <li>Abra o terminal <b>dentro dessa pasta</b> e rode: <code>python3 -m http.server 8000 --bind 127.0.0.1</code></li>
+  <li>No navegador, abra <code>http://localhost:8000</code></li>
+  <li>Quando terminar, volte ao terminal e aperte <kbd>Ctrl</kbd>+<kbd>C</kbd> para desligar o servidor.</li>
+</ol>
+<p><b>O que você deve ver:</b> no navegador, uma lista com o arquivo <code>oi.txt</code>; clicando nele, aparece a frase. No terminal, a cada clique surge uma linha com <code>"GET / HTTP/1.1" 200</code>: é o seu servidor registrando os pedidos (você vai entender esse <code>GET</code> e esse <code>200</code> na aula 4). Teste também <code>http://localhost:8001</code>: como não há nada na porta 8001, o navegador mostra um erro de conexão.</p>
+<p><b>Cuidado:</b> esse servidor mostra todos os arquivos da pasta onde foi aberto. Por isso use uma pasta vazia e o <code>--bind 127.0.0.1</code>, que deixa o servidor visível só para o seu computador.</p></div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=HNQD0qJ0TC4" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/HNQD0qJ0TC4/hqdefault.jpg" alt="" loading="lazy"><span>Como funciona a Internet? Parte 1: O protocolo IP<small>NICbrvideos · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=JAD4M7j_tQg" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/JAD4M7j_tQg/hqdefault.jpg" alt="" loading="lazy"><span>Entenda o que é o endereço IP<small>DicionarioTec · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Glossary/IP_Address" target="_blank" rel="noopener">Endereço IP (glossário da MDN, em português)</a></li>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Glossary/Port" target="_blank" rel="noopener">Porta (glossário da MDN, em português)</a></li>
+  <li><a href="https://ipv6.br/" target="_blank" rel="noopener">IPv6.br</a>: site do NIC.br com informações sobre o IPv6 no Brasil.</li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="3" data-porque="No IPv4 cada uma das quatro partes vai de 0 a 255. Como 256 passa do limite, o endereço é inválido.">
+  <div class="q">1. Qual destes endereços IPv4 é <b>inválido</b>?</div>
+  <button class="op"><code>10.0.0.1</code></button>
+  <button class="op"><code>8.8.4.4</code></button>
+  <button class="op"><code>200.160.2.3</code></button>
+  <button class="op"><code>192.168.0.256</code></button>
+</div>
+<div class="quiz" data-certa="1" data-porque="192.168.x.x é uma faixa privada: só vale dentro da rede local e não é visível na internet.">
+  <div class="q">2. O notebook mostra o IP <code>192.168.0.15</code>. O que isso indica?</div>
+  <button class="op">Que ele tem um IP público, visível para qualquer site</button>
+  <button class="op">Que ele tem um IP privado, que só vale na rede de casa</button>
+  <button class="op">Que ele está usando IPv6 em vez de IPv4 para navegar</button>
+  <button class="op">Que ele está desconectado da rede Wi-Fi da casa</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Com NAT, o roteador troca os IPs privados pelo IP público da casa na saída e devolve as respostas ao aparelho certo.">
+  <div class="q">3. Como vários aparelhos da casa navegam com um único IP público?</div>
+  <button class="op">O roteador faz NAT, trocando os IPs privados pelo público</button>
+  <button class="op">Cada aparelho pede ao provedor um IP público só para ele</button>
+  <button class="op">Os aparelhos se revezam e só um navega de cada vez</button>
+  <button class="op">O Wi-Fi transforma automaticamente IPv4 em IPv6</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O IP leva o pacote ao computador certo; a porta indica qual programa (serviço) dentro dele vai atender.">
+  <div class="q">4. Para que serve a porta em <code>200.160.2.3:443</code>?</div>
+  <button class="op">Para dizer em qual país fica o servidor do site</button>
+  <button class="op">Para medir a velocidade da conexão até o servidor</button>
+  <button class="op">Para indicar qual serviço dentro do computador vai atender</button>
+  <button class="op">Para trocar o endereço privado pelo endereço público</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="localhost (127.0.0.1) sempre aponta para o próprio computador. No computador de outra pessoa, aponta para o dela.">
+  <div class="q">5. Você manda <code>http://localhost:8000</code> para um amigo. O que acontece?</div>
+  <button class="op">Ele vê o seu site, porque o link inclui a porta certa</button>
+  <button class="op">O navegador dele procura um servidor no computador dele</button>
+  <button class="op">O link é redirecionado ao IP público da sua casa</button>
+  <button class="op">O provedor dele encontra o seu computador pela porta</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

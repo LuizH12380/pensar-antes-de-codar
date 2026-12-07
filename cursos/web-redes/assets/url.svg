@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 140" font-family="IBM Plex Sans, Arial, sans-serif">
+  <title>As partes de uma URL</title>
+  <text x="20" y="45" textLength="680" lengthAdjust="spacingAndGlyphs" font-family="IBM Plex Mono, Consolas, monospace" font-size="21" fill="#14213D" xml:space="preserve">https://www.exemplo.com.br:443/loja/busca?q=livro#topo</text>
+  <g stroke-width="3" fill="none">
+    <path d="M22 56 v8 h59 v-8" stroke="#0B7A75"/>
+    <path d="M123 56 v8 h223 v-8" stroke="#2F6DB5"/>
+    <path d="M352 56 v8 h44 v-8" stroke="#C98A1B"/>
+    <path d="M401 56 v8 h134 v-8" stroke="#8E3B8E"/>
+    <path d="M540 56 v8 h95 v-8" stroke="#B23A3A"/>
+    <path d="M640 56 v8 h58 v-8" stroke="#555"/>
+  </g>
+  <g font-size="14" text-anchor="middle">
+    <text x="52" y="88" fill="#0B7A75" font-weight="700">esquema</text>
+    <text x="52" y="106" fill="#0B7A75">(protocolo)</text>
+    <text x="234" y="88" fill="#2F6DB5" font-weight="700">domínio (host)</text>
+    <text x="234" y="106" fill="#2F6DB5">vira IP pelo DNS</text>
+    <text x="374" y="88" fill="#C98A1B" font-weight="700">porta</text>
+    <text x="374" y="106" fill="#C98A1B">(opcional)</text>
+    <text x="468" y="88" fill="#8E3B8E" font-weight="700">caminho</text>
+    <text x="468" y="106" fill="#8E3B8E">(path)</text>
+    <text x="587" y="88" fill="#B23A3A" font-weight="700">consulta</text>
+    <text x="587" y="106" fill="#B23A3A">(query)</text>
+    <text x="669" y="88" fill="#555" font-weight="700">fragmento</text>
+    <text x="669" y="106" fill="#555">(âncora)</text>
+  </g>
+</svg>

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GitHub: remoto, push e pull · Terminal, Git e GitHub</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+.so { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 1rem 0; }
+.so > div { border: 1px solid var(--line); border-radius: 6px; padding: .7rem .9rem; background: var(--surface); }
+.so h4 { margin: 0 0 .4rem; font-size: .98rem; }
+.so pre { margin: .4rem 0 0; font-size: .78rem; }
+.so p, .so ol { margin: .3rem 0; font-size: .93rem; }
+kbd { font-family: "IBM Plex Mono", Consolas, monospace; font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: .05em .35em; background: var(--surface); }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Terminal, Git e GitHub · Aula 7 de 9</p>
+  <h1>GitHub: remoto, push e pull</h1>
+  <p class="lead">Nesta aula você vai criar sua conta no GitHub, conectar o seu computador a ela com segurança, enviar seu repositório para a internet com <code>push</code>, trazer mudanças com <code>pull</code> e baixar projetos com <code>clone</code>.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#conta">Criando sua conta no GitHub</a></li>
+    <li><a href="#remoto">O que é um repositório remoto</a></li>
+    <li><a href="#criar-repo">Criando o repositório no GitHub</a></li>
+    <li><a href="#auth">Autenticação: provando que é você</a></li>
+    <li><a href="#push">Conectar e enviar: <code>remote add</code> e <code>push</code></a></li>
+    <li><a href="#pull">Trazer mudanças: <code>pull</code></a></li>
+    <li><a href="#clone">Baixar um projeto: <code>clone</code></a></li>
+    <li><a href="#problemas">Problemas comuns</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<p>Até aqui, tudo aconteceu no seu computador: o Git funciona muito bem sozinho, sem internet. Agora vamos guardar uma cópia do seu repositório no <b>GitHub</b>, o site que você conheceu na aula 3. Isso serve de backup, de vitrine (seu portfólio) e é a base para colaborar com outras pessoas.</p>
+
+<h2 id="conta">1. Criando sua conta no GitHub</h2>
+<ol>
+  <li>Acesse <a href="https://github.com/" target="_blank" rel="noopener">github.com</a> e clique em <b>Sign up</b>. O passo a passo oficial, em português, está em <a href="https://docs.github.com/pt/account-and-profile/how-tos/account-management/creating-an-account-on-github" target="_blank" rel="noopener">Criar uma conta no GitHub</a>.</li>
+  <li>Informe e-mail, senha e um <b>nome de usuário</b>. Ele vai aparecer em todos os seus links (<code>github.com/seu-usuario</code>), então prefira algo simples e profissional, como o seu nome: <code>ana-souza</code>, <code>anasouza-dev</code>. Evite apelidos que você não colocaria num currículo.</li>
+  <li>Confirme o e-mail com o código que o GitHub enviar.</li>
+  <li>Ative a <b>verificação em duas etapas</b> (2FA) em <b>Settings › Password and authentication</b>, com um aplicativo autenticador no celular. Ela protege sua conta mesmo se alguém descobrir a senha, e o GitHub pode exigi-la de quem envia código.</li>
+</ol>
+
+<h3>Proteja seu e-mail (o noreply da aula 3)</h3>
+<ol>
+  <li>Vá em <b>Settings › Emails</b>.</li>
+  <li>Marque <b>Keep my email addresses private</b> e copie o endereço <code>...@users.noreply.github.com</code> que aparecer.</li>
+  <li>Marque também <b>Block command line pushes that expose my email</b>: o GitHub passa a recusar envios com commits que tenham o seu e-mail pessoal.</li>
+  <li>No terminal, configure o Git para usar o noreply nos próximos commits:</li>
+</ol>
+<pre><code>$ git config --global user.email "123456789+seu-usuario@users.noreply.github.com"</code></pre>
+<p>Commits antigos continuam com o e-mail que estava configurado quando foram feitos. Se você usou o e-mail pessoal nos repositórios das aulas 4 a 6 e ativou o bloqueio, o envio desses commits será recusado. Nesse caso, a solução mais simples para um repositório de estudo é desmarcar o bloqueio só para este primeiro envio, ou recriar o repositório já com o e-mail novo.</p>
+
+<h2 id="remoto">2. O que é um repositório remoto</h2>
+<p>Um <b>remoto</b> é uma cópia do seu repositório que fica em outro lugar, normalmente num servidor como o GitHub. Seu repositório local ganha um “contato” para esse remoto, com um apelido. Por tradição, o apelido do remoto principal é <code>origin</code> (“origem”).</p>
+
+<figure>
+  <img src="assets/remoto.svg" alt="Diagrama: o repositório local no seu computador envia commits ao GitHub, o remoto chamado origin, com git push. O GitHub devolve commits novos ao computador com git pull. Outro computador pode baixar uma cópia completa com git clone." style="max-width:460px;margin:0 auto">
+  <figcaption><code>push</code> envia, <code>pull</code> traz, <code>clone</code> baixa uma cópia completa. Esta é a quarta área do diagrama da aula 4.</figcaption>
+</figure>
+
+<div class="analogia"><b>Analogia</b>
+Pense numa pasta compartilhada na nuvem, mas que <b>não sincroniza sozinha</b>. Você trabalha no seu computador e, quando quer, aperta “enviar” (<code>push</code>). Quando quer as novidades que outras pessoas mandaram, aperta “receber” (<code>pull</code>). Nada vai nem vem sem você pedir. Isso dá controle: você só publica o que já está pronto e commitado.</div>
+
+<div class="ideia"><b>Ideia central</b>
+O GitHub não substitui o Git do seu computador: ele guarda <b>mais uma cópia</b> do mesmo repositório. O que circula entre as duas cópias são <b>commits</b>. Mudança que não virou commit não vai para o GitHub.</div>
+
+<h2 id="criar-repo">3. Criando o repositório no GitHub</h2>
+<ol>
+  <li>No GitHub, clique no <b>+</b> no canto superior direito e em <b>New repository</b>.</li>
+  <li>Em <b>Repository name</b>, use o mesmo nome da pasta: <code>diario-de-estudos</code>.</li>
+  <li>Escolha <b>Public</b> (qualquer pessoa vê) ou <b>Private</b> (só você e quem você convidar).</li>
+  <li><b>Não</b> marque “Add a README”, “.gitignore” nem “license”: seu repositório local já tem histórico, e o remoto precisa começar vazio para receber esse histórico sem conflito.</li>
+  <li>Clique em <b>Create repository</b>. O GitHub mostra uma página com o endereço do repositório, algo como <code>https://github.com/seu-usuario/diario-de-estudos.git</code>.</li>
+</ol>
+
+<h2 id="auth">4. Autenticação: provando que é você</h2>
+<p>Para enviar commits, o GitHub precisa ter certeza de que é você. Desde 2021, ele <b>não aceita a senha da conta</b> no terminal. Existem três caminhos; escolha <b>um</b>.</p>
+
+<h3>Caminho A (recomendado): GitHub CLI, com <code>gh auth login</code></h3>
+<p>O <b>GitHub CLI</b> (<code>gh</code>) é a ferramenta oficial do GitHub para o terminal. Ele faz o login pelo navegador e configura o Git para você.</p>
+<div class="so">
+  <div>
+    <h4>Windows</h4>
+    <pre><code>winget install --id GitHub.cli</code></pre>
+    <p>Rode no PowerShell ou no Terminal. Depois, feche e abra o Git Bash de novo.</p>
+  </div>
+  <div>
+    <h4>macOS</h4>
+    <pre><code>brew install gh</code></pre>
+    <p>Precisa do <a href="https://brew.sh/" target="_blank" rel="noopener">Homebrew</a>. Há também um instalador em <a href="https://cli.github.com/" target="_blank" rel="noopener">cli.github.com</a>.</p>
+  </div>
+  <div>
+    <h4>Linux</h4>
+    <p>Siga as instruções da sua distribuição em <a href="https://cli.github.com/" target="_blank" rel="noopener">cli.github.com</a> (link “Linux &amp; BSD”). Em versões recentes do Ubuntu e do Debian, <code>sudo apt install gh</code> também funciona.</p>
+  </div>
+</div>
+<p>Depois de instalar, rode <code>gh auth login</code> e responda às perguntas com as setas e o <kbd>Enter</kbd>. Elas são parecidas com estas:</p>
+<pre><code>$ gh auth login
+? Where do you use GitHub? GitHub.com
+? What is your preferred protocol for Git operations on this host? HTTPS
+? Authenticate Git with your GitHub credentials? Yes
+? How would you like to authenticate GitHub CLI? Login with a web browser
+
+! First copy your one-time code: 1A2B-3C4D
+Press Enter to open https://github.com/login/device in your browser...
+✓ Authentication complete.
+✓ Logged in as seu-usuario</code></pre>
+<p>No navegador, cole o código de 8 caracteres e autorize. Para conferir depois: <code>gh auth status</code>.</p>
+
+<h3>Caminho B (Windows): o gerenciador de credenciais do Git</h3>
+<p>O Git para Windows já vem com o <b>Git Credential Manager</b>. Se você não instalou o <code>gh</code>, no primeiro <code>git push</code> ele abre uma janela para você entrar no GitHub pelo navegador. Depois disso, ele lembra de você. No macOS e no Linux, o Git Credential Manager pode ser instalado à parte, mas o caminho A é mais simples.</p>
+
+<h3>Caminho C: token ou chave SSH (para conhecer)</h3>
+<ul>
+  <li><b>Token de acesso pessoal</b> (<i>personal access token</i>): uma senha longa, criada em <b>Settings › Developer settings › Personal access tokens</b>, que você cola quando o Git pedir senha. Ele pode ter validade e permissões limitadas. Trate como senha: nunca coloque num arquivo do repositório.</li>
+  <li><b>Chave SSH</b>: um par de chaves criado no seu computador. A <b>privada</b> fica com você (nunca compartilhe); a <b>pública</b> (arquivo <code>.pub</code>) você cadastra no GitHub em <b>Settings › SSH and GPG keys</b>. Funciona como uma fechadura (a pública) que só a sua chave (a privada) abre. Com SSH, o endereço do repositório tem outro formato: <code>git@github.com:seu-usuario/diario-de-estudos.git</code>.
+<pre><code>$ ssh-keygen -t ed25519 -C "seu-email-noreply@users.noreply.github.com"
+$ cat ~/.ssh/id_ed25519.pub        <span class="c"># copie e cole no GitHub</span>
+$ ssh -T git@github.com
+Hi seu-usuario! You've successfully authenticated, but GitHub does not provide shell access.</code></pre></li>
+</ul>
+
+<div class="armadilha"><b>Armadilhas de segurança</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Nunca</b> cole um token ou a chave privada (o arquivo <b>sem</b> <code>.pub</code>) em chats, prints, e-mails ou arquivos do repositório.</li>
+  <li>Se um token vazar, apague-o no GitHub na hora e crie outro.</li>
+  <li>Desconfie de sites ou pessoas que pedem seu código de autenticação: o código de uso único só deve ser digitado em <code>github.com/login/device</code>.</li>
+</ul></div>
+
+<h2 id="push">5. Conectar e enviar: <code>remote add</code> e <code>push</code></h2>
+<p>Dentro da pasta do repositório local, três comandos:</p>
+<pre><code>$ cd ~/diario-de-estudos
+$ git remote add origin https://github.com/seu-usuario/diario-de-estudos.git
+$ git branch -M main
+$ git push -u origin main</code></pre>
+<ul>
+  <li><code>git remote add origin URL</code>: cadastra o remoto com o apelido <code>origin</code>.</li>
+  <li><code>git branch -M main</code>: garante que a sua branch se chame <code>main</code> (se já se chama, não muda nada).</li>
+  <li><code>git push -u origin main</code>: envia a branch <code>main</code> para o <code>origin</code>. O <code>-u</code> liga as duas, para que nas próximas vezes baste digitar <code>git push</code> e <code>git pull</code>.</li>
+</ul>
+<p>A resposta é parecida com esta (os números variam):</p>
+<pre><code>Enumerating objects: 18, done.
+Counting objects: 100% (18/18), done.
+Writing objects: 100% (18/18), 1.52 KiB | 1.52 MiB/s, done.
+Total 18 (delta 3), reused 0 (delta 0), pack-reused 0
+To https://github.com/seu-usuario/diario-de-estudos.git
+ * [new branch]      main -&gt; main
+branch 'main' set up to track 'origin/main'.</code></pre>
+<p>Recarregue a página do repositório no GitHub: seus arquivos e o histórico de commits estão lá.</p>
+<p>Para conferir os remotos cadastrados, use <code>git remote -v</code>. Daqui para frente, o ciclo ganha um passo: editar → <code>add</code> → <code>commit</code> → <code>push</code>.</p>
+<p><b>Atalho com o <code>gh</code>:</b> <code>gh repo create diario-de-estudos --public --source=. --push</code> cria o repositório no GitHub, cadastra o <code>origin</code> e faz o push de uma vez, sem passar pelo site.</p>
+
+<h2 id="pull">6. Trazer mudanças: <code>pull</code></h2>
+<p>Se o remoto recebeu commits que você não tem (alguém enviou, ou você editou pelo site do GitHub, ou trabalhou em outro computador), traga-os com:</p>
+<pre><code>$ git pull
+From https://github.com/seu-usuario/diario-de-estudos
+   15e85bd..1ae59f3  main       -&gt; origin/main
+Updating 15e85bd..1ae59f3
+Fast-forward
+ README.md | 1 +
+ 1 file changed, 1 insertion(+)</code></pre>
+<p>Por dentro, o <code>pull</code> faz duas coisas: baixa os commits novos (<code>git fetch</code>) e faz o merge deles na sua branch (o mesmo merge da aula 6, que pode até dar conflito, resolvido do mesmo jeito). Hábito saudável: <b><code>git pull</code> antes de começar a trabalhar</b>.</p>
+
+<h2 id="clone">7. Baixar um projeto: <code>clone</code></h2>
+<p><code>git clone</code> baixa um repositório inteiro (arquivos e todo o histórico) e já deixa o <code>origin</code> configurado. É assim que você pega um projeto que já existe no GitHub, seu ou de outra pessoa.</p>
+<pre><code>$ cd ~
+$ git clone https://github.com/seu-usuario/diario-de-estudos.git diario-copia
+Cloning into 'diario-copia'...
+$ cd diario-copia
+$ git log --oneline</code></pre>
+<p>O último argumento (<code>diario-copia</code>) é opcional: é o nome da pasta que será criada. Sem ele, a pasta recebe o nome do repositório. O endereço para clonar fica no botão verde <b>Code</b> de qualquer repositório no GitHub.</p>
+
+<h2 id="problemas">8. Problemas comuns</h2>
+<table>
+  <tr><th>Mensagem</th><th>O que significa e o que fazer</th></tr>
+  <tr><td><code>! [rejected] main -&gt; main (fetch first)</code></td><td>O remoto tem commits que você não tem. Rode <code>git pull</code>, resolva conflitos se houver, e depois <code>git push</code>.</td></tr>
+  <tr><td><code>fatal: Need to specify how to reconcile divergent branches.</code></td><td>Você e o remoto têm commits diferentes, e o Git quer saber como juntar. Rode uma vez <code>git config --global pull.rebase false</code> (junta com merge, como na aula 6) e repita o <code>git pull</code>.</td></tr>
+  <tr><td><code>error: remote origin already exists.</code></td><td>Você já cadastrou um <code>origin</code>. Veja qual com <code>git remote -v</code>. Para trocar o endereço: <code>git remote set-url origin NOVA-URL</code>.</td></tr>
+  <tr><td><code>Authentication failed</code> ou <code>Permission denied</code></td><td>O Git não conseguiu provar quem é você, ou sua conta não tem permissão no repositório. Refaça o <code>gh auth login</code> e confira se o usuário no endereço está certo.</td></tr>
+  <tr><td><code>Repository not found</code></td><td>Endereço digitado errado, ou o repositório é privado e você não está autenticado. Copie a URL do botão <b>Code</b>.</td></tr>
+  <tr><td><code>src refspec main does not match any</code></td><td>Não há commits ainda, ou sua branch se chama <code>master</code>. Faça um commit e rode <code>git branch -M main</code>.</td></tr>
+</table>
+
+<h2 id="praticar">9. Pratique</h2>
+
+<div class="atividade" data-id="git-github/07-github-remotos-push-pull-at1"><b>Atividade 1 · Conta criada e protegida</b>
+<ol>
+  <li>Crie sua conta no GitHub e confirme o e-mail.</li>
+  <li>Ative a verificação em duas etapas.</li>
+  <li>Em <b>Settings › Emails</b>, ative <b>Keep my email addresses private</b> e configure o endereço noreply no Git:
+<pre><code>$ git config --global user.email "SEU-NUMERO+seu-usuario@users.noreply.github.com"
+$ git config --global user.email
+SEU-NUMERO+seu-usuario@users.noreply.github.com</code></pre></li>
+</ol>
+<b>Resultado esperado:</b> você consegue abrir <code>https://github.com/seu-usuario</code> e ver o seu perfil (ainda vazio), e o segundo comando mostra o e-mail noreply.</div>
+
+<div class="atividade" data-id="git-github/07-github-remotos-push-pull-at2"><b>Atividade 2 · Conecte o terminal à sua conta</b>
+Instale o GitHub CLI (seção 4) e rode:
+<pre><code>$ gh --version
+gh version 2.x.x (...)
+$ gh auth login
+$ gh auth status
+github.com
+  ✓ Logged in to github.com account seu-usuario (keyring)
+  - Git operations protocol: https</code></pre>
+<b>Resultado esperado:</b> o <code>gh auth status</code> mostra <code>Logged in</code> com o seu usuário. No Windows, se preferir não instalar o <code>gh</code>, pule esta atividade: o login vai aparecer numa janela no primeiro <code>git push</code> (caminho B).</div>
+
+<div class="atividade" data-id="git-github/07-github-remotos-push-pull-at3"><b>Atividade 3 · Seu primeiro push</b>
+<ol>
+  <li>Crie no GitHub o repositório vazio <code>diario-de-estudos</code> (seção 3), sem README.</li>
+  <li>No terminal:
+<pre><code>$ cd ~/diario-de-estudos
+$ git status
+On branch main
+nothing to commit, working tree clean
+$ git remote add origin https://github.com/seu-usuario/diario-de-estudos.git
+$ git remote -v
+origin	https://github.com/seu-usuario/diario-de-estudos.git (fetch)
+origin	https://github.com/seu-usuario/diario-de-estudos.git (push)
+$ git push -u origin main</code></pre></li>
+</ol>
+<b>Resultado esperado:</b> a saída termina com <code>* [new branch] main -&gt; main</code> e <code>branch 'main' set up to track 'origin/main'</code>. No site, o repositório mostra seus arquivos e, ao clicar em <b>commits</b>, o mesmo histórico do seu <code>git log</code>. Repare que o <code>.env</code> e o <code>rascunho.log</code> <b>não</b> foram: o <code>.gitignore</code> da aula 4 funcionou.</div>
+
+<div class="atividade" data-id="git-github/07-github-remotos-push-pull-at4"><b>Atividade 4 · Edite no site e traga com pull</b>
+<ol>
+  <li>No GitHub, abra o <code>README.md</code> do repositório e clique no ícone de lápis (<b>Edit this file</b>).</li>
+  <li>Acrescente a linha <code>Repositório criado no curso Terminal, Git e GitHub.</code> e clique em <b>Commit changes</b>, com uma boa mensagem.</li>
+  <li>No terminal:
+<pre><code>$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+$ git pull
+$ cat README.md
+$ git log --oneline -n 2</code></pre></li>
+</ol>
+<b>Resultado esperado:</b> antes do pull, o <code>git status</code> ainda diz <code>up to date</code>, porque seu Git só fica sabendo das novidades quando conversa com o remoto. Depois do <code>git pull</code>, o README tem a linha nova e o commit feito no site aparece no topo do log.</div>
+
+<div class="atividade" data-id="git-github/07-github-remotos-push-pull-at5"><b>Atividade 5 · Dois computadores (simulados) com clone</b>
+Vamos fingir que você tem um segundo computador, usando uma segunda pasta:
+<pre><code>$ cd ~
+$ git clone https://github.com/seu-usuario/diario-de-estudos.git diario-copia
+$ cd diario-copia
+$ echo "Dia 7: aprendi push, pull e clone." &gt; dia-07.txt
+$ git add dia-07.txt
+$ git commit -m "Adiciona anotações do dia 7"
+$ git push
+$ cd ~/diario-de-estudos
+$ git pull
+$ ls</code></pre>
+<b>Resultado esperado:</b> o <code>push</code> da cópia funciona sem <code>-u</code> (o clone já liga a branch ao <code>origin</code>), e o <code>pull</code> na pasta original traz o <code>dia-07.txt</code>. É assim que você sincroniza o trabalho entre computadores. Depois, pode apagar a cópia com <code>rm -rf ~/diario-copia</code> (confira o caminho antes).</div>
+
+<h2 id="videos">10. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=hcZ0qtwvN1w" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/hcZ0qtwvN1w/hqdefault.jpg" alt="" loading="lazy"><span>O que é GitHub? Pra que ele serve? - Curso de Git e GitHub<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=OlArEishhQg" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/OlArEishhQg/hqdefault.jpg" alt="" loading="lazy"><span>Clonando um Repositório - Curso de Git e GitHub<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=bsI6P_IM_hg" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/bsI6P_IM_hg/hqdefault.jpg" alt="" loading="lazy"><span>Seu GitHub muito mais seguro - Curso de Git e GitHub<small>Curso em Vídeo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.github.com/pt/get-started/git-basics/managing-remote-repositories" target="_blank" rel="noopener">Gerenciar repositórios remotos (GitHub Docs, em português)</a>.</li>
+  <li><a href="https://cli.github.com/manual/gh_auth_login" target="_blank" rel="noopener">Manual do <code>gh auth login</code> (em inglês)</a>.</li>
+  <li><a href="https://docs.github.com/pt/authentication/connecting-to-github-with-ssh" target="_blank" rel="noopener">Conectar ao GitHub com SSH (GitHub Docs, em português)</a>.</li>
+</ul>
+
+<h2 id="quiz">11. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="git push envia os seus commits locais para o repositório remoto.">
+  <div class="q">1. O que faz o <code>git push</code>?</div>
+  <button class="op">Baixa um repositório inteiro do GitHub para uma pasta nova</button>
+  <button class="op">Traz os commits novos do GitHub para o seu computador</button>
+  <button class="op">Envia os seus commits locais para o repositório remoto</button>
+  <button class="op">Cria uma conta nova no GitHub a partir do terminal</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="origin é só o apelido tradicional do remoto principal, criado pelo git remote add ou pelo git clone.">
+  <div class="q">2. O que é <code>origin</code>?</div>
+  <button class="op">O apelido padrão do repositório remoto principal</button>
+  <button class="op">O nome do primeiro commit de todo repositório Git</button>
+  <button class="op">A branch principal, que antes se chamava master</button>
+  <button class="op">A pasta oculta onde o Git guarda o histórico</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Desde 2021 o GitHub não aceita a senha da conta para operações Git. Use gh auth login, o gerenciador de credenciais, um token ou SSH.">
+  <div class="q">3. Ao fazer push por HTTPS, qual é a forma correta de se autenticar?</div>
+  <button class="op">Digitar a senha da conta do GitHub quando o Git pedir</button>
+  <button class="op">Colocar a senha num arquivo <code>.env</code> dentro do repositório</button>
+  <button class="op">Configurar a senha com <code>git config --global user.password</code></button>
+  <button class="op">Fazer login com <code>gh auth login</code> ou usar um token</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O push foi recusado porque o remoto tem commits que você não tem. git pull traz esses commits, e depois o push funciona.">
+  <div class="q">4. O push falhou com <code>[rejected] (fetch first)</code>. O que fazer?</div>
+  <button class="op">Apagar o repositório no GitHub e criá-lo de novo</button>
+  <button class="op">Rodar <code>git pull</code>, resolver conflitos se houver e repetir o push</button>
+  <button class="op">Rodar <code>git clone</code> por cima da pasta atual</button>
+  <button class="op">Rodar <code>git remote add origin</code> outra vez</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Ao criar o repositório no GitHub para receber um projeto que já existe, ele deve começar vazio. Um README criado lá geraria um histórico diferente do seu.">
+  <div class="q">5. Você já tem um repositório local com commits. Ao criar o repositório no GitHub, o que fazer?</div>
+  <button class="op">Marcar “Add a README” para o GitHub ficar organizado</button>
+  <button class="op">Marcar README, .gitignore e licença, para garantir</button>
+  <button class="op">Criar vazio, sem README, .gitignore nem licença</button>
+  <button class="op">Criar como privado, porque públicos não aceitam push</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

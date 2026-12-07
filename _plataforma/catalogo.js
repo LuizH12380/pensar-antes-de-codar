@@ -1,0 +1,349 @@
+window.CATALOGO = {
+ "titulo": "Do Zero ao Dev",
+ "subtitulo": "Plataforma de estudos",
+ "descricao": "Cursos gratuitos em português para começar na programação: lógica com Python, terminal e Git, web e redes, segurança, e uma trilha avançada para programar com IA.",
+ "cursos": [
+  {
+   "id": "git-github",
+   "titulo": "Terminal, Git e GitHub",
+   "nivel": "Para quem está começando",
+   "ordem": 2,
+   "cor": "#6B5BA8",
+   "descricao": "Use o terminal sem medo, versione seu código com Git e publique e colabore no GitHub.",
+   "extra": "atividades no seu computador",
+   "aulas": [
+    {
+     "id": "01-o-terminal",
+     "titulo": "O terminal: o que é e por que usar",
+     "arquivo": "cursos/git-github/01-o-terminal.html",
+     "minutos": 20
+    },
+    {
+     "id": "02-arquivos-e-pastas-no-terminal",
+     "titulo": "Arquivos e pastas pelo terminal",
+     "arquivo": "cursos/git-github/02-arquivos-e-pastas-no-terminal.html",
+     "minutos": 30
+    },
+    {
+     "id": "03-por-que-controle-de-versao",
+     "titulo": "Por que controle de versão",
+     "arquivo": "cursos/git-github/03-por-que-controle-de-versao.html",
+     "minutos": 15
+    },
+    {
+     "id": "04-primeiro-repositorio-e-commits",
+     "titulo": "Primeiro repositório e commits",
+     "arquivo": "cursos/git-github/04-primeiro-repositorio-e-commits.html",
+     "minutos": 30
+    },
+    {
+     "id": "05-historico-e-desfazer",
+     "titulo": "Histórico e como desfazer",
+     "arquivo": "cursos/git-github/05-historico-e-desfazer.html",
+     "minutos": 25
+    },
+    {
+     "id": "06-branches-e-merge",
+     "titulo": "Branches e merge",
+     "arquivo": "cursos/git-github/06-branches-e-merge.html",
+     "minutos": 30
+    },
+    {
+     "id": "07-github-remotos-push-pull",
+     "titulo": "GitHub: remoto, push e pull",
+     "arquivo": "cursos/git-github/07-github-remotos-push-pull.html",
+     "minutos": 30
+    },
+    {
+     "id": "08-pull-requests-e-colaboracao",
+     "titulo": "Pull requests e colaboração",
+     "arquivo": "cursos/git-github/08-pull-requests-e-colaboracao.html",
+     "minutos": 25
+    },
+    {
+     "id": "09-projeto-publicar-portfolio",
+     "titulo": "Projeto: publique seu primeiro repositório",
+     "arquivo": "cursos/git-github/09-projeto-publicar-portfolio.html",
+     "minutos": 45,
+     "tipo": "projeto"
+    }
+   ]
+  },
+  {
+   "id": "python-basico",
+   "titulo": "Lógica e programação com Python",
+   "nivel": "Para quem está começando",
+   "ordem": 1,
+   "cor": "#0B7A75",
+   "descricao": "Do zero ao primeiro programa útil: variáveis, decisões, repetições, listas e funções, com exercícios que rodam no navegador.",
+   "extra": "exercícios com correção automática",
+   "aulas": [
+    {
+     "id": "01-o-que-e-programar",
+     "titulo": "O que é programar",
+     "arquivo": "cursos/python-basico/01-o-que-e-programar.html",
+     "minutos": 20
+    },
+    {
+     "id": "02-variaveis-e-tipos",
+     "titulo": "Variáveis e tipos de dados",
+     "arquivo": "cursos/python-basico/02-variaveis-e-tipos.html",
+     "minutos": 25
+    },
+    {
+     "id": "03-entrada-e-operadores",
+     "titulo": "Entrada, saída e operadores",
+     "arquivo": "cursos/python-basico/03-entrada-e-operadores.html",
+     "minutos": 25
+    },
+    {
+     "id": "04-condicoes",
+     "titulo": "Decisões com if, elif e else",
+     "arquivo": "cursos/python-basico/04-condicoes.html",
+     "minutos": 30
+    },
+    {
+     "id": "05-repeticoes",
+     "titulo": "Repetições com while e for",
+     "arquivo": "cursos/python-basico/05-repeticoes.html",
+     "minutos": 30
+    },
+    {
+     "id": "06-listas-e-dicionarios",
+     "titulo": "Listas e dicionários",
+     "arquivo": "cursos/python-basico/06-listas-e-dicionarios.html",
+     "minutos": 35
+    },
+    {
+     "id": "07-funcoes",
+     "titulo": "Funções",
+     "arquivo": "cursos/python-basico/07-funcoes.html",
+     "minutos": 30
+    },
+    {
+     "id": "08-erros-e-depuracao",
+     "titulo": "Erros e depuração",
+     "arquivo": "cursos/python-basico/08-erros-e-depuracao.html",
+     "minutos": 25
+    },
+    {
+     "id": "09-projeto-lista-de-tarefas",
+     "titulo": "Projeto: lista de tarefas no terminal",
+     "arquivo": "cursos/python-basico/09-projeto-lista-de-tarefas.html",
+     "minutos": 60,
+     "tipo": "projeto"
+    }
+   ]
+  },
+  {
+   "id": "seguranca-basica",
+   "titulo": "Segurança básica",
+   "nivel": "Para quem está começando",
+   "ordem": 4,
+   "cor": "#B5552B",
+   "descricao": "Proteja suas contas e seu código: senhas, golpes, criptografia, segredos e as falhas mais comuns em aplicações web.",
+   "extra": "exemplos práticos de ataque e defesa",
+   "aulas": [
+    {
+     "id": "01-fundamentos-de-seguranca",
+     "titulo": "Fundamentos de segurança",
+     "arquivo": "cursos/seguranca-basica/01-fundamentos-de-seguranca.html",
+     "minutos": 20
+    },
+    {
+     "id": "02-senhas-e-autenticacao",
+     "titulo": "Senhas, gerenciadores e MFA",
+     "arquivo": "cursos/seguranca-basica/02-senhas-e-autenticacao.html",
+     "minutos": 25
+    },
+    {
+     "id": "03-phishing-e-engenharia-social",
+     "titulo": "Phishing e engenharia social",
+     "arquivo": "cursos/seguranca-basica/03-phishing-e-engenharia-social.html",
+     "minutos": 20
+    },
+    {
+     "id": "04-criptografia-e-https",
+     "titulo": "Criptografia e HTTPS na prática",
+     "arquivo": "cursos/seguranca-basica/04-criptografia-e-https.html",
+     "minutos": 30
+    },
+    {
+     "id": "05-segredos-no-codigo",
+     "titulo": "Segredos no código",
+     "arquivo": "cursos/seguranca-basica/05-segredos-no-codigo.html",
+     "minutos": 25
+    },
+    {
+     "id": "06-vulnerabilidades-web-owasp",
+     "titulo": "Falhas comuns na web (OWASP Top 10)",
+     "arquivo": "cursos/seguranca-basica/06-vulnerabilidades-web-owasp.html",
+     "minutos": 30
+    },
+    {
+     "id": "07-programando-com-seguranca",
+     "titulo": "Programando com segurança",
+     "arquivo": "cursos/seguranca-basica/07-programando-com-seguranca.html",
+     "minutos": 35
+    },
+    {
+     "id": "08-projeto-checklist-de-seguranca",
+     "titulo": "Projeto: auditoria de segurança",
+     "arquivo": "cursos/seguranca-basica/08-projeto-checklist-de-seguranca.html",
+     "minutos": 45,
+     "tipo": "projeto"
+    }
+   ]
+  },
+  {
+   "id": "web-redes",
+   "titulo": "Web e redes",
+   "nivel": "Para quem está começando",
+   "ordem": 3,
+   "cor": "#2F6DB5",
+   "descricao": "Entenda o caminho de um clique até a resposta: IP, DNS, HTTP, APIs, e crie sua primeira página com HTML e CSS.",
+   "extra": "editor de HTML ao vivo",
+   "aulas": [
+    {
+     "id": "01-como-a-internet-funciona",
+     "titulo": "Como a internet funciona",
+     "arquivo": "cursos/web-redes/01-como-a-internet-funciona.html",
+     "minutos": 20
+    },
+    {
+     "id": "02-enderecos-ip-e-portas",
+     "titulo": "Endereços IP e portas",
+     "arquivo": "cursos/web-redes/02-enderecos-ip-e-portas.html",
+     "minutos": 25
+    },
+    {
+     "id": "03-dns",
+     "titulo": "DNS: os nomes da internet",
+     "arquivo": "cursos/web-redes/03-dns.html",
+     "minutos": 20
+    },
+    {
+     "id": "04-http-e-https",
+     "titulo": "HTTP e HTTPS",
+     "arquivo": "cursos/web-redes/04-http-e-https.html",
+     "minutos": 30
+    },
+    {
+     "id": "05-apis-e-json",
+     "titulo": "APIs e JSON",
+     "arquivo": "cursos/web-redes/05-apis-e-json.html",
+     "minutos": 30
+    },
+    {
+     "id": "06-html",
+     "titulo": "HTML: a estrutura da página",
+     "arquivo": "cursos/web-redes/06-html.html",
+     "minutos": 30
+    },
+    {
+     "id": "07-css",
+     "titulo": "CSS: o visual da página",
+     "arquivo": "cursos/web-redes/07-css.html",
+     "minutos": 30
+    },
+    {
+     "id": "08-projeto-pagina-no-github-pages",
+     "titulo": "Projeto: sua página no ar",
+     "arquivo": "cursos/web-redes/08-projeto-pagina-no-github-pages.html",
+     "minutos": 45,
+     "tipo": "projeto"
+    }
+   ]
+  },
+  {
+   "id": "pensar-antes-de-codar",
+   "titulo": "Pensar antes de codar",
+   "nivel": "Avançado",
+   "ordem": 100,
+   "cor": "#14213D",
+   "descricao": "SDD com OpenSpec, BDD, TDD, requisitos, ADR, DDD e organização para programar bem com IA.",
+   "extra": "vídeos e leituras",
+   "painel": "painel.html",
+   "aulas": [
+    {
+     "id": "aula-01-sdd",
+     "titulo": "O que é SDD",
+     "arquivo": "SDD-OpenSpec/aula-01-sdd.html",
+     "minutos": 45
+    },
+    {
+     "id": "aula-02-openspec",
+     "titulo": "OpenSpec na prática",
+     "arquivo": "SDD-OpenSpec/aula-02-openspec.html",
+     "minutos": 45
+    },
+    {
+     "id": "bdd",
+     "titulo": "BDD",
+     "arquivo": "topicos/bdd/aula.html",
+     "minutos": 45
+    },
+    {
+     "id": "context-engineering",
+     "titulo": "Context engineering",
+     "arquivo": "topicos/context-engineering/aula.html",
+     "minutos": 45
+    },
+    {
+     "id": "engenharia-requisitos",
+     "titulo": "Engenharia de requisitos",
+     "arquivo": "topicos/engenharia-requisitos/aula.html",
+     "minutos": 45
+    },
+    {
+     "id": "fatiamento-vertical",
+     "titulo": "Fatiamento vertical",
+     "arquivo": "topicos/fatiamento-vertical/aula.html",
+     "minutos": 45
+    },
+    {
+     "id": "adr",
+     "titulo": "ADR",
+     "arquivo": "topicos/adr/aula.html",
+     "minutos": 40
+    },
+    {
+     "id": "tdd",
+     "titulo": "TDD",
+     "arquivo": "topicos/tdd/aula.html",
+     "minutos": 45
+    },
+    {
+     "id": "ddd-estrategico",
+     "titulo": "DDD estratégico",
+     "arquivo": "topicos/ddd-estrategico/aula.html",
+     "minutos": 45
+    },
+    {
+     "id": "docs-as-code",
+     "titulo": "Docs as Code",
+     "arquivo": "topicos/docs-as-code/aula.html",
+     "minutos": 35
+    },
+    {
+     "id": "escrita-tecnica",
+     "titulo": "Escrita técnica clara",
+     "arquivo": "topicos/escrita-tecnica/aula.html",
+     "minutos": 40
+    },
+    {
+     "id": "pensamento-sistemico",
+     "titulo": "Pensamento sistêmico",
+     "arquivo": "topicos/pensamento-sistemico/aula.html",
+     "minutos": 45
+    },
+    {
+     "id": "para-zettelkasten",
+     "titulo": "PARA e Zettelkasten",
+     "arquivo": "topicos/para-zettelkasten/aula.html",
+     "minutos": 40
+    }
+   ]
+  }
+ ]
+};

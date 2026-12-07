@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Senhas, gerenciadores e MFA · Segurança básica</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+  .tabela-senhas { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .95rem; }
+  .tabela-senhas th, .tabela-senhas td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; }
+  .tabela-senhas th { background: var(--accent-soft); }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Segurança básica · Aula 2 de 8</p>
+  <h1>Senhas, gerenciadores e MFA</h1>
+  <p class="lead">Nesta aula você vai entender como senhas são descobertas, por que uma senha longa vence uma senha “complicada”, como um gerenciador de senhas resolve o problema de lembrar tudo e como a verificação em duas etapas (MFA) protege sua conta mesmo quando a senha vaza. No fim, vai escrever um programa que estima a força de uma senha.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#quebra">Como senhas são descobertas</a></li>
+    <li><a href="#longa">Longa vence complexa</a></li>
+    <li><a href="#vazamentos">Reutilização e vazamentos</a></li>
+    <li><a href="#gerenciador">Gerenciadores de senha</a></li>
+    <li><a href="#mfa">MFA: a segunda camada</a></li>
+    <li><a href="#passkeys">Passkeys: o futuro sem senha</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="quebra">1. Como senhas são descobertas</h2>
+<p>Na aula 1 você viu que uma senha fraca é uma <b>vulnerabilidade</b>. Mas como, na prática, alguém descobre uma senha? Os jeitos mais comuns:</p>
+<ul>
+  <li><b>Força bruta</b>: um programa testa todas as combinações possíveis: <code>aaaa</code>, <code>aaab</code>, <code>aaac</code>… Computadores fazem bilhões de tentativas por segundo quando têm uma cópia da senha protegida (você vai ver como isso acontece na aula 4).</li>
+  <li><b>Dicionário</b>: em vez de tudo, o programa testa primeiro as senhas mais usadas: <code>123456</code>, <code>senha123</code>, nomes, datas, times de futebol, e variações como <code>S3nh@123</code>.</li>
+  <li><b>Vazamentos</b>: um site onde você tem conta é invadido e a lista de e-mails e senhas vai parar na internet. Aí não precisa adivinhar nada.</li>
+  <li><b>Golpe</b>: alguém convence você a digitar a senha num site falso. Esse é o tema da aula 3.</li>
+</ul>
+
+<h2 id="longa">2. Longa vence complexa</h2>
+<p>Vamos fazer uma conta simples. Se a senha usa só letras minúsculas, cada posição tem <b>26</b> possibilidades. Com 2 posições, são 26 × 26 = 676 combinações. Com 8 posições, 26<sup>8</sup>, mais de 200 bilhões.</p>
+<p>Agora compare as duas formas de deixar a senha mais difícil:</p>
+<ul>
+  <li><b>Aumentar o conjunto de caracteres</b> (maiúsculas, números, símbolos): cada posição passa de 26 para uns 95 valores possíveis. Ajuda.</li>
+  <li><b>Aumentar o tamanho</b>: cada caractere a mais <b>multiplica</b> o total de combinações de novo. Ajuda muito mais, e é mais fácil de lembrar.</li>
+</ul>
+<table class="tabela-senhas">
+  <tr><th>Senha (exemplo)</th><th>Tamanho</th><th>Conjunto</th><th>Combinações (aprox.)</th></tr>
+  <tr><td><code>Ab1!x9</code></td><td>6</td><td>95</td><td>7 × 10<sup>11</sup></td></tr>
+  <tr><td><code>Abc12345</code></td><td>8</td><td>62</td><td>2 × 10<sup>14</sup></td></tr>
+  <tr><td><code>pipoca janela trovão sapato</code></td><td>27</td><td>59</td><td>7 × 10<sup>47</sup></td></tr>
+</table>
+<p>A terceira é uma <b>frase-senha</b>: palavras <b>sorteadas</b>, sem relação entre si. É muito mais longa e mesmo assim fácil de lembrar. O NIST, órgão de padrões dos Estados Unidos muito usado como referência, recomenda hoje no mínimo 15 caracteres para senhas usadas sozinhas e diz que sistemas <b>não devem</b> exigir misturas obrigatórias de tipos de caracteres nem troca periódica sem motivo.</p>
+<div class="analogia"><b>Analogia</b>
+Um cadeado de bicicleta com 3 rodinhas tem 1.000 combinações. Trocar os números por letras (26 por rodinha) ajuda: 17.576. Mas colocar 8 rodinhas de números dá 100 milhões. O <b>número de rodinhas</b> pesa mais do que o que vai em cada uma.</div>
+<div class="armadilha"><b>Armadilhas comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li>Trocar letras por símbolos (<code>S3nh@</code>): os programas de dicionário já testam essas trocas.</li>
+  <li>Usar frase famosa, letra de música ou versículo: está nos dicionários dos atacantes. As palavras precisam ser <b>sorteadas</b>.</li>
+  <li>Colocar informação pessoal (aniversário, nome do pet): é a primeira coisa que alguém que conhece você tenta.</li>
+</ul></div>
+
+<h2 id="vazamentos">3. Reutilização e vazamentos</h2>
+<p>O maior perigo não é a senha curta. É a <b>mesma senha em vários lugares</b>. Quando um site pequeno vaza, golpistas pegam a lista de e-mails e senhas e testam automaticamente em bancos, e-mails e redes sociais. Se você repetiu a senha, eles entram.</p>
+<div class="ideia"><b>Ideia central</b>
+Cada conta precisa de uma senha <b>única</b>. Assim, um vazamento fica preso a um site só.</div>
+<p>Para saber se seu e-mail apareceu em vazamentos conhecidos, existe o <a href="https://haveibeenpwned.com/" target="_blank" rel="noopener">Have I Been Pwned</a> (“fui exposto?”, em tradução livre). Você digita seu e-mail e ele lista os vazamentos públicos em que o endereço aparece. Se aparecer, <b>troque a senha daquele serviço</b> e de qualquer outro onde usou a mesma.</p>
+
+<h2 id="gerenciador">4. Gerenciadores de senha</h2>
+<p>“Mas como vou lembrar de 80 senhas diferentes e longas?” Você não vai. Quem lembra é o <b>gerenciador de senhas</b>: um aplicativo que funciona como um cofre criptografado. Você decora <b>uma</b> senha forte (a <b>senha mestra</b>) e ele guarda, gera e preenche todas as outras.</p>
+<ul>
+  <li>Exemplos: <a href="https://bitwarden.com/" target="_blank" rel="noopener">Bitwarden</a> (tem plano gratuito e sincroniza entre aparelhos), <a href="https://keepassxc.org/" target="_blank" rel="noopener">KeePassXC</a> (gratuito, guarda o cofre num arquivo no seu computador) e os gerenciadores que já vêm no navegador ou no celular.</li>
+  <li>Ele também ajuda contra golpe: só preenche a senha no site <b>verdadeiro</b>. Se ele não oferecer preencher, desconfie do endereço.</li>
+</ul>
+<div class="analogia"><b>Analogia</b>
+É um chaveiro dentro de um cofre. Em vez de carregar 80 chaves no bolso (ou usar a mesma chave em todas as portas), você guarda todas no cofre e carrega só a chave do cofre.</div>
+<div class="armadilha"><b>Cuidados com o gerenciador</b>
+<ul style="margin:.3rem 0 0">
+  <li>A senha mestra deve ser uma frase-senha longa e que você não usa em nenhum outro lugar.</li>
+  <li>Ative a verificação em duas etapas no próprio gerenciador.</li>
+  <li>Anote o código de recuperação e guarde em papel num lugar seguro. Se perder a senha mestra, muitas vezes não há como recuperar o cofre.</li>
+</ul></div>
+
+<h2 id="mfa">5. MFA: a segunda camada</h2>
+<p><b>MFA</b> (autenticação multifator) ou <b>2FA</b> (de dois fatores), também chamada de <b>verificação em duas etapas</b>, exige mais de uma prova de que você é você. Os fatores são de três tipos:</p>
+<ul>
+  <li><b>Algo que você sabe</b>: senha, PIN.</li>
+  <li><b>Algo que você tem</b>: o celular com um aplicativo autenticador, uma chave física de segurança.</li>
+  <li><b>Algo que você é</b>: digital, rosto.</li>
+</ul>
+<p>Com MFA, quem roubou sua senha ainda precisa do seu celular. É a <b>defesa em camadas</b> da aula 1 aplicada à sua conta.</p>
+<p>Nem todo segundo fator é igual. Do mais fraco para o mais forte:</p>
+<ol>
+  <li><b>Código por SMS</b>: melhor que nada, mas o número pode ser transferido para outro chip num golpe com a operadora.</li>
+  <li><b>App autenticador</b> (Google Authenticator, Microsoft Authenticator, o próprio Bitwarden e outros): gera um código de 6 dígitos que muda a cada 30 segundos, calculado dentro do seu aparelho. Não depende da operadora.</li>
+  <li><b>Chave de segurança física ou passkey</b>: a mais resistente a golpes (veja a próxima seção).</li>
+</ol>
+<div class="armadilha"><b>Regra de ouro do MFA</b>
+Nenhum banco, loja, suporte ou “amigo” precisa do seu código de verificação. Se alguém pede o código que chegou para você, <b>é golpe</b>. Esse é exatamente o golpe da clonagem de WhatsApp que você vai estudar na aula 3.</div>
+
+<h2 id="passkeys">6. Passkeys: o futuro sem senha</h2>
+<p><b>Passkey</b> (em português, “chave de acesso”) é uma forma de entrar sem digitar senha. Em vez de uma senha, o seu aparelho cria um <b>par de chaves</b>: uma fica guardada no aparelho (ou no gerenciador de senhas) e nunca sai dele; a outra fica com o site. Para entrar, você desbloqueia o aparelho com digital, rosto ou PIN.</p>
+<ul>
+  <li>Não há senha para vazar do site nem para você digitar num site falso.</li>
+  <li>A chave só funciona no site verdadeiro para o qual foi criada, então ela resiste a golpes de página falsa.</li>
+  <li>Google, Microsoft, Apple, GitHub e muitos outros serviços já oferecem. Se aparecer a opção “criar chave de acesso”, vale testar no seu aparelho pessoal.</li>
+</ul>
+<p>Você vai entender melhor esse “par de chaves” na aula 4, sobre criptografia.</p>
+
+<h2 id="praticar">7. Pratique</h2>
+<p>Vamos construir, passo a passo, um medidor de força de senha. Ele estima quantas combinações um ataque de força bruta teria de testar, considerando o <b>tamanho</b> e o <b>conjunto de caracteres</b>. Use as senhas de exemplo; <b>nunca digite suas senhas reais em sites ou programas que você não conhece</b>, nem aqui.</p>
+
+<div class="py" data-id="seguranca-basica/02-senhas-e-autenticacao-ex1" data-titulo="Exercício 1 · Qual é o conjunto de caracteres?">
+  <p class="py-enunciado">Escreva <code>tamanho_alfabeto(senha)</code> que devolve quantos caracteres diferentes um atacante precisaria considerar. Some <b>26</b> se houver letra minúscula, <b>26</b> se houver maiúscula, <b>10</b> se houver dígito e <b>33</b> se houver qualquer outro caractere (símbolo, espaço, acento). Exemplos: <code>"abc"</code> dá 26; <code>"Abc1"</code> dá 62; <code>"a b"</code> dá 59.</p>
+  <textarea class="py-codigo">def tamanho_alfabeto(senha):
+    tem_minuscula = False
+    tem_maiuscula = False
+    tem_digito = False
+    tem_outro = False
+    for c in senha:
+        # use "a" &lt;= c &lt;= "z", "A" &lt;= c &lt;= "Z" e c.isdigit()
+        pass
+    total = 0
+    # some os valores de acordo com o que foi encontrado
+    return total
+
+print(tamanho_alfabeto("Abc1"))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert tamanho_alfabeto("abc") == 26, f"'abc' deveria dar 26, deu {tamanho_alfabeto('abc')}."
+assert tamanho_alfabeto("ABC") == 26, "'ABC' deveria dar 26."
+assert tamanho_alfabeto("123") == 10, "'123' deveria dar 10."
+assert tamanho_alfabeto("Abc1") == 62, f"'Abc1' deveria dar 62, deu {tamanho_alfabeto('Abc1')}."
+assert tamanho_alfabeto("a b") == 59, "'a b' deveria dar 59 (minúscula + espaço conta como outro)."
+assert tamanho_alfabeto("Ab1!") == 95, "'Ab1!' deveria dar 95."
+assert tamanho_alfabeto("ação") == 59, "'ação' deveria dar 59: letras com acento contam como outro caractere."
+  </script>
+  <details><summary>Dica</summary><p>Dentro do <code>for</code>, use <code>if "a" &lt;= c &lt;= "z": tem_minuscula = True</code>, depois <code>elif</code> para maiúscula e dígito, e <code>else: tem_outro = True</code>. No fim, um <code>if</code> para cada variável somando o valor em <code>total</code>. Cuidado: <code>"ç".islower()</code> é <code>True</code>, por isso comparamos com <code>"a" &lt;= c &lt;= "z"</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def tamanho_alfabeto(senha):
+    tem_minuscula = False
+    tem_maiuscula = False
+    tem_digito = False
+    tem_outro = False
+    for c in senha:
+        if "a" &lt;= c &lt;= "z":
+            tem_minuscula = True
+        elif "A" &lt;= c &lt;= "Z":
+            tem_maiuscula = True
+        elif c.isdigit():
+            tem_digito = True
+        else:
+            tem_outro = True
+    total = 0
+    if tem_minuscula:
+        total += 26
+    if tem_maiuscula:
+        total += 26
+    if tem_digito:
+        total += 10
+    if tem_outro:
+        total += 33
+    return total
+
+print(tamanho_alfabeto("Abc1"))</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/02-senhas-e-autenticacao-ex2" data-titulo="Exercício 2 · Quantas combinações?">
+  <p class="py-enunciado">O número de combinações é <code>alfabeto ** tamanho</code> (o <code>**</code> é “elevado a”). A função <code>tamanho_alfabeto</code> já está pronta abaixo. Escreva <code>combinacoes(senha)</code> e rode para comparar <code>"Abc12345"</code> com <code>"pipoca janela trovao sapato"</code>.</p>
+  <textarea class="py-codigo">def tamanho_alfabeto(senha):
+    total = 0
+    if any("a" &lt;= c &lt;= "z" for c in senha): total += 26
+    if any("A" &lt;= c &lt;= "Z" for c in senha): total += 26
+    if any(c.isdigit() for c in senha): total += 10
+    if any(not ("a" &lt;= c &lt;= "z" or "A" &lt;= c &lt;= "Z" or c.isdigit()) for c in senha): total += 33
+    return total
+
+def combinacoes(senha):
+    # alfabeto elevado ao tamanho da senha
+    pass
+
+print(f"{combinacoes('Abc12345'):.2e}")
+print(f"{combinacoes('pipoca janela trovao sapato'):.2e}")</textarea>
+  <script type="text/x-python" class="py-testes">
+assert combinacoes("abc") == 26 ** 3, "combinacoes('abc') deveria ser 26 ** 3 = 17576."
+assert combinacoes("Abc12345") == 62 ** 8, "combinacoes('Abc12345') deveria ser 62 ** 8."
+assert combinacoes("pipoca janela trovao sapato") == 59 ** 27, "A frase-senha deveria dar 59 ** 27."
+assert combinacoes("pipoca janela trovao sapato") > combinacoes("Ab1!x9yZ") * 10**20, "A frase longa deveria ter muito mais combinações."
+  </script>
+  <details><summary>Dica</summary><p>Uma linha resolve: <code>return tamanho_alfabeto(senha) ** len(senha)</code>. O <code>:.2e</code> no <code>print</code> só mostra o número em notação científica (ex.: <code>2.18e+14</code>, que é 2,18 × 10<sup>14</sup>).</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def tamanho_alfabeto(senha):
+    total = 0
+    if any("a" &lt;= c &lt;= "z" for c in senha): total += 26
+    if any("A" &lt;= c &lt;= "Z" for c in senha): total += 26
+    if any(c.isdigit() for c in senha): total += 10
+    if any(not ("a" &lt;= c &lt;= "z" or "A" &lt;= c &lt;= "Z" or c.isdigit()) for c in senha): total += 33
+    return total
+
+def combinacoes(senha):
+    return tamanho_alfabeto(senha) ** len(senha)
+
+print(f"{combinacoes('Abc12345'):.2e}")
+print(f"{combinacoes('pipoca janela trovao sapato'):.2e}")</code></pre></details>
+</div>
+
+<div class="py" data-id="seguranca-basica/02-senhas-e-autenticacao-ex3" data-titulo="Exercício 3 · Quanto tempo levaria?">
+  <p class="py-enunciado">Suponha um atacante que testa <b>10 bilhões</b> de senhas por segundo (<code>10_000_000_000</code>). Escreva <code>classificar(senha)</code> que calcula os segundos necessários para testar <b>todas</b> as combinações e devolve <code>"fraca"</code> se for menos de 1 dia, <code>"razoável"</code> se for menos de 100 anos e <code>"forte"</code> caso contrário.</p>
+  <textarea class="py-codigo">def tamanho_alfabeto(senha):
+    total = 0
+    if any("a" &lt;= c &lt;= "z" for c in senha): total += 26
+    if any("A" &lt;= c &lt;= "Z" for c in senha): total += 26
+    if any(c.isdigit() for c in senha): total += 10
+    if any(not ("a" &lt;= c &lt;= "z" or "A" &lt;= c &lt;= "Z" or c.isdigit()) for c in senha): total += 33
+    return total
+
+TENTATIVAS_POR_SEGUNDO = 10_000_000_000
+UM_DIA = 60 * 60 * 24
+CEM_ANOS = UM_DIA * 365 * 100
+
+def classificar(senha):
+    segundos = tamanho_alfabeto(senha) ** len(senha) / TENTATIVAS_POR_SEGUNDO
+    # devolva "fraca", "razoável" ou "forte"
+
+
+for s in ["Abc12345", "P@ssw0rd", "pipoca janela trovao sapato"]:
+    print(s, "->", classificar(s))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert classificar("abc") == "fraca", "'abc' deveria ser 'fraca'."
+assert classificar("Abc12345") == "fraca", "'Abc12345' (cerca de 6 horas) deveria ser 'fraca'."
+assert classificar("P@ssw0rd") == "razoável", "'P@ssw0rd' (cerca de 8 dias) deveria ser 'razoável'."
+assert classificar("pipoca janela trovao sapato") == "forte", "A frase-senha deveria ser 'forte'."
+  </script>
+  <details><summary>Dica</summary><p>Use <code>if segundos &lt; UM_DIA:</code> → <code>"fraca"</code>, <code>elif segundos &lt; CEM_ANOS:</code> → <code>"razoável"</code>, <code>else:</code> → <code>"forte"</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def tamanho_alfabeto(senha):
+    total = 0
+    if any("a" &lt;= c &lt;= "z" for c in senha): total += 26
+    if any("A" &lt;= c &lt;= "Z" for c in senha): total += 26
+    if any(c.isdigit() for c in senha): total += 10
+    if any(not ("a" &lt;= c &lt;= "z" or "A" &lt;= c &lt;= "Z" or c.isdigit()) for c in senha): total += 33
+    return total
+
+TENTATIVAS_POR_SEGUNDO = 10_000_000_000
+UM_DIA = 60 * 60 * 24
+CEM_ANOS = UM_DIA * 365 * 100
+
+def classificar(senha):
+    segundos = tamanho_alfabeto(senha) ** len(senha) / TENTATIVAS_POR_SEGUNDO
+    if segundos &lt; UM_DIA:
+        return "fraca"
+    elif segundos &lt; CEM_ANOS:
+        return "razoável"
+    else:
+        return "forte"
+
+for s in ["Abc12345", "P@ssw0rd", "pipoca janela trovao sapato"]:
+    print(s, "->", classificar(s))</code></pre></details>
+</div>
+
+<div class="armadilha"><b>O limite do nosso medidor</b>
+Nosso cálculo supõe que a senha foi <b>sorteada</b> caractere por caractere. Por isso ele acha <code>P@ssw0rd</code> “razoável”. Na vida real ela cai em segundos, porque está em todas as listas de senhas comuns. Um atacante testa o dicionário <b>antes</b> da força bruta. O próximo exercício corrige isso.</div>
+
+<div class="py" data-id="seguranca-basica/02-senhas-e-autenticacao-ex4" data-titulo="Exercício 4 · Medidor com lista de senhas comuns">
+  <p class="py-enunciado">Escreva <code>forca_real(senha, comuns)</code>: se a senha, em minúsculas, estiver na lista <code>comuns</code>, devolva <code>"fraca"</code>. Se tiver <b>menos de 12 caracteres</b>, também devolva <code>"fraca"</code>. Caso contrário, devolva o resultado de <code>classificar(senha)</code> (já pronta).</p>
+  <textarea class="py-codigo">def tamanho_alfabeto(senha):
+    total = 0
+    if any("a" &lt;= c &lt;= "z" for c in senha): total += 26
+    if any("A" &lt;= c &lt;= "Z" for c in senha): total += 26
+    if any(c.isdigit() for c in senha): total += 10
+    if any(not ("a" &lt;= c &lt;= "z" or "A" &lt;= c &lt;= "Z" or c.isdigit()) for c in senha): total += 33
+    return total
+
+def classificar(senha):
+    segundos = tamanho_alfabeto(senha) ** len(senha) / 10_000_000_000
+    if segundos &lt; 60 * 60 * 24:
+        return "fraca"
+    elif segundos &lt; 60 * 60 * 24 * 365 * 100:
+        return "razoável"
+    return "forte"
+
+comuns = ["123456", "senha123", "p@ssw0rd", "qwerty123456", "brasil2026", "iloveyou12345"]
+
+def forca_real(senha, comuns):
+    pass
+
+
+print(forca_real("P@ssw0rd", comuns))
+print(forca_real("QWERTY123456", comuns))
+print(forca_real("pipoca janela trovao sapato", comuns))</textarea>
+  <script type="text/x-python" class="py-testes">
+assert forca_real("P@ssw0rd", comuns) == "fraca", "'P@ssw0rd' está na lista (em minúsculas) e deveria ser 'fraca'."
+assert forca_real("QWERTY123456", comuns) == "fraca", "Compare em minúsculas: 'QWERTY123456' vira 'qwerty123456', que está na lista."
+assert forca_real("Xy7#kq", comuns) == "fraca", "Senhas com menos de 12 caracteres devem ser 'fraca'."
+assert forca_real("pipoca janela trovao sapato", comuns) == "forte", "A frase-senha não está na lista e deveria ser 'forte'."
+assert forca_real("cafe com leite", comuns) == classificar("cafe com leite"), "Para senhas fora da lista e com 12+ caracteres, devolva classificar(senha)."
+  </script>
+  <details><summary>Dica</summary><p>Use <code>senha.lower() in comuns</code> para comparar em minúsculas e <code>len(senha) &lt; 12</code> para o tamanho. Se nenhum dos dois for verdade, <code>return classificar(senha)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def tamanho_alfabeto(senha):
+    total = 0
+    if any("a" &lt;= c &lt;= "z" for c in senha): total += 26
+    if any("A" &lt;= c &lt;= "Z" for c in senha): total += 26
+    if any(c.isdigit() for c in senha): total += 10
+    if any(not ("a" &lt;= c &lt;= "z" or "A" &lt;= c &lt;= "Z" or c.isdigit()) for c in senha): total += 33
+    return total
+
+def classificar(senha):
+    segundos = tamanho_alfabeto(senha) ** len(senha) / 10_000_000_000
+    if segundos &lt; 60 * 60 * 24:
+        return "fraca"
+    elif segundos &lt; 60 * 60 * 24 * 365 * 100:
+        return "razoável"
+    return "forte"
+
+comuns = ["123456", "senha123", "p@ssw0rd", "qwerty123456", "brasil2026", "iloveyou12345"]
+
+def forca_real(senha, comuns):
+    if senha.lower() in comuns:
+        return "fraca"
+    if len(senha) &lt; 12:
+        return "fraca"
+    return classificar(senha)
+
+print(forca_real("P@ssw0rd", comuns))
+print(forca_real("QWERTY123456", comuns))
+print(forca_real("pipoca janela trovao sapato", comuns))</code></pre></details>
+</div>
+
+<div class="atividade" data-id="seguranca-basica/02-senhas-e-autenticacao-at1"><b>Atividade 1 · Seu e-mail já vazou?</b>
+<ol>
+  <li>Abra <a href="https://haveibeenpwned.com/" target="_blank" rel="noopener">haveibeenpwned.com</a> e digite o seu e-mail principal.</li>
+  <li>Se aparecerem vazamentos, anote o nome dos serviços e a data.</li>
+  <li>Para cada serviço que ainda usa, troque a senha. Se usou a mesma senha em outros lugares, troque lá também.</li>
+</ol>
+<b>Resultado esperado:</b> uma lista (possivelmente vazia) de vazamentos e um plano de troca. Aparecer na lista é comum e não é culpa sua; o importante é agir.</div>
+
+<div class="atividade" data-id="seguranca-basica/02-senhas-e-autenticacao-at2"><b>Atividade 2 · Comece a usar um gerenciador de senhas</b>
+<ol>
+  <li>Escolha um gerenciador (Bitwarden, KeePassXC ou o do seu navegador/celular) e instale pelo site ou loja oficial.</li>
+  <li>Crie a senha mestra como uma frase-senha de 4 ou 5 palavras sorteadas. Anote o código de recuperação em papel.</li>
+  <li>Salve nele a senha de uma conta que você usa todo dia. Depois, use o gerador do próprio gerenciador para trocar essa senha por uma nova, longa e aleatória.</li>
+  <li>Saia da conta e entre de novo usando o preenchimento automático.</li>
+</ol>
+<b>Resultado esperado:</b> uma conta com senha única de 16 ou mais caracteres que você não precisa decorar.</div>
+
+<div class="atividade" data-id="seguranca-basica/02-senhas-e-autenticacao-at3"><b>Atividade 3 · Ative a verificação em duas etapas com app autenticador</b>
+<ol>
+  <li>Instale um app autenticador no celular (ou use o do seu gerenciador de senhas, se ele tiver).</li>
+  <li>Nas configurações de segurança da sua conta de e-mail principal, procure “verificação em duas etapas” e escolha a opção de <b>app autenticador</b>.</li>
+  <li>Leia o QR code com o app e digite o código de 6 dígitos para confirmar.</li>
+  <li>Baixe ou anote os <b>códigos de recuperação</b> e guarde-os fora do celular.</li>
+</ol>
+<b>Resultado esperado:</b> ao entrar num navegador novo, a conta pede o código do app além da senha.</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=s7ldn31OEFc" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/s7ldn31OEFc/hqdefault.jpg" alt="" loading="lazy"><span>Sua Segurança é uma DROGA | Gerenciadores de Senhas, 2FA, Encriptação<small>Fabio Akita · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=s_oVyzSZCQI" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/s_oVyzSZCQI/hqdefault.jpg" alt="" loading="lazy"><span>O que são Passkeys? Entenda as chaves de acesso que vão substituir senhas<small>TecMundo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=rzVd2gC5sE0" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/rzVd2gC5sE0/hqdefault.jpg" alt="" loading="lazy"><span>Nunca mais reutilize uma senha com este aplicativo!<small>Diolinux Labs · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://cartilha.cert.br/fasciculos/autenticacao/fasciculo-autenticacao.pdf" target="_blank" rel="noopener">Fascículo “Autenticação” da Cartilha do CERT.br</a> (PDF): senhas, verificação em duas etapas e cuidados, em português.</li>
+  <li><a href="https://support.google.com/accounts/answer/13548313?hl=pt-BR" target="_blank" rel="noopener">Ajuda do Google: fazer login com uma chave de acesso</a>: passkeys explicadas pelo próprio Google.</li>
+  <li><a href="https://xkcd.com/936/" target="_blank" rel="noopener">Tirinha xkcd 936, “Password Strength”</a> (em inglês): a famosa comparação entre senha “complicada” e frase-senha.</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="Cada caractere a mais multiplica o número de combinações. Por isso uma frase longa de palavras sorteadas costuma ser mais forte do que uma senha curta cheia de símbolos.">
+  <div class="q">1. Qual destas senhas é, em geral, mais difícil de quebrar por força bruta?</div>
+  <button class="op">Uma senha de 8 caracteres com símbolos</button>
+  <button class="op">Uma frase de 4 palavras sorteadas</button>
+  <button class="op">O seu nome seguido do ano de nascimento</button>
+  <button class="op">Uma palavra comum com @ no lugar do a</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Com senhas repetidas, um vazamento em um site permite que golpistas entrem nas suas outras contas testando o mesmo e-mail e senha.">
+  <div class="q">2. Por que reutilizar a mesma senha em vários sites é perigoso?</div>
+  <button class="op">Porque os sites cobram mais de quem repete senha</button>
+  <button class="op">Porque a senha fica mais curta a cada novo uso</button>
+  <button class="op">Porque os sites bloqueiam senhas já usadas antes</button>
+  <button class="op">Porque um vazamento abre as outras contas também</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O gerenciador guarda e gera senhas únicas e longas; você decora só a senha mestra.">
+  <div class="q">3. Qual é a principal vantagem de um gerenciador de senhas?</div>
+  <button class="op">Ter senhas únicas e longas decorando só uma</button>
+  <button class="op">Dispensar de vez a verificação em duas etapas</button>
+  <button class="op">Deixar a internet do computador mais rápida</button>
+  <button class="op">Permitir usar a mesma senha em todos os sites</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O app autenticador gera o código no seu aparelho e não depende do chip, que pode ser transferido num golpe com a operadora.">
+  <div class="q">4. Por que um app autenticador costuma ser mais seguro que código por SMS?</div>
+  <button class="op">Porque o código do app nunca muda com o tempo</button>
+  <button class="op">Porque o app também funciona como antivírus</button>
+  <button class="op">Porque não depende do chip, que pode ser desviado</button>
+  <button class="op">Porque o SMS mostra a sua senha na mensagem</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Ninguém legítimo precisa do código que chegou para você. Pedir esse código é sinal clássico de golpe.">
+  <div class="q">5. Alguém liga dizendo ser do banco e pede o código que chegou no seu celular. O que fazer?</div>
+  <button class="op">Passar o código, já que a ligação veio do banco</button>
+  <button class="op">Não passar: pedido de código é sinal de golpe</button>
+  <button class="op">Passar só a metade do código, por precaução</button>
+  <button class="op">Passar o código, mas trocar a senha logo depois</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

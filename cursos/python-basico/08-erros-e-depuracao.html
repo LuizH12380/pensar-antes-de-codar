@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Erros e depuração · Lógica e programação com Python</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Lógica e programação com Python · Aula 8 de 9</p>
+  <h1>Erros e depuração</h1>
+  <p class="lead">Todo programador passa boa parte do tempo encontrando e corrigindo erros. Nesta aula você vai aprender a ler as mensagens de erro do Python, reconhecer os tipos mais comuns, proteger o programa contra entradas inválidas com <code>try</code>/<code>except</code> e investigar erros com calma, passo a passo.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#informacao">Erro é informação</a></li>
+    <li><a href="#ler">Lendo uma mensagem de erro</a></li>
+    <li><a href="#tipos">Os erros mais comuns</a></li>
+    <li><a href="#logica">Erros de lógica: quando não aparece mensagem</a></li>
+    <li><a href="#try">try/except: tratando entradas inválidas</a></li>
+    <li><a href="#print">Depurando com print</a></li>
+    <li><a href="#metodo">Um método passo a passo</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="informacao">1. Erro é informação</h2>
+<p>Desde a aula 1 você já viu vários erros: esquecer aspas, esquecer os dois-pontos, somar texto com número. Pode dar a sensação de que o Python está “brigando” com você. Na verdade, a mensagem de erro é o Python tentando <b>ajudar</b>: ela diz <b>o que</b> deu errado e <b>onde</b>.</p>
+<p>Procurar e corrigir erros se chama <b>depurar</b> (em inglês, <i>debugging</i>). Um erro no programa é chamado de <b>bug</b>.</p>
+
+<div class="analogia"><b>Analogia</b>
+Depurar é como ser detetive. A mensagem de erro é a primeira pista. Você levanta suspeitos (“acho que a variável está vazia”), procura provas (imprime o valor) e só então aponta o culpado. Chutar e mudar coisas aleatoriamente é como prender o primeiro que passa na rua.</div>
+
+<h2 id="ler">2. Lendo uma mensagem de erro</h2>
+<p>Quando um programa quebra no seu computador, o Python mostra um <b>traceback</b> (o “rastro” do erro). Veja um exemplo de um arquivo <code>notas.py</code>:</p>
+<pre><code>Traceback (most recent call last):
+  File "notas.py", line 3, in &lt;module&gt;
+    media = soma / quantidade
+ZeroDivisionError: division by zero</code></pre>
+<p>Leia <b>de baixo para cima</b>:</p>
+<ol>
+  <li><b>Última linha: o tipo e a descrição.</b> <code>ZeroDivisionError</code> é o tipo do erro; <code>division by zero</code> (divisão por zero) é a descrição.</li>
+  <li><b>Acima dela: onde aconteceu.</b> Arquivo <code>notas.py</code>, linha 3, e o código dessa linha: <code>media = soma / quantidade</code>.</li>
+  <li><b>A pergunta certa:</b> “por que <code>quantidade</code> vale zero nessa hora?”.</li>
+</ol>
+<p>Aqui na plataforma a mensagem vem resumida, no mesmo espírito: o tipo, a linha e uma dica em português.</p>
+
+<div class="ideia"><b>Ideia central</b>
+A linha apontada é onde o Python <b>percebeu</b> o problema, não necessariamente onde ele <b>nasceu</b>. Se a divisão por zero estourou na linha 3, a causa pode estar na linha 1, onde <code>quantidade</code> recebeu o valor errado. Olhe também para trás.</div>
+
+<h2 id="tipos">3. Os erros mais comuns</h2>
+<table>
+  <thead><tr><th>Erro</th><th>O que significa</th><th>Exemplo que causa</th></tr></thead>
+  <tbody>
+    <tr><td><code>SyntaxError</code></td><td>O código está escrito de um jeito que o Python não entende</td><td><code>if x &gt; 5</code> (faltam os dois-pontos)</td></tr>
+    <tr><td><code>IndentationError</code></td><td>O recuo das linhas está errado</td><td>linha do bloco do <code>for</code> sem os 4 espaços</td></tr>
+    <tr><td><code>NameError</code></td><td>Um nome foi usado sem existir</td><td><code>print(Nome)</code> quando a variável é <code>nome</code></td></tr>
+    <tr><td><code>TypeError</code></td><td>Operação com o tipo errado</td><td><code>"10" + 5</code></td></tr>
+    <tr><td><code>ValueError</code></td><td>O tipo até serve, mas o valor não</td><td><code>int("abc")</code>, <code>float("7,5")</code></td></tr>
+    <tr><td><code>ZeroDivisionError</code></td><td>Divisão por zero</td><td><code>10 / 0</code></td></tr>
+    <tr><td><code>IndexError</code></td><td>Posição que não existe na lista</td><td><code>[1, 2, 3][3]</code></td></tr>
+    <tr><td><code>KeyError</code></td><td>Chave que não existe no dicionário</td><td><code>{"a": 1}["b"]</code></td></tr>
+  </tbody>
+</table>
+<p>Não precisa decorar a tabela. Com o tempo, você reconhece cada um pelo nome. Quando aparecer um erro desconhecido, copie a <b>última linha</b> da mensagem e pesquise: quase sempre alguém já passou por ele.</p>
+
+<h2 id="logica">4. Erros de lógica: quando não aparece mensagem</h2>
+<p>Os erros mais traiçoeiros não mostram mensagem nenhuma. O programa roda até o fim, mas o resultado está <b>errado</b>. São os <b>erros de lógica</b>:</p>
+<pre><code>notas = [6, 8, 10]
+soma = 0
+for nota in notas:
+    soma = nota          <span class="c"># deveria ser soma = soma + nota</span>
+print(soma / len(notas)) <span class="c"># 3.33... em vez de 8.0</span></code></pre>
+<p>O Python não tem como saber que você queria somar. Para pegar esse tipo de erro, você precisa <b>saber qual resultado espera</b> e comparar. Por isso os testes dos exercícios usam exemplos com resposta conhecida.</p>
+
+<div class="armadilha"><b>Armadilha: confiar no “rodou sem erro”</b>
+Programa que roda sem mensagem não é programa certo. Sempre teste com alguns valores cuja resposta você conhece de cabeça, incluindo casos extremos: lista vazia, zero, número negativo.</div>
+
+<h2 id="try">5. try/except: tratando entradas inválidas</h2>
+<p>Alguns erros não são culpa do código, e sim do que a pessoa digitou. Se você pede a idade e alguém digita <code>vinte</code>, o <code>int()</code> dá <code>ValueError</code> e o programa inteiro para. Para evitar isso, use <code>try</code> (“tente”) e <code>except</code> (“exceto se der erro”):</p>
+<pre><code>texto = input("Idade: ")
+try:
+    idade = int(texto)
+    print(f"Ano que vem você terá {idade + 1} anos.")
+except ValueError:
+    print("Isso não é um número inteiro.")</code></pre>
+<p>O Python tenta rodar o bloco do <code>try</code>. Se acontecer um <code>ValueError</code> ali dentro, ele pula na hora para o bloco do <code>except</code>, em vez de parar o programa. Se nada der errado, o <code>except</code> é ignorado.</p>
+<p>Juntando com o <code>while True</code> da aula 5, dá para <b>perguntar de novo</b> até a pessoa digitar algo válido:</p>
+
+<div class="py" data-id="python-basico/08-demo" data-titulo="Experimente">
+  <p class="py-enunciado">Rode e veja o programa insistir até receber um número. Depois troque as entradas.</p>
+  <textarea class="py-codigo">while True:
+    texto = input("Idade: ")
+    try:
+        idade = int(texto)
+        break
+    except ValueError:
+        print("Digite só números, por favor.")
+print(f"Ok, {idade} anos.")</textarea>
+  <textarea class="py-entrada">vinte
+20 anos
+20</textarea>
+</div>
+
+<div class="armadilha"><b>Armadilha: o except que engole tudo</b>
+Dá para escrever só <code>except:</code>, sem o tipo do erro. Evite: ele também esconde erros do seu próprio código (como um <code>NameError</code> por nome digitado errado), e você nunca fica sabendo. Diga qual erro espera: <code>except ValueError:</code>.</div>
+
+<h2 id="print">6. Depurando com print</h2>
+<p>A ferramenta de depuração mais simples do mundo é o <code>print</code>. Quando o resultado sai errado, imprima os valores no meio do caminho para ver <b>onde</b> eles deixam de ser o que você esperava:</p>
+<pre><code>notas = [6, 8, 10]
+soma = 0
+for nota in notas:
+    soma = nota
+    print(f"DEBUG nota={nota} soma={soma}")   <span class="c"># mostra a soma a cada volta</span></code></pre>
+<p>A saída <code>soma=6</code>, <code>soma=8</code>, <code>soma=10</code> mostra na hora que a soma não está acumulando. Atalho útil: <code>print(f"{soma=}")</code> imprime o nome e o valor juntos, como <code>soma=10</code>.</p>
+<p>Depois de achar o problema, <b>apague</b> os prints de depuração.</p>
+
+<h2 id="metodo">7. Um método passo a passo</h2>
+<figure>
+  <img src="assets/08-depuracao.svg" alt="Ciclo de depuração: rodar o programa, ler a mensagem de erro com tipo e linha, formular uma hipótese, testar com print olhando os valores, corrigir uma coisa por vez e rodar de novo.">
+  <figcaption>O ciclo da depuração: uma hipótese e uma mudança de cada vez.</figcaption>
+</figure>
+<ol>
+  <li><b>Reproduza:</b> descubra com que entrada o erro acontece.</li>
+  <li><b>Leia a mensagem:</b> tipo do erro, linha e descrição.</li>
+  <li><b>Faça uma hipótese:</b> “acho que <code>quantidade</code> está zerada”.</li>
+  <li><b>Confira com provas:</b> imprima os valores, ou faça um <b>teste de mesa</b>: pegue papel e anote, linha por linha, o valor de cada variável, como você fez com o <code>while</code> na aula 5.</li>
+  <li><b>Corrija uma coisa só</b> e rode de novo. Mudar cinco coisas de uma vez deixa você sem saber qual resolveu (ou qual piorou).</li>
+</ol>
+
+<div class="ideia"><b>Ideia central</b>
+Explique o código em voz alta, linha por linha, como se fosse para outra pessoa (ou para um patinho de borracha na mesa, técnica que programadores chamam de <i>rubber duck debugging</i>). Muitas vezes você encontra o erro no meio da explicação.</div>
+
+<h2 id="praticar">8. Pratique</h2>
+
+<div class="py" data-id="python-basico/08-ex1" data-titulo="Exercício 1 · Três erros, um de cada vez">
+  <p class="py-enunciado">Este código tem três erros diferentes. Rode, leia a mensagem (tipo e linha), corrija <b>só aquele erro</b> e rode de novo. A saída final deve ser:<br><code>Rita é maior de idade</code><br><code>Volta 0</code><br><code>Volta 1</code><br><code>Volta 2</code></p>
+  <textarea class="py-codigo">nome = "Rita"
+idade = 20
+if idade &gt;= 18
+    print(f"{Nome} é maior de idade")
+for i in range(3):
+print(f"Volta {i}")</textarea>
+  <script type="text/x-python" class="py-testes">
+linhas = [l.strip() for l in saida.strip().splitlines()]
+assert linhas == ["Rita é maior de idade", "Volta 0", "Volta 1", "Volta 2"], "A saída deveria ser: Rita é maior de idade / Volta 0 / Volta 1 / Volta 2"
+  </script>
+  <details><summary>Dica</summary><p>Na ordem em que o Python vai reclamar: um <code>SyntaxError</code> (o que falta no fim da linha do <code>if</code>?), um <code>IndentationError</code> (o bloco do <code>for</code>) e um <code>NameError</code> (maiúsculas importam).</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>nome = "Rita"
+idade = 20
+if idade &gt;= 18:
+    print(f"{nome} é maior de idade")
+for i in range(3):
+    print(f"Volta {i}")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/08-ex2" data-titulo="Exercício 2 · O TypeError da idade">
+  <p class="py-enunciado">Rode e leia o erro. Conserte para que, com a entrada 25, a variável <code>futura</code> seja o número <code>35</code> e a última linha seja <code>Daqui a 10 anos você terá 35 anos.</code></p>
+  <textarea class="py-codigo">idade = input("Sua idade: ")
+futura = idade + 10
+print("Daqui a 10 anos você terá " + futura + " anos.")</textarea>
+  <textarea class="py-entrada">25</textarea>
+  <script type="text/x-python" class="py-testes">
+assert type(futura) is int and futura == 35, f"futura deveria ser o número inteiro 35. Converta a entrada com int()."
+assert saida.strip().splitlines()[-1].strip() == "Daqui a 10 anos você terá 35 anos.", "A última linha deveria ser: Daqui a 10 anos você terá 35 anos."
+  </script>
+  <details><summary>Dica</summary><p>São dois problemas do mesmo tipo. Depois de converter a idade, a linha do <code>print</code> vai reclamar porque junta texto com número. Use uma f-string (aula 2) ou <code>str(futura)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>idade = int(input("Sua idade: "))
+futura = idade + 10
+print(f"Daqui a 10 anos você terá {futura} anos.")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/08-ex3" data-titulo="Exercício 3 · Pergunte até ser válido">
+  <p class="py-enunciado">Leia um número inteiro com <code>try</code>/<code>except ValueError</code> dentro de um <code>while True</code>. A cada entrada inválida, imprima <code>Valor inválido. Digite um número inteiro.</code> e pergunte de novo. Quando for válido, guarde em <code>numero</code>, saia do laço e imprima <code>Você digitou 42</code>.</p>
+  <textarea class="py-codigo"># escreva o laço abaixo
+</textarea>
+  <textarea class="py-entrada">abc
+12,5
+42</textarea>
+  <script type="text/x-python" class="py-testes">
+linhas = [l.strip() for l in saida.strip().splitlines()]
+assert "numero" in globals(), "Guarde o número válido na variável numero."
+assert numero == 42 and type(numero) is int, f"numero deveria ser o inteiro 42, mas é {numero!r}."
+assert linhas.count("Valor inválido. Digite um número inteiro.") == 2, "Para as entradas abc e 12,5 deveria aparecer duas vezes: Valor inválido. Digite um número inteiro."
+assert linhas[-1] == "Você digitou 42", "A última linha deveria ser: Você digitou 42"
+  </script>
+  <details><summary>Dica</summary><p>Siga o modelo do “Experimente” da seção 5: o <code>break</code> fica dentro do <code>try</code>, logo depois do <code>int()</code>. Assim ele só é alcançado se a conversão funcionar.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>while True:
+    texto = input("Número inteiro: ")
+    try:
+        numero = int(texto)
+        break
+    except ValueError:
+        print("Valor inválido. Digite um número inteiro.")
+print(f"Você digitou {numero}")</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/08-ex4" data-titulo="Exercício 4 · Caça ao erro de lógica">
+  <p class="py-enunciado">A função <code>media</code> roda sem mensagem de erro com a lista do exemplo, mas devolve um valor errado. E com uma lista vazia ela quebra. Use prints de depuração (ou um teste de mesa) para achar o problema e conserte. Ela deve devolver a média das notas e <code>0</code> para uma lista vazia.</p>
+  <textarea class="py-codigo">def media(notas):
+    soma = 0
+    for nota in notas:
+        soma = nota
+    return soma / len(notas)
+
+print(media([6, 8, 10]))   # deveria ser 8.0</textarea>
+  <script type="text/x-python" class="py-testes">
+assert media([6, 8, 10]) == 8.0, f"media([6, 8, 10]) deveria devolver 8.0, mas devolveu {media([6, 8, 10])}."
+assert media([5, 5, 5, 9]) == 6.0, f"media([5, 5, 5, 9]) deveria devolver 6.0, mas devolveu {media([5, 5, 5, 9])}."
+try:
+    _r = media([])
+except ZeroDivisionError:
+    raise AssertionError("media([]) deu ZeroDivisionError. Trate a lista vazia antes de dividir.")
+assert _r == 0, f"media([]) deveria devolver 0, mas devolveu {_r}."
+  </script>
+  <details><summary>Dica</summary><p>Coloque <code>print(f"{nota=} {soma=}")</code> dentro do <code>for</code> e rode. A soma está acumulando? Para a lista vazia, teste <code>if len(notas) == 0:</code> antes de dividir. Prefira o <code>if</code> ao <code>try</code> aqui: é um caso que você já sabe que pode acontecer.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def media(notas):
+    if len(notas) == 0:
+        return 0
+    soma = 0
+    for nota in notas:
+        soma = soma + nota
+    return soma / len(notas)
+
+print(media([6, 8, 10]))   # deveria ser 8.0</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/08-ex5" data-titulo="Exercício 5 · Conversor tolerante">
+  <p class="py-enunciado">Muita gente digita preço com vírgula (<code>12,50</code>). Crie a função <code>converter_numero(texto)</code> que:<br>
+  tira espaços do começo e do fim (<code>texto.strip()</code>);<br>
+  troca vírgula por ponto (<code>texto.replace(",", ".")</code>);<br>
+  devolve o <code>float</code> correspondente;<br>
+  e devolve <code>None</code> se não for um número (use <code>try</code>/<code>except ValueError</code>).</p>
+  <textarea class="py-codigo">def converter_numero(texto):
+    pass
+
+print(converter_numero("12,50"))
+print(converter_numero("doze"))</textarea>
+  <script type="text/x-python" class="py-testes">
+for _t, _e in [("7.5", 7.5), ("12,50", 12.5), (" 10 ", 10.0), ("-3,2", -3.2), ("0", 0.0)]:
+    _r = converter_numero(_t)
+    assert _r == _e, f"converter_numero({_t!r}) deveria devolver {_e}, mas devolveu {_r!r}."
+for _t in ["doze", "", "1,2,3", "R$ 5"]:
+    try:
+        _r = converter_numero(_t)
+    except ValueError:
+        raise AssertionError(f"converter_numero({_t!r}) deu ValueError. Use try/except para devolver None.")
+    assert _r is None, f"converter_numero({_t!r}) deveria devolver None, mas devolveu {_r!r}."
+  </script>
+  <details><summary>Dica</summary><p><code>strip()</code> e <code>replace()</code> são métodos de texto: devolvem um texto novo, então guarde o resultado (<code>texto = texto.strip()</code>). Depois: <code>try: return float(texto)</code> e <code>except ValueError: return None</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def converter_numero(texto):
+    texto = texto.strip().replace(",", ".")
+    try:
+        return float(texto)
+    except ValueError:
+        return None
+
+print(converter_numero("12,50"))
+print(converter_numero("doze"))</code></pre></details>
+</div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=xz2B3bfNjEk" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/xz2B3bfNjEk/hqdefault.jpg" alt="" loading="lazy"><span>Curso Python #23 - Tratamento de Erros e Exceções<small>Curso em Vídeo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.python.org/pt-br/3/tutorial/errors.html" target="_blank" rel="noopener">Erros e exceções</a> (tutorial oficial): <a href="https://docs.python.org/pt-br/3/tutorial/errors.html#syntax-errors" target="_blank" rel="noopener">erros de sintaxe</a> e <a href="https://docs.python.org/pt-br/3/tutorial/errors.html#handling-exceptions" target="_blank" rel="noopener">tratamento de exceções</a>.</li>
+  <li><a href="https://docs.python.org/pt-br/3/library/pdb.html" target="_blank" rel="noopener">pdb, o depurador do Python</a>: para quando o print não bastar (leitura opcional, mais avançada).</li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="0" data-porque="A última linha do traceback traz o tipo do erro e a descrição; as linhas acima mostram onde aconteceu.">
+  <div class="q">1. Num traceback, onde ficam o tipo do erro e a descrição?</div>
+  <button class="op">Na última linha da mensagem</button>
+  <button class="op">Na primeira linha, onde está escrito Traceback</button>
+  <button class="op">No nome do arquivo que aparece na mensagem</button>
+  <button class="op">Em lugar nenhum: é preciso adivinhar</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="int(&quot;abc&quot;) recebe um texto (tipo certo para int), mas o valor não representa um número: ValueError.">
+  <div class="q">2. Que erro <code>int("abc")</code> causa?</div>
+  <button class="op">TypeError</button>
+  <button class="op">NameError</button>
+  <button class="op">ValueError</button>
+  <button class="op">SyntaxError</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Erros de lógica não geram mensagem: o programa roda, mas o resultado está errado. Só dá para pegar comparando com o resultado esperado.">
+  <div class="q">3. O que é um erro de lógica?</div>
+  <button class="op">Um erro que o Python mostra em vermelho com o tipo e a linha</button>
+  <button class="op">Um erro causado por esquecer os dois-pontos depois do if</button>
+  <button class="op">Um erro que só acontece quando a internet cai</button>
+  <button class="op">O programa roda sem mensagem, mas dá o resultado errado</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Se o bloco do try der o erro indicado, o Python pula para o except em vez de encerrar o programa.">
+  <div class="q">4. O que acontece quando o bloco do <code>try</code> causa um <code>ValueError</code> e há um <code>except ValueError</code>?</div>
+  <button class="op">O programa para e mostra o traceback do mesmo jeito</button>
+  <button class="op">O Python pula para o bloco do except e o programa continua</button>
+  <button class="op">O Python roda o try de novo até funcionar</button>
+  <button class="op">O erro é ignorado e a variável recebe zero</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Mudando uma coisa por vez você sabe exatamente qual mudança resolveu (ou piorou) o problema.">
+  <div class="q">5. Por que corrigir uma coisa de cada vez ao depurar?</div>
+  <button class="op">Porque o Python só aceita uma alteração por execução</button>
+  <button class="op">Porque cada correção deixa o programa mais rápido</button>
+  <button class="op">Para saber qual mudança resolveu ou piorou o problema</button>
+  <button class="op">Para evitar que apareça um SyntaxError</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

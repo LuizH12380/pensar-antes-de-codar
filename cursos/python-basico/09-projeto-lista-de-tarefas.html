@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projeto: lista de tarefas no terminal · Lógica e programação com Python</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li::before { content: "☐ "; color: #0B7A75; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">Lógica e programação com Python · Aula 9 de 9</p>
+  <h1>Projeto: lista de tarefas no terminal</h1>
+  <p class="lead">Hora de juntar tudo o que você aprendeu em um programa de verdade: uma lista de tarefas com menu, em que dá para adicionar, listar, concluir e remover tarefas. Você vai usar variáveis, condições, laços, listas, dicionários, funções e tratamento de erros, em etapas pequenas e com testes para conferir cada parte.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Neste projeto</b>
+  <ol>
+    <li><a href="#enunciado">O que vamos construir</a></li>
+    <li><a href="#requisitos">Requisitos</a></li>
+    <li><a href="#dados">Como guardar as tarefas</a></li>
+    <li><a href="#plano">Plano: dividir em funções</a></li>
+    <li><a href="#etapa1">Etapa 1: adicionar e mostrar</a></li>
+    <li><a href="#etapa2">Etapa 2: concluir e remover</a></li>
+    <li><a href="#etapa3">Etapa 3: o menu</a></li>
+    <li><a href="#pronto">Critérios de pronto</a></li>
+    <li><a href="#computador">Rodando no seu computador</a></li>
+    <li><a href="#alem">Ideias para ir além</a></li>
+    <li><a href="#github">Publicando no GitHub</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="enunciado">1. O que vamos construir</h2>
+<p>Um programa de terminal (só texto, sem janelas) que mostra um menu, lê a opção escolhida, executa a ação e volta para o menu, até a pessoa escolher sair. Uma sessão de uso fica assim:</p>
+<pre><code>=== Lista de tarefas ===
+1. Adicionar
+2. Listar
+3. Concluir
+4. Remover
+0. Sair
+Escolha uma opção: 1
+Título da tarefa: Comprar pão
+Tarefa adicionada!
+...
+Escolha uma opção: 2
+1. [ ] Comprar pão
+2. [x] Estudar Python
+...
+Escolha uma opção: 0
+Até logo!</code></pre>
+<p>O <code>[x]</code> marca tarefa concluída e o <code>[ ]</code>, tarefa pendente.</p>
+
+<h2 id="requisitos">2. Requisitos</h2>
+<p><b>Requisitos</b> são a lista do que o programa precisa fazer. Eles também dizem as mensagens exatas, porque os testes conferem o texto:</p>
+<table>
+  <thead><tr><th>Opção</th><th>O que faz</th><th>Mensagens</th></tr></thead>
+  <tbody>
+    <tr><td><code>1</code> Adicionar</td><td>Pergunta o título (<code>Título da tarefa: </code>) e adiciona como pendente. Título vazio ou só com espaços não entra.</td><td><code>Tarefa adicionada!</code> ou <code>O título não pode ficar vazio.</code></td></tr>
+    <tr><td><code>2</code> Listar</td><td>Mostra as tarefas numeradas a partir de 1, no formato <code>1. [ ] Título</code>.</td><td><code>Nenhuma tarefa.</code> se a lista estiver vazia</td></tr>
+    <tr><td><code>3</code> Concluir</td><td>Pergunta o número (<code>Número da tarefa: </code>) e marca a tarefa como feita.</td><td><code>Tarefa concluída!</code> ou <code>Número inválido.</code></td></tr>
+    <tr><td><code>4</code> Remover</td><td>Pergunta o número e apaga a tarefa da lista.</td><td><code>Tarefa removida: Título</code> ou <code>Número inválido.</code></td></tr>
+    <tr><td><code>0</code> Sair</td><td>Encerra o laço do menu.</td><td><code>Até logo!</code></td></tr>
+    <tr><td>outra coisa</td><td>Não faz nada e volta ao menu.</td><td><code>Opção inválida.</code></td></tr>
+  </tbody>
+</table>
+<p>“Número inválido” cobre tanto um texto que não é número (<code>abc</code>, aula 8) quanto um número que não existe na lista (<code>0</code>, <code>-1</code>, ou <code>5</code> quando só há 2 tarefas).</p>
+
+<h2 id="dados">3. Como guardar as tarefas</h2>
+<p>Cada tarefa tem duas informações com nome: o título e se está feita. Isso pede um <b>dicionário</b>. Várias tarefas em ordem pedem uma <b>lista</b>. Então: uma lista de dicionários, como na seção 8 da aula 6.</p>
+<pre><code>tarefas = [
+    {"titulo": "Comprar pão", "feita": False},
+    {"titulo": "Estudar Python", "feita": True},
+]</code></pre>
+
+<div class="armadilha"><b>Armadilha: o número que a pessoa vê não é o índice</b>
+A pessoa vê a tarefa <b>1</b>, mas na lista ela está no índice <b>0</b>. Sempre que receber um número da pessoa, use <code>tarefas[numero - 1]</code>. E confira antes se o número existe: ele precisa estar entre <code>1</code> e <code>len(tarefas)</code>, ou seja, <code>1 &lt;= numero &lt;= len(tarefas)</code>.</div>
+
+<h2 id="plano">4. Plano: dividir em funções</h2>
+<p>Como você viu na aula 7, um problema grande fica pequeno quando dividido. Cada ação vira uma função que recebe a lista <code>tarefas</code> como parâmetro:</p>
+<table>
+  <thead><tr><th>Função</th><th>O que faz</th><th>Devolve</th></tr></thead>
+  <tbody>
+    <tr><td><code>adicionar_tarefa(tarefas, titulo)</code></td><td>tira espaços das pontas do título e, se não ficar vazio, adiciona <code>{"titulo": ..., "feita": False}</code></td><td><code>True</code> se adicionou, <code>False</code> se não</td></tr>
+    <tr><td><code>formatar_tarefa(numero, tarefa)</code></td><td>monta o texto de uma linha da listagem</td><td>por exemplo <code>"1. [ ] Comprar pão"</code></td></tr>
+    <tr><td><code>listar_tarefas(tarefas)</code></td><td>imprime todas as linhas (ou <code>Nenhuma tarefa.</code>)</td><td>nada</td></tr>
+    <tr><td><code>concluir_tarefa(tarefas, numero)</code></td><td>marca <code>"feita"</code> como <code>True</code></td><td><code>True</code> se deu certo, <code>False</code> se o número não existe</td></tr>
+    <tr><td><code>remover_tarefa(tarefas, numero)</code></td><td>tira a tarefa da lista</td><td>o título removido, ou <code>None</code> se o número não existe</td></tr>
+    <tr><td><code>ler_numero(mensagem)</code></td><td>faz um <code>input</code> e converte com <code>try</code>/<code>except</code></td><td>o número, ou <code>None</code> se não for número</td></tr>
+    <tr><td><code>main()</code></td><td>o laço do menu, que chama as outras funções</td><td>nada</td></tr>
+  </tbody>
+</table>
+<figure>
+  <img src="assets/09-menu.svg" alt="Fluxograma do programa: mostra o menu, lê a opção; as opções 1 a 4 chamam adicionar_tarefa, listar_tarefas, concluir_tarefa e remover_tarefa e voltam ao menu; a opção 0 sai do programa.">
+  <figcaption>O menu é um laço: depois de cada ação, o programa volta a mostrar as opções, até a pessoa escolher 0.</figcaption>
+</figure>
+
+<div class="ideia"><b>Ideia central</b>
+Repare que só <code>main()</code> e <code>ler_numero()</code> conversam com a pessoa (<code>input</code>). As funções que mexem nas tarefas recebem valores e devolvem resultados. É isso que permite testá-las sozinhas, como os testes abaixo fazem.</div>
+
+<p>Duas ferramentas novas que ajudam neste projeto:</p>
+<ul>
+  <li><code>lista.pop(indice)</code> remove o item daquela posição <b>e o devolve</b>: <code>removida = tarefas.pop(0)</code>.</li>
+  <li><code>enumerate(lista, start=1)</code> entrega, em cada volta do <code>for</code>, o número e o item juntos, contando a partir de 1:
+<pre><code>for numero, tarefa in enumerate(tarefas, start=1):
+    print(numero, tarefa["titulo"])</code></pre></li>
+</ul>
+
+<h2 id="etapa1">5. Etapa 1: adicionar e mostrar</h2>
+<p>Comece pelo coração do programa: colocar uma tarefa na lista e mostrar uma tarefa como texto. Ainda sem menu.</p>
+
+<div class="py" data-id="python-basico/09-ex1" data-titulo="Etapa 1 · adicionar_tarefa e formatar_tarefa">
+  <p class="py-enunciado">Complete as duas funções seguindo a tabela da seção 4.<br>
+  <code>adicionar_tarefa(tarefas, titulo)</code>: use <code>titulo.strip()</code>; se ficar vazio, devolva <code>False</code> sem mexer na lista; senão, adicione o dicionário e devolva <code>True</code>.<br>
+  <code>formatar_tarefa(numero, tarefa)</code>: devolva <code>"1. [ ] Comprar pão"</code> para tarefa pendente e <code>"2. [x] Estudar"</code> para tarefa feita.</p>
+  <textarea class="py-codigo">def adicionar_tarefa(tarefas, titulo):
+    # 1. tire os espaços das pontas
+    # 2. se ficou vazio, devolva False
+    # 3. adicione {"titulo": ..., "feita": False} e devolva True
+    pass
+
+
+def formatar_tarefa(numero, tarefa):
+    # escolha "x" ou " " conforme tarefa["feita"] e monte a f-string
+    pass
+
+
+# Testes manuais (pode apagar):
+minhas = []
+print(adicionar_tarefa(minhas, "  Comprar pão "))
+print(adicionar_tarefa(minhas, "   "))
+print(minhas)
+print(formatar_tarefa(1, minhas[0]) if minhas else "lista vazia")</textarea>
+  <script type="text/x-python" class="py-testes">
+_t = []
+_r = adicionar_tarefa(_t, "Comprar pão")
+assert _r is True, f"adicionar_tarefa com um título válido deveria devolver True, mas devolveu {_r!r}."
+assert _t == [{"titulo": "Comprar pão", "feita": False}], f"Depois de adicionar, a lista deveria ser [{{'titulo': 'Comprar pão', 'feita': False}}], mas é {_t}."
+adicionar_tarefa(_t, "  Estudar  ")
+assert len(_t) == 2 and _t[1]["titulo"] == "Estudar", "O título deve ser guardado sem os espaços das pontas (use strip)."
+_r = adicionar_tarefa(_t, "   ")
+assert _r is False, "Um título só com espaços deveria devolver False."
+assert len(_t) == 2, "Um título vazio não pode entrar na lista."
+assert adicionar_tarefa(_t, "") is False and len(_t) == 2, "Um título vazio deveria devolver False e não entrar na lista."
+_f = formatar_tarefa(1, {"titulo": "Comprar pão", "feita": False})
+assert _f == "1. [ ] Comprar pão", f"Para tarefa pendente, esperava '1. [ ] Comprar pão', mas veio {_f!r}."
+_f = formatar_tarefa(7, {"titulo": "Estudar", "feita": True})
+assert _f == "7. [x] Estudar", f"Para tarefa feita, esperava '7. [x] Estudar', mas veio {_f!r}."
+  </script>
+  <details><summary>Dica</summary><p>Em <code>adicionar_tarefa</code>: <code>titulo = titulo.strip()</code>, depois <code>if titulo == "": return False</code>. Em <code>formatar_tarefa</code>, o <code>if</code> de uma linha da aula 6 ajuda: <code>marca = "x" if tarefa["feita"] else " "</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def adicionar_tarefa(tarefas, titulo):
+    titulo = titulo.strip()
+    if titulo == "":
+        return False
+    tarefas.append({"titulo": titulo, "feita": False})
+    return True
+
+
+def formatar_tarefa(numero, tarefa):
+    marca = "x" if tarefa["feita"] else " "
+    return f"{numero}. [{marca}] {tarefa['titulo']}"
+
+
+minhas = []
+print(adicionar_tarefa(minhas, "  Comprar pão "))
+print(adicionar_tarefa(minhas, "   "))
+print(minhas)
+print(formatar_tarefa(1, minhas[0]) if minhas else "lista vazia")</code></pre></details>
+</div>
+
+<h2 id="etapa2">6. Etapa 2: concluir e remover</h2>
+<p>Agora as duas ações que recebem o <b>número</b> que a pessoa vê. A primeira coisa em ambas é validar o número. Quem valida logo no começo e sai com <code>return</code> deixa o resto da função mais simples.</p>
+
+<div class="py" data-id="python-basico/09-ex2" data-titulo="Etapa 2 · concluir_tarefa e remover_tarefa">
+  <p class="py-enunciado">Complete as funções. Lembre: número <code>1</code> é o índice <code>0</code>.<br>
+  <code>concluir_tarefa(tarefas, numero)</code>: se o número for válido, marque <code>"feita"</code> como <code>True</code> e devolva <code>True</code>; senão, devolva <code>False</code>.<br>
+  <code>remover_tarefa(tarefas, numero)</code>: se for válido, remova a tarefa e devolva o <b>título</b> dela; senão, devolva <code>None</code> sem mexer na lista.</p>
+  <textarea class="py-codigo">def concluir_tarefa(tarefas, numero):
+    pass
+
+
+def remover_tarefa(tarefas, numero):
+    pass
+
+
+# Testes manuais (pode apagar):
+lista = [{"titulo": "Comprar pão", "feita": False}, {"titulo": "Estudar", "feita": False}]
+print(concluir_tarefa(lista, 2))
+print(remover_tarefa(lista, 1))
+print(lista)</textarea>
+  <script type="text/x-python" class="py-testes">
+def _nova():
+    return [{"titulo": "A", "feita": False}, {"titulo": "B", "feita": False}, {"titulo": "C", "feita": False}]
+_t = _nova()
+assert concluir_tarefa(_t, 2) is True, "concluir_tarefa(tarefas, 2) deveria devolver True quando há 3 tarefas."
+assert _t[1]["feita"] is True and _t[0]["feita"] is False, "concluir_tarefa(tarefas, 2) deveria marcar a SEGUNDA tarefa (índice 1). Lembrou do numero - 1?"
+for _n in [0, 4, -1]:
+    _t = _nova()
+    _r = concluir_tarefa(_t, _n)
+    assert _r is False, f"concluir_tarefa com o número {_n} (inválido para 3 tarefas) deveria devolver False, mas devolveu {_r!r}."
+    assert _t == _nova(), f"Com o número inválido {_n}, a lista não pode mudar."
+_t = _nova()
+_r = remover_tarefa(_t, 1)
+assert _r == "A", f"remover_tarefa(tarefas, 1) deveria devolver o título 'A', mas devolveu {_r!r}."
+assert [x["titulo"] for x in _t] == ["B", "C"], "Depois de remover a tarefa 1, deveriam sobrar B e C."
+_r = remover_tarefa(_t, 2)
+assert _r == "C" and [x["titulo"] for x in _t] == ["B"], "remover_tarefa(tarefas, 2) deveria remover e devolver a segunda tarefa da lista atual."
+for _n in [0, 2, -1]:
+    _r = remover_tarefa(_t, _n)
+    assert _r is None, f"remover_tarefa com o número inválido {_n} deveria devolver None, mas devolveu {_r!r}."
+    assert len(_t) == 1, f"Com o número inválido {_n}, nada pode ser removido."
+assert remover_tarefa([], 1) is None, "remover_tarefa numa lista vazia deveria devolver None."
+  </script>
+  <details><summary>Dica</summary><p>As duas começam igual: <code>if numero &lt; 1 or numero &gt; len(tarefas):</code> devolva o valor de erro. Cuidado com o <code>0</code> e os negativos: <code>tarefas[-1]</code> não dá erro em Python (pega a última!), por isso a validação é obrigatória. Para remover, <code>tarefas.pop(numero - 1)</code> devolve o dicionário removido.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def concluir_tarefa(tarefas, numero):
+    if numero &lt; 1 or numero &gt; len(tarefas):
+        return False
+    tarefas[numero - 1]["feita"] = True
+    return True
+
+
+def remover_tarefa(tarefas, numero):
+    if numero &lt; 1 or numero &gt; len(tarefas):
+        return None
+    tarefa = tarefas.pop(numero - 1)
+    return tarefa["titulo"]
+
+
+lista = [{"titulo": "Comprar pão", "feita": False}, {"titulo": "Estudar", "feita": False}]
+print(concluir_tarefa(lista, 2))
+print(remover_tarefa(lista, 1))
+print(lista)</code></pre></details>
+</div>
+
+<h2 id="etapa3">7. Etapa 3: o menu</h2>
+<p>Com as peças prontas, falta montar o programa. Copie as suas funções das etapas 1 e 2 para os lugares marcados, complete <code>listar_tarefas</code> e os ramos do menu marcados com <code>TODO</code> (“a fazer”, em inglês, um comentário comum entre programadores).</p>
+<p>O campo Entrada simula uma pessoa usando o programa: adiciona duas tarefas, tenta adicionar um título vazio, lista, conclui a tarefa 1, tenta concluir <code>abc</code>, remove a tarefa 2, lista de novo, digita uma opção que não existe e sai.</p>
+
+<div class="py" data-id="python-basico/09-ex3" data-titulo="Etapa 3 · Programa completo">
+  <p class="py-enunciado">Complete o esqueleto. O teste confere as funções e a conversa inteira com a pessoa, seguindo as mensagens da tabela de requisitos.</p>
+  <textarea class="py-codigo"># ===== Lista de tarefas =====
+
+def adicionar_tarefa(tarefas, titulo):
+    pass  # copie da etapa 1
+
+
+def formatar_tarefa(numero, tarefa):
+    pass  # copie da etapa 1
+
+
+def listar_tarefas(tarefas):
+    # TODO: se a lista estiver vazia, imprima "Nenhuma tarefa."
+    # senão, use enumerate(tarefas, start=1) e formatar_tarefa
+    pass
+
+
+def concluir_tarefa(tarefas, numero):
+    pass  # copie da etapa 2
+
+
+def remover_tarefa(tarefas, numero):
+    pass  # copie da etapa 2
+
+
+def ler_numero(mensagem):
+    texto = input(mensagem)
+    try:
+        return int(texto)
+    except ValueError:
+        return None
+
+
+def mostrar_menu():
+    print()
+    print("=== Lista de tarefas ===")
+    print("1. Adicionar")
+    print("2. Listar")
+    print("3. Concluir")
+    print("4. Remover")
+    print("0. Sair")
+
+
+def main():
+    tarefas = []
+    while True:
+        mostrar_menu()
+        opcao = input("Escolha uma opção: ").strip()
+        if opcao == "1":
+            titulo = input("Título da tarefa: ")
+            if adicionar_tarefa(tarefas, titulo):
+                print("Tarefa adicionada!")
+            else:
+                print("O título não pode ficar vazio.")
+        elif opcao == "2":
+            listar_tarefas(tarefas)
+        elif opcao == "3":
+            numero = ler_numero("Número da tarefa: ")
+            # TODO: se numero não for None e concluir_tarefa der certo,
+            # imprima "Tarefa concluída!"; senão, "Número inválido."
+        elif opcao == "4":
+            numero = ler_numero("Número da tarefa: ")
+            # TODO: chame remover_tarefa (só se numero não for None) e imprima
+            # "Tarefa removida: <título>" ou "Número inválido."
+        elif opcao == "0":
+            print("Até logo!")
+            break
+        else:
+            print("Opção inválida.")
+
+
+main()</textarea>
+  <textarea class="py-entrada">1
+Comprar pão
+1
+Estudar Python
+1
+
+2
+3
+1
+3
+abc
+4
+2
+2
+9
+0</textarea>
+  <script type="text/x-python" class="py-testes">
+for _n in ["adicionar_tarefa", "formatar_tarefa", "listar_tarefas", "concluir_tarefa", "remover_tarefa", "main"]:
+    assert _n in globals(), f"A função {_n} não existe."
+_t = []
+assert adicionar_tarefa(_t, " X ") is True and _t == [{"titulo": "X", "feita": False}], "adicionar_tarefa não está funcionando. Copie a versão da etapa 1."
+assert formatar_tarefa(1, _t[0]) == "1. [ ] X", "formatar_tarefa não está funcionando. Copie a versão da etapa 1."
+assert concluir_tarefa(_t, 1) is True and _t[0]["feita"] is True and concluir_tarefa(_t, 2) is False, "concluir_tarefa não está funcionando. Copie a versão da etapa 2."
+assert remover_tarefa(_t, 2) is None and remover_tarefa(_t, 1) == "X" and _t == [], "remover_tarefa não está funcionando. Copie a versão da etapa 2."
+import io as _io, contextlib as _cl
+_b = _io.StringIO()
+with _cl.redirect_stdout(_b):
+    listar_tarefas([])
+assert _b.getvalue().strip() == "Nenhuma tarefa.", "listar_tarefas com a lista vazia deveria imprimir: Nenhuma tarefa."
+_b = _io.StringIO()
+with _cl.redirect_stdout(_b):
+    listar_tarefas([{"titulo": "A", "feita": True}, {"titulo": "B", "feita": False}])
+assert _b.getvalue().strip().splitlines() == ["1. [x] A", "2. [ ] B"], "listar_tarefas deveria imprimir uma linha por tarefa, numerada a partir de 1, usando formatar_tarefa."
+linhas = [l.strip() for l in saida.splitlines()]
+esperado = ["Tarefa adicionada!", "Tarefa adicionada!", "O título não pode ficar vazio.",
+            "1. [ ] Comprar pão", "2. [ ] Estudar Python", "Tarefa concluída!", "Número inválido.",
+            "Tarefa removida: Estudar Python", "1. [x] Comprar pão", "Opção inválida.", "Até logo!"]
+_pos = 0
+for _e in esperado:
+    try:
+        _pos = linhas.index(_e, _pos) + 1
+    except ValueError:
+        raise AssertionError(f"Na sessão simulada, esperava ver a linha '{_e}' (nesta ordem), mas ela não apareceu. Confira a saída acima.")
+_depois = linhas[linhas.index("Tarefa removida: Estudar Python"):]
+assert not any("Estudar Python" in _l for _l in _depois[1:]), "Depois de remover a tarefa 2, ela não deveria aparecer na segunda listagem."
+  </script>
+  <details><summary>Dica</summary><p>Para a opção 3: <code>if numero is not None and concluir_tarefa(tarefas, numero):</code>. Como o <code>and</code> para no primeiro lado falso, a função nem é chamada quando <code>numero</code> é <code>None</code>. Para a opção 4, guarde o resultado: <code>titulo = remover_tarefa(tarefas, numero)</code> e teste <code>if titulo is None:</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code># ===== Lista de tarefas =====
+
+def adicionar_tarefa(tarefas, titulo):
+    titulo = titulo.strip()
+    if titulo == "":
+        return False
+    tarefas.append({"titulo": titulo, "feita": False})
+    return True
+
+
+def formatar_tarefa(numero, tarefa):
+    marca = "x" if tarefa["feita"] else " "
+    return f"{numero}. [{marca}] {tarefa['titulo']}"
+
+
+def listar_tarefas(tarefas):
+    if len(tarefas) == 0:
+        print("Nenhuma tarefa.")
+        return
+    for numero, tarefa in enumerate(tarefas, start=1):
+        print(formatar_tarefa(numero, tarefa))
+
+
+def concluir_tarefa(tarefas, numero):
+    if numero &lt; 1 or numero &gt; len(tarefas):
+        return False
+    tarefas[numero - 1]["feita"] = True
+    return True
+
+
+def remover_tarefa(tarefas, numero):
+    if numero &lt; 1 or numero &gt; len(tarefas):
+        return None
+    tarefa = tarefas.pop(numero - 1)
+    return tarefa["titulo"]
+
+
+def ler_numero(mensagem):
+    texto = input(mensagem)
+    try:
+        return int(texto)
+    except ValueError:
+        return None
+
+
+def mostrar_menu():
+    print()
+    print("=== Lista de tarefas ===")
+    print("1. Adicionar")
+    print("2. Listar")
+    print("3. Concluir")
+    print("4. Remover")
+    print("0. Sair")
+
+
+def main():
+    tarefas = []
+    while True:
+        mostrar_menu()
+        opcao = input("Escolha uma opção: ").strip()
+        if opcao == "1":
+            titulo = input("Título da tarefa: ")
+            if adicionar_tarefa(tarefas, titulo):
+                print("Tarefa adicionada!")
+            else:
+                print("O título não pode ficar vazio.")
+        elif opcao == "2":
+            listar_tarefas(tarefas)
+        elif opcao == "3":
+            numero = ler_numero("Número da tarefa: ")
+            if numero is not None and concluir_tarefa(tarefas, numero):
+                print("Tarefa concluída!")
+            else:
+                print("Número inválido.")
+        elif opcao == "4":
+            numero = ler_numero("Número da tarefa: ")
+            titulo = None
+            if numero is not None:
+                titulo = remover_tarefa(tarefas, numero)
+            if titulo is None:
+                print("Número inválido.")
+            else:
+                print(f"Tarefa removida: {titulo}")
+        elif opcao == "0":
+            print("Até logo!")
+            break
+        else:
+            print("Opção inválida.")
+
+
+main()</code></pre></details>
+</div>
+
+<div class="py" data-id="python-basico/09-ex4" data-titulo="Desafio extra · Resumo do dia">
+  <p class="py-enunciado">Crie <code>resumo(tarefas)</code>, que devolve um texto como <code>1 de 3 tarefas concluídas</code>. Para a lista vazia, devolva <code>Nenhuma tarefa cadastrada</code>. Depois, se quiser, acrescente uma opção <code>5. Resumo</code> no menu do seu programa.</p>
+  <textarea class="py-codigo">def resumo(tarefas):
+    pass
+</textarea>
+  <script type="text/x-python" class="py-testes">
+assert resumo([]) == "Nenhuma tarefa cadastrada", f"Para a lista vazia, esperava 'Nenhuma tarefa cadastrada', mas veio {resumo([])!r}."
+_t = [{"titulo": "A", "feita": True}, {"titulo": "B", "feita": False}, {"titulo": "C", "feita": False}]
+assert resumo(_t) == "1 de 3 tarefas concluídas", f"Esperava '1 de 3 tarefas concluídas', mas veio {resumo(_t)!r}."
+_t[1]["feita"] = True; _t[2]["feita"] = True
+assert resumo(_t) == "3 de 3 tarefas concluídas", "Com as três feitas, esperava '3 de 3 tarefas concluídas'."
+  </script>
+  <details><summary>Dica</summary><p>Um contador (aula 5): comece com <code>feitas = 0</code> e some 1 para cada tarefa com <code>tarefa["feita"]</code> verdadeiro.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>def resumo(tarefas):
+    if len(tarefas) == 0:
+        return "Nenhuma tarefa cadastrada"
+    feitas = 0
+    for tarefa in tarefas:
+        if tarefa["feita"]:
+            feitas += 1
+    return f"{feitas} de {len(tarefas)} tarefas concluídas"</code></pre></details>
+</div>
+
+<h2 id="pronto">8. Critérios de pronto</h2>
+<p>Seu projeto está pronto quando:</p>
+<ul class="checklist">
+  <li>As etapas 1, 2 e 3 mostram “Correto!”.</li>
+  <li>Dá para adicionar, listar, concluir e remover tarefas, e o menu volta depois de cada ação.</li>
+  <li>Título vazio, número que não existe, texto no lugar de número e opção desconhecida mostram uma mensagem, sem o programa quebrar.</li>
+  <li>A opção 0 encerra o programa com <code>Até logo!</code>.</li>
+  <li>O código está dividido em funções com nomes claros e sem código repetido.</li>
+  <li>Você roda o programa no seu computador (veja a próxima seção).</li>
+</ul>
+
+<h2 id="computador">9. Rodando no seu computador</h2>
+<div class="atividade" data-id="python-basico/09-at1"><b>Atividade no seu computador: rode o programa de verdade</b>
+<ol>
+  <li>Instale o Python pelo site oficial, <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">python.org/downloads</a>. No Windows, marque a opção <b>Add python.exe to PATH</b> na primeira tela do instalador.</li>
+  <li>Crie uma pasta chamada <code>lista-de-tarefas</code>. Dentro dela, crie um arquivo <code>tarefas.py</code> num editor de texto (o VS Code é gratuito e muito usado) e cole a sua solução da etapa 3.</li>
+  <li>Abra o terminal nessa pasta e rode <code>python tarefas.py</code> (no Linux e no macOS, normalmente <code>python3 tarefas.py</code>; no Windows também funciona <code>py tarefas.py</code>).</li>
+  <li>Use o programa de verdade: adicione três tarefas, conclua uma, remova outra e saia com 0.</li>
+</ol>
+<b>Resultado esperado:</b> o menu aparece no terminal e espera você digitar, igual ao exemplo da seção 1. Repare que, ao fechar e abrir de novo, as tarefas somem. A primeira ideia da próxima seção resolve isso.</div>
+
+<h2 id="alem">10. Ideias para ir além</h2>
+<ul>
+  <li><b>Salvar em arquivo.</b> Hoje as tarefas vivem só na memória e somem quando o programa fecha. O módulo <code>json</code>, que já vem com o Python, grava a lista de dicionários num arquivo de texto e lê de volta. Um <b>módulo</b> é um pacote de funções prontas que você traz com <code>import</code>. Um começo:
+<pre><code>import json
+
+def salvar(tarefas, caminho="tarefas.json"):
+    with open(caminho, "w", encoding="utf-8") as arquivo:
+        json.dump(tarefas, arquivo, ensure_ascii=False, indent=2)
+
+def carregar(caminho="tarefas.json"):
+    try:
+        with open(caminho, encoding="utf-8") as arquivo:
+            return json.load(arquivo)
+    except FileNotFoundError:
+        return []</code></pre>
+  Em <code>main()</code>, troque <code>tarefas = []</code> por <code>tarefas = carregar()</code> e chame <code>salvar(tarefas)</code> antes do <code>break</code> da opção 0 (ou depois de cada mudança). O <code>with open(...)</code> abre o arquivo e o fecha sozinho no fim do bloco.</li>
+  <li><b>Editar o título</b> de uma tarefa (uma nova opção no menu e uma nova função <code>editar_tarefa</code>).</li>
+  <li><b>Prioridade</b>: guardar <code>"prioridade": "alta"</code> no dicionário e listar as de prioridade alta primeiro.</li>
+  <li><b>Desmarcar</b> uma tarefa concluída por engano.</li>
+  <li><b>Filtrar</b>: listar só as pendentes.</li>
+</ul>
+<p>Para cada ideia, siga o mesmo método: escreva a função, teste com alguns valores, e só depois ligue no menu.</p>
+
+<h2 id="github">11. Publicando no GitHub</h2>
+<p>O <b>GitHub</b> é um site onde programadores guardam e compartilham código. Um projeto publicado lá vira parte do seu portfólio: algo concreto para mostrar em entrevistas e para lembrar da sua evolução.</p>
+<div class="atividade" data-id="python-basico/09-at2"><b>Atividade no seu computador: publique o projeto</b>
+<ol>
+  <li>Crie uma conta gratuita em <a href="https://github.com" target="_blank" rel="noopener">github.com</a>, se ainda não tiver.</li>
+  <li>Clique no <b>+</b> no canto superior direito e em <b>New repository</b>. Um <b>repositório</b> é a pasta do projeto no GitHub. Dê o nome <code>lista-de-tarefas</code>, deixe como <b>Public</b>, marque a opção de adicionar um <b>README</b> e confirme a criação.</li>
+  <li>Na página do repositório, use <b>Add file</b> e depois <b>Upload files</b>, arraste o seu <code>tarefas.py</code> e confirme com <b>Commit changes</b>. Um <b>commit</b> é um registro de uma mudança no projeto.</li>
+  <li>Edite o <code>README.md</code> (o ícone de lápis) e escreva em poucas linhas: o que o programa faz, como rodar (<code>python tarefas.py</code>) e o que você aprendeu fazendo.</li>
+</ol>
+<b>Resultado esperado:</b> o endereço <code>github.com/seu-usuario/lista-de-tarefas</code> mostra o arquivo <code>tarefas.py</code> e o README na página inicial do repositório. No curso <b>Terminal, Git e GitHub</b> desta plataforma você aprende a fazer o mesmo pelo terminal, com o Git.</div>
+
+<h2 id="videos">12. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=GDGMf2bnHlE" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/GDGMf2bnHlE/hqdefault.jpg" alt="" loading="lazy"><span>O que é Git e GitHub? - @Curso em Vídeo HTML5 e CSS3<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=5BYm7UdCrX0" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/5BYm7UdCrX0/hqdefault.jpg" alt="" loading="lazy"><span>Criando o primeiro Repositório - Curso de Git e GitHub<small>Curso em Vídeo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://docs.github.com/pt/get-started/start-your-journey/hello-world" target="_blank" rel="noopener">Olá, Mundo</a> (documentação oficial do GitHub, em português): primeiro repositório passo a passo.</li>
+  <li><a href="https://docs.python.org/pt-br/3/tutorial/inputoutput.html#reading-and-writing-files" target="_blank" rel="noopener">Leitura e escrita de arquivos</a> (tutorial oficial do Python), para a ideia de salvar as tarefas.</li>
+  <li><a href="https://docs.python.org/pt-br/3/library/json.html" target="_blank" rel="noopener">O módulo json</a> na documentação oficial.</li>
+</ul>
+
+<h2 id="quiz">13. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="Cada tarefa tem campos com nome (dicionário) e há várias tarefas em ordem (lista).">
+  <div class="q">1. Por que guardar as tarefas como uma lista de dicionários?</div>
+  <button class="op">Porque dicionários são mais rápidos que qualquer outra coisa</button>
+  <button class="op">Porque cada tarefa tem campos com nome e há várias em ordem</button>
+  <button class="op">Porque o Python não permite listas de textos</button>
+  <button class="op">Porque o menu só funciona com dicionários</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="A pessoa conta a partir de 1 e a lista, a partir de 0. Por isso o índice é numero - 1.">
+  <div class="q">2. A pessoa digita <code>3</code> para concluir a terceira tarefa. Qual índice da lista é usado?</div>
+  <button class="op">3</button>
+  <button class="op">4</button>
+  <button class="op">-3</button>
+  <button class="op">2</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="tarefas[-1] não dá erro: pega a última tarefa. Sem validar, digitar 0 concluiria a tarefa errada.">
+  <div class="q">3. Por que validar se o número está entre 1 e <code>len(tarefas)</code>, se o Python já dá IndexError?</div>
+  <button class="op">Porque 0 vira o índice -1, que pega a última tarefa sem dar erro</button>
+  <button class="op">Porque o IndexError apaga a lista de tarefas inteira</button>
+  <button class="op">Porque números maiores que a lista deixam o programa mais lento</button>
+  <button class="op">Não é preciso: o IndexError já resolve todos os casos</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Funções que recebem valores e devolvem resultados, sem input/print, podem ser chamadas pelos testes com qualquer lista.">
+  <div class="q">4. Por que as funções de tarefa não usam <code>input()</code>?</div>
+  <button class="op">Porque input() só funciona dentro de laços while</button>
+  <button class="op">Porque funções não podem chamar outras funções</button>
+  <button class="op">Para poderem ser testadas sozinhas, com valores definidos</button>
+  <button class="op">Para o programa gastar menos memória</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="As variáveis vivem na memória e somem quando o programa termina. Para guardar entre execuções é preciso gravar num arquivo, por exemplo com json.">
+  <div class="q">5. Por que as tarefas somem quando você fecha e abre o programa?</div>
+  <button class="op">Porque a opção 0 apaga a lista antes de sair</button>
+  <button class="op">Porque ficam só na memória; é preciso salvar em arquivo</button>
+  <button class="op">Porque o terminal limpa as variáveis a cada minuto</button>
+  <button class="op">Porque o GitHub ainda não recebeu o código</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat. Parabéns por chegar ao fim do curso!</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/python.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>
