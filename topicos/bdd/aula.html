@@ -197,9 +197,11 @@ def passo_conferir_ordem(context, ordem):
     assert obtido == esperado, f"esperado {esperado}, obtido {obtido}"</code></pre>
 
 <h3>Como rodar na aula</h3>
-<pre><code>cd ~/Estudos/topicos/bdd/lab
-~/.local/share/estudos-venv/bin/behave            <span class="c"># roda os cenários</span>
-~/.local/share/estudos-venv/bin/behave --tags=wip <span class="c"># roda o rascunho sem step definition</span></code></pre>
+<div class="projeto-repo" data-pasta="topicos/bdd/lab" data-titulo="Laboratório de BDD (behave)" data-preparar="python3 -m venv .venv
+source .venv/bin/activate   # no Windows: .venv\Scripts\activate
+pip install behave" data-rodar="behave              # roda os cenários
+behave --tags=wip    # roda o rascunho sem step definition"></div>
+
 <p>Saída real da primeira execução (final do relatório):</p>
 <pre><code>1 feature passed, 0 failed, 0 skipped
 2 rules passed, 0 failed, 1 skipped

@@ -138,6 +138,41 @@
     });
   }
 
+  // ---------- Cartão "Abra o projeto no seu computador" ----------
+  // Uso: <div class="projeto-repo" data-pasta="topicos/tdd/lab" data-titulo="..."
+  //        data-preparar="comandos de instalação (um por linha)" data-rodar="comandos (um por linha)"></div>
+  const REPO = 'https://github.com/LuizH12380/pensar-antes-de-codar';
+  const NOME_REPO = 'pensar-antes-de-codar';
+  function blocoCmd(txt) {
+    const linhas = txt.split('\n').map(s => s.trim()).filter(Boolean);
+    return `<div class="pr-cmd"><pre><code>${linhas.map(esc).join('\n')}</code></pre><button type="button" class="pr-copiar" data-txt="${esc(linhas.join('\n'))}">Copiar</button></div>`;
+  }
+  function montarProjetos() {
+    document.querySelectorAll('.projeto-repo[data-pasta]').forEach(el => {
+      const pasta = el.dataset.pasta.replace(/^\/+|\/+$/g, '');
+      const titulo = el.dataset.titulo || pasta.split('/').pop();
+      const git = RAIZ + 'cursos/git-github/07-github-remotos-push-pull.html';
+      let h = `<div class="pr-topo"><span class="pr-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
+        <div><small>Projeto desta aula</small><b>${esc(titulo)}</b><span class="pr-pasta">${esc(pasta)}/</span></div></div>
+        <div class="pr-botoes">
+          <a class="pr-btn" href="${REPO}/tree/main/${encodeURI(pasta)}" target="_blank" rel="noopener">Ver os arquivos no GitHub</a>
+          <a class="pr-btn sec" href="${REPO}/archive/refs/heads/main.zip">Baixar tudo (.zip)</a>
+        </div>
+        <ol class="pr-passos">
+          <li><b>Baixe o projeto</b> com o Git (ou use o botão .zip acima e extraia):${blocoCmd(`git clone ${REPO}.git\ncd ${NOME_REPO}/${pasta}`)}</li>`;
+      if (el.dataset.preparar) h += `<li><b>Prepare o ambiente</b> (só na primeira vez):${blocoCmd(el.dataset.preparar)}</li>`;
+      if (el.dataset.rodar) h += `<li><b>Rode e confira</b>:${blocoCmd(el.dataset.rodar)}</li>`;
+      else h += `<li><b>Abra a pasta</b> no seu editor (por exemplo, <code>code .</code> no VS Code) e acompanhe a aula pelos arquivos.</li>`;
+      h += `</ol><p class="pr-ajuda">Nunca usou o Git? Veja a aula <a href="${git}">GitHub: remotos, push e pull</a>. Com o .zip, a pasta fica em <code>${NOME_REPO}-main/${esc(pasta)}</code>.</p>`;
+      el.innerHTML = h;
+      el.querySelectorAll('.pr-copiar').forEach(b => b.onclick = () => {
+        const ok = () => { b.textContent = 'Copiado!'; setTimeout(() => { b.textContent = 'Copiar'; }, 1500); };
+        if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.txt).then(ok, () => {});
+        else { const t = document.createElement('textarea'); t.value = b.dataset.txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch (e) { /* ok */ } t.remove(); }
+      });
+    });
+  }
+
   // ---------- Página inicial ----------
   function proxima() { return todas.find(a => !E.aulas[a.chave]); }
   function montarInicio(alvo) {
@@ -223,5 +258,6 @@
     if (ini) { document.body.classList.add('inicio'); montarInicio(ini); }
     montarRodapeAula();
     montarAtividades();
+    montarProjetos();
   });
 })();

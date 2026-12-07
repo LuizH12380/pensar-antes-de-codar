@@ -126,10 +126,11 @@ As três leis são ótimas para aprender o ritmo e para código de regra de neg�
     └── 08-green-de-primeira/  <span class="c"># teste de empate que já nasce verde</span></code></pre>
 
 <h3>Como rodar na aula</h3>
-<pre><code>cd ~/Estudos/topicos/tdd/lab
-~/.local/share/estudos-venv/bin/python rodar_passos.py           <span class="c"># visão geral</span>
-~/.local/share/estudos-venv/bin/python rodar_passos.py 05-red    <span class="c"># um passo, saída completa</span>
-cd passos/03-red && ~/.local/share/estudos-venv/bin/python -m pytest -v   <span class="c"># pytest direto</span></code></pre>
+<div class="projeto-repo" data-pasta="topicos/tdd/lab" data-titulo="Kata de TDD (pytest)" data-preparar="python3 -m venv .venv
+source .venv/bin/activate   # no Windows: .venv\Scripts\activate
+pip install pytest" data-rodar="python rodar_passos.py            # visão geral
+python rodar_passos.py 05-red     # um passo, saída completa"></div>
+<p>Para rodar o pytest direto numa pasta: <code>cd passos/03-red &amp;&amp; python -m pytest -v</code>.</p>
 <p>Saída real da visão geral:</p>
 <pre><code>01-red                 VERMELHO  1 error in 0.12s
 02-green               VERDE     1 passed in 0.01s
@@ -275,7 +276,7 @@ SDD diz <b>o que</b> construir e guarda isso na spec. BDD ajuda a <b>descobrir</
 
 <h2 id="exercicio">10. Exercício prático</h2>
 <div class="pratica"><b>Sua vez</b>
-Faça por TDD o requisito “Tarefa tem prioridade” da mesma spec, numa pasta nova (por exemplo <code>~/Estudos/topicos/tdd/lab/meu-kata/</code>). Comportamento: <code>criar_tarefa(titulo, prioridade=None)</code> devolve uma tarefa com prioridade <code>"média"</code> se nenhuma for informada, aceita <code>"alta"</code>, <code>"média"</code> e <code>"baixa"</code> e recusa qualquer outra com <code>ValueError</code>.<br>
+Faça por TDD o requisito “Tarefa tem prioridade” da mesma spec, numa pasta nova (por exemplo <code>topicos/tdd/lab/meu-kata/</code>, dentro da pasta que você baixou). Comportamento: <code>criar_tarefa(titulo, prioridade=None)</code> devolve uma tarefa com prioridade <code>"média"</code> se nenhuma for informada, aceita <code>"alta"</code>, <code>"média"</code> e <code>"baixa"</code> e recusa qualquer outra com <code>ValueError</code>.<br>
 Escreva a lista de testes primeiro, rode o pytest a cada passo e anote a cor.</div>
 <details><summary>Dica 1: a lista de testes</summary>
 Três ou quatro itens bastam: sem prioridade vira média; prioridade alta é guardada; prioridade inválida é recusada. Comece pelo mais simples (sem prioridade).</details>

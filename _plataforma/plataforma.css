@@ -262,5 +262,26 @@ footer.fim a:hover { border-color: var(--accent); color: var(--accent); }
 .rodape-aula .navega a.prox { text-align: right; }
 .rodape-aula .navega svg { width: 22px; height: 22px; flex: none; color: var(--cor, var(--accent)); }
 @media (max-width: 600px) { .rodape-aula .navega { grid-template-columns: 1fr; } .rodape-aula .concluir { width: 100%; min-width: 0; } }
+/* Cartão "Abra o projeto no seu computador" */
+.projeto-repo { --pc: var(--cor, var(--accent)); margin: 1.6rem 0; padding: 1.3rem 1.4rem 1.1rem; background: var(--surface); border: 1px solid color-mix(in srgb, var(--pc) 45%, var(--line)); border-radius: 16px; }
+.projeto-repo .pr-topo { display: flex; align-items: center; gap: .9rem; }
+.projeto-repo .pr-ico { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 12px; color: var(--pc); background: color-mix(in srgb, var(--pc) 16%, transparent); }
+.projeto-repo .pr-ico svg { width: 24px; height: 24px; }
+.projeto-repo .pr-topo small { display: block; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+.projeto-repo .pr-topo b { display: block; font-size: 1.1rem; }
+.projeto-repo .pr-pasta { font-family: ui-monospace, monospace; font-size: .82rem; color: var(--muted); }
+.projeto-repo .pr-botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; margin: 1.1rem 0 .4rem; }
+.projeto-repo .pr-btn { display: inline-flex; align-items: center; padding: .6rem 1.3rem; border-radius: 999px; font-weight: 600; text-decoration: none; background: var(--pc); color: #0B1220; border: 2px solid var(--pc); }
+.projeto-repo .pr-btn.sec { background: transparent; color: var(--pc); }
+.projeto-repo .pr-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.projeto-repo .pr-passos { margin: .8rem 0 .4rem; padding-left: 1.3rem; }
+.projeto-repo .pr-passos li { margin: .55rem 0; }
+.projeto-repo .pr-cmd { position: relative; margin-top: .35rem; }
+.projeto-repo .pr-cmd pre { margin: 0; padding-right: 5.5rem; }
+.projeto-repo .pr-copiar { position: absolute; top: .45rem; right: .45rem; padding: .25rem .7rem; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: .8rem; cursor: pointer; }
+.projeto-repo .pr-copiar:hover { border-color: var(--pc); color: var(--pc); }
+.projeto-repo .pr-ajuda { margin: .5rem 0 0; font-size: .88rem; color: var(--muted); }
+html[data-tema=claro] .projeto-repo .pr-btn { color: #fff; }
+html[data-tema=claro] .projeto-repo .pr-btn.sec { color: var(--pc); }
 .com-menu main { padding-bottom: 1rem; }
 .com-menu footer.fim { margin-top: 2.5rem; }

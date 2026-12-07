@@ -17,7 +17,7 @@
 </header>
 
 <div class="fonte"><b>Versão usada nesta aula</b>
-OpenSpec <b>2.2.0</b>, testado em 02/12/2026. Todos os comandos e saídas abaixo foram rodados de verdade no laboratório <code>~/Estudos/SDD-OpenSpec/laboratorio/todo-app</code>. O OpenSpec muda rápido; se algo não bater, confira com <code>openspec --help</code>.</div>
+OpenSpec <b>2.2.0</b>, testado em 02/12/2026. Todos os comandos e saídas abaixo foram rodados de verdade no laboratório <code>SDD-OpenSpec/laboratorio/todo-app</code> (a seção 8 mostra como baixá-lo). O OpenSpec muda rápido; se algo não bater, confira com <code>openspec --help</code>.</div>
 
 <nav class="sumario" aria-label="Sumário">
   <b>Nesta aula</b>
@@ -176,7 +176,9 @@ Se você colocar em MODIFIED só o cenário novo, o arquivamento substitui o req
 </table>
 
 <h2 id="lab">8. O laboratório: dois ciclos reais</h2>
-<p>No projeto <code>laboratorio/todo-app</code> eu rodei duas mudanças completas. Abra os arquivos enquanto lê.</p>
+<p>No projeto <code>laboratorio/todo-app</code> eu rodei duas mudanças completas. Baixe o projeto e abra os arquivos enquanto lê.</p>
+<div class="projeto-repo" data-pasta="SDD-OpenSpec/laboratorio/todo-app" data-titulo="Laboratório todo-app (OpenSpec)" data-preparar="npm install -g @fission-ai/openspec@latest" data-rodar="openspec list --specs
+openspec validate --all --strict"></div>
 
 <h3>Ciclo 1: capability nova (ADDED)</h3>
 <p>Change <code>add-task-priority</code>: tarefas ganham prioridade alta, média ou baixa, e a lista pode ser ordenada por prioridade.</p>
@@ -244,7 +246,7 @@ Descrições com mais de 500 caracteres geram aviso. Um requisito, um comportame
 <div class="pratica"><b>Mão na massa (15 a 20 min)</b>
 No laboratório, crie a change <code>add-due-date</code>: tarefas podem ter uma data de vencimento opcional, e tarefas vencidas aparecem destacadas.
 <ol style="margin:.4rem 0 0">
-  <li><code>cd ~/Estudos/SDD-OpenSpec/laboratorio/todo-app</code></li>
+  <li>Entre na pasta do laboratório que você baixou na seção 8: <code>cd pensar-antes-de-codar/SDD-OpenSpec/laboratorio/todo-app</code></li>
   <li><code>openspec new change add-due-date</code></li>
   <li>Escreva <code>proposal.md</code>. A capability é nova ou modificada? Use <code>openspec list --specs</code> para decidir.</li>
   <li>Escreva o delta em <code>specs/&lt;capability&gt;/spec.md</code> com 2 requisitos e pelo menos 3 cenários.</li>
