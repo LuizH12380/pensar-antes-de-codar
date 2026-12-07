@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orientação a objetos: classes e herança · PHP para sistemas web</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">PHP para sistemas web · Aula 10 de 15</p>
+  <h1>Orientação a objetos: classes e herança</h1>
+  <p class="lead">Até aqui você guardou clientes e chamados em arrays e espalhou as regras em funções. Nesta aula você vai juntar dados e regras num mesmo lugar, com classes e objetos, e entender as peças que aparecem em todo pacote PHP moderno: construtor, <code>$this</code>, visibilidade, <code>static</code>, herança e classes abstratas.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#porque">Por que objetos</a></li>
+    <li><a href="#classe">Classe, objeto e <code>new</code></a></li>
+    <li><a href="#construtor">Construtor e <code>$this</code></a></li>
+    <li><a href="#visibilidade">Visibilidade: public, protected, private</a></li>
+    <li><a href="#static">Membros <code>static</code></a></li>
+    <li><a href="#heranca">Herança e classes abstratas</a></li>
+    <li><a href="#versoes">Propriedades tipadas (7.4) e promoção no construtor (8.0)</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="porque">1. Por que objetos</h2>
+<p>Num sistema procedural (o estilo das aulas anteriores), um chamado de suporte costuma ser um array, e as regras ficam em funções soltas:</p>
+<pre><code>$chamado = ['titulo' =&gt; 'Internet lenta', 'status' =&gt; 'aberto'];
+fecharChamado($chamado);
+$chamado['status'] = 'fechdo';   // erro de digitação: ninguém impede</code></pre>
+<p>Funciona, mas qualquer parte do código pode mexer em qualquer chave, com qualquer valor. Em sistemas grandes isso vira um caos: ninguém sabe quem mudou o status nem quais valores são válidos.</p>
+<p>A <b>orientação a objetos</b> (OOP, de <i>object-oriented programming</i>) junta os <b>dados</b> e as <b>regras</b> que cuidam deles num mesmo pacote, e deixa você decidir o que pode ser mexido de fora.</p>
+
+<h2 id="classe">2. Classe, objeto e <code>new</code></h2>
+<div class="analogia"><b>Analogia</b>
+Uma <b>classe</b> é a planta de uma casa: diz quantos quartos tem e onde fica a porta, mas ninguém mora na planta. Cada <b>objeto</b> é uma casa construída a partir dessa planta. Da mesma planta saem várias casas, cada uma com a sua cor de parede e os seus moradores.</div>
+<pre><code>class Produto
+{
+    public string $nome = '';     // propriedade: um dado do objeto
+    public float $preco = 0.0;
+
+    public function comDesconto(float $percentual): float   // método: uma ação
+    {
+        return $this-&gt;preco * (1 - $percentual / 100);
+    }
+}
+
+$cabo = new Produto();          // cria um objeto (uma "instância")
+$cabo-&gt;nome = 'Cabo de rede';   // -&gt; acessa propriedades e métodos
+$cabo-&gt;preco = 50;
+echo $cabo-&gt;comDesconto(10);    // 45</code></pre>
+<ul>
+  <li><b>Propriedade</b>: uma variável que pertence ao objeto (<code>$cabo-&gt;nome</code>). Repare: sem <code>$</code> depois da seta.</li>
+  <li><b>Método</b>: uma função que pertence à classe (<code>$cabo-&gt;comDesconto(10)</code>).</li>
+  <li><b><code>$this</code></b>: dentro de um método, significa “o objeto que está sendo usado agora”. Em <code>$cabo-&gt;comDesconto(10)</code>, <code>$this</code> é o <code>$cabo</code>.</li>
+</ul>
+<div class="ideia"><b>Ideia central</b>
+Classe é o molde; objeto é a coisa criada com <code>new</code>. Cada objeto tem os <b>seus próprios</b> valores, mas todos compartilham os métodos da classe.</div>
+
+<h2 id="construtor">3. Construtor e <code>$this</code></h2>
+<p>O <b>construtor</b> é um método especial chamado <code>__construct</code> que roda automaticamente no <code>new</code>. Ele garante que o objeto já nasça completo e válido:</p>
+<pre><code>class Chamado
+{
+    private string $titulo;
+    private string $status = 'aberto';
+
+    public function __construct(string $titulo)
+    {
+        $this-&gt;titulo = $titulo;
+    }
+
+    public function fechar(): void
+    {
+        $this-&gt;status = 'fechado';
+    }
+
+    public function getStatus(): string
+    {
+        return $this-&gt;status;
+    }
+}
+
+$c = new Chamado('Internet lenta');
+$c-&gt;fechar();
+echo $c-&gt;getStatus();   // fechado</code></pre>
+
+<h2 id="visibilidade">4. Visibilidade: public, protected, private</h2>
+<p>Cada propriedade e método tem uma <b>visibilidade</b>, que diz quem pode acessar:</p>
+<table>
+  <thead><tr><th>Palavra</th><th>Quem acessa</th><th>Uso típico</th></tr></thead>
+  <tbody>
+    <tr><td><code>public</code></td><td>qualquer código</td><td>métodos que formam a “interface” do objeto</td></tr>
+    <tr><td><code>protected</code></td><td>a própria classe e as classes filhas</td><td>dados que as subclasses precisam usar</td></tr>
+    <tr><td><code>private</code></td><td>só a própria classe</td><td>dados internos, como o status do chamado</td></tr>
+  </tbody>
+</table>
+<p>No exemplo acima, <code>$c-&gt;status = 'fechdo';</code> dá erro (<code>Cannot access private property</code>). A única forma de mudar o status é chamando <code>fechar()</code>, que só coloca valores válidos. Isso se chama <b>encapsulamento</b>. Métodos como <code>getStatus()</code>, que só leem um dado privado, são chamados de <b>getters</b>.</p>
+<div class="armadilha"><b>Armadilha</b>
+Deixar tudo <code>public</code> “para facilitar” traz de volta o problema do array. Comece com <code>private</code> e abra só o que outras partes do sistema realmente precisam.</div>
+
+<h2 id="static">5. Membros <code>static</code></h2>
+<p>Um membro <code>static</code> pertence à <b>classe</b>, e não a cada objeto. Serve para contadores, configurações e funções auxiliares que não dependem de um objeto específico.</p>
+<pre><code>class Chamado
+{
+    private static int $criados = 0;   // um só valor, compartilhado
+
+    public function __construct()
+    {
+        self::$criados++;               // self:: = esta classe
+    }
+
+    public static function criados(): int
+    {
+        return self::$criados;
+    }
+}
+
+new Chamado(); new Chamado();
+echo Chamado::criados();   // 2  (:: acessa membros estáticos)</code></pre>
+<p>Dentro de um método <code>static</code> não existe <code>$this</code>, porque não há objeto. Use <code>static</code> com moderação: um valor compartilhado por todo o sistema é difícil de testar.</p>
+
+<h2 id="heranca">6. Herança e classes abstratas</h2>
+<p><b>Herança</b> (<code>extends</code>) cria uma classe filha que recebe tudo o que a classe mãe tem e pode acrescentar ou trocar comportamentos. Uma loja tem produtos físicos (que pagam frete pelo peso) e produtos digitais (sem frete). Os dois têm nome, preço e total:</p>
+<figure>
+  <img src="assets/10-heranca-produto.svg" alt="Diagrama de classes: Produto, abstrata, com nome e preco protegidos, método total e método abstrato frete. ProdutoFisico, com peso privado, e ProdutoDigital herdam de Produto e implementam frete." style="max-width:460px;margin:0 auto">
+  <figcaption>Produto é abstrata: define o que todo produto tem e obriga as filhas a dizer como calcular o frete. <code>#</code> = protected, <code>-</code> = private, <code>+</code> = public.</figcaption>
+</figure>
+<pre><code>abstract class Produto
+{
+    protected string $nome;
+    protected float $preco;
+
+    public function __construct(string $nome, float $preco)
+    {
+        $this-&gt;nome = $nome;
+        $this-&gt;preco = $preco;
+    }
+
+    abstract public function frete(): float;   // sem corpo: cada filha implementa
+
+    public function total(): float
+    {
+        return $this-&gt;preco + $this-&gt;frete();
+    }
+}
+
+class ProdutoDigital extends Produto
+{
+    public function frete(): float
+    {
+        return 0.0;
+    }
+}</code></pre>
+<ul>
+  <li><b><code>abstract class</code></b>: não pode ser criada com <code>new</code>. Existe só para ser herdada. <code>new Produto(...)</code> dá erro.</li>
+  <li><b>Método abstrato</b>: só a assinatura. Toda filha concreta é obrigada a implementá-lo.</li>
+  <li><b><code>parent::__construct(...)</code></b>: quando a filha tem o próprio construtor, chame o da mãe para não perder a inicialização dela.</li>
+  <li><b>Sobrescrever</b> (<i>override</i>): a filha pode redefinir um método da mãe com o mesmo nome.</li>
+</ul>
+<div class="armadilha"><b>Armadilha</b>
+Herança é para relação “<b>é um</b>”: um produto digital <b>é um</b> produto. Não herde só para reaproveitar código (um <code>Cliente extends Conexao</code> não faz sentido). Na próxima aula você verá interfaces e traits, que resolvem muitos desses casos melhor.</div>
+
+<h2 id="versoes">7. Propriedades tipadas (7.4) e promoção no construtor (8.0)</h2>
+<p>Muitos sistemas que você vai encontrar rodam em PHP 7.4 e estão migrando para o 8. Duas novidades de OOP mudam bastante a cara do código:</p>
+<ul>
+  <li><b>Propriedades tipadas</b> (PHP <b>7.4</b>): <code>private string $nome;</code>. O PHP recusa um valor de outro tipo. Em código mais antigo você verá só <code>private $nome;</code> com o tipo num comentário <code>/** @var string */</code>.</li>
+  <li><b>Promoção de propriedades no construtor</b> (PHP <b>8.0</b>): declarar a propriedade direto no parâmetro do construtor.</li>
+</ul>
+<pre><code>// PHP 7.4: declara, recebe e atribui
+class Cliente
+{
+    private string $nome;
+    private string $email;
+
+    public function __construct(string $nome, string $email)
+    {
+        $this-&gt;nome = $nome;
+        $this-&gt;email = $email;
+    }
+}
+
+// PHP 8.0: a mesma classe com promoção
+class Cliente
+{
+    public function __construct(
+        private string $nome,
+        private string $email,
+    ) {}
+}</code></pre>
+<div class="armadilha"><b>Atenção à versão</b>
+Promoção de propriedades <b>não roda no PHP 7.4</b>: dá erro de sintaxe e derruba o arquivo inteiro. Antes de usar, confira a versão do servidor (<code>php -v</code>) e a exigência no <code>composer.json</code> do projeto (aula 12). A vírgula depois do último parâmetro também só é aceita a partir do 8.0.</div>
+
+<h2 id="praticar">8. Pratique</h2>
+
+<div class="php" data-id="php-web/10-orientacao-a-objetos-ex1" data-titulo="Exercício 1 · Primeira classe">
+  <p class="php-enunciado">Complete o método <code>comDesconto</code> para devolver o preço com o desconto aplicado (10% de desconto em 50 dá 45). Depois preencha o objeto <code>$cabo</code> com o nome <code>Cabo de rede</code> e o preço <code>50</code>.</p>
+  <textarea class="php-codigo"><?php
+class Produto
+{
+    public string $nome = '';
+    public float $preco = 0.0;
+
+    public function comDesconto(float $percentual): float
+    {
+        // use $this->preco
+        return 0.0;
+    }
+}
+
+$cabo = new Produto();
+// preencha o nome e o preço aqui
+
+echo $cabo->nome, ': R$ ', $cabo->comDesconto(10), "\n";</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(isset($cabo) && $cabo instanceof Produto, '$cabo deveria ser um objeto da classe Produto.');
+confere($cabo->nome === 'Cabo de rede', 'O nome de $cabo deveria ser "Cabo de rede".');
+confere(abs($cabo->preco - 50) < 0.001, 'O preço de $cabo deveria ser 50.');
+confere(abs($cabo->comDesconto(10) - 45) < 0.001, 'comDesconto(10) em 50 deveria dar 45.');
+$p = new Produto(); $p->preco = 200;
+confere(abs($p->comDesconto(25) - 150) < 0.001, 'comDesconto(25) em 200 deveria dar 150. Use $this->preco, não um número fixo.');
+confere(abs($p->comDesconto(0) - 200) < 0.001, 'comDesconto(0) deveria devolver o preço cheio.');
+  </script>
+  <details><summary>Dica</summary><p><code>return $this-&gt;preco * (1 - $percentual / 100);</code> e, fora da classe, <code>$cabo-&gt;nome = 'Cabo de rede';</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+class Produto
+{
+    public string $nome = '';
+    public float $preco = 0.0;
+
+    public function comDesconto(float $percentual): float
+    {
+        return $this-&gt;preco * (1 - $percentual / 100);
+    }
+}
+
+$cabo = new Produto();
+$cabo-&gt;nome = 'Cabo de rede';
+$cabo-&gt;preco = 50;
+
+echo $cabo-&gt;nome, ': R$ ', $cabo-&gt;comDesconto(10), "\n";</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/10-orientacao-a-objetos-ex2" data-titulo="Exercício 2 · Construtor e encapsulamento">
+  <p class="php-enunciado">Complete a classe <code>Chamado</code>:<br>
+  • o construtor guarda o título <b>sem espaços nas pontas</b> (<code>trim</code>); se ficar vazio, guarda <code>Sem título</code>;<br>
+  • <code>getTitulo()</code> devolve o título;<br>
+  • <code>fechar()</code> muda o status para <code>fechado</code> e <code>reabrir()</code> volta para <code>aberto</code>.<br>
+  <code>$titulo</code> e <code>$status</code> devem continuar <code>private</code>.</p>
+  <textarea class="php-codigo"><?php
+class Chamado
+{
+    private string $titulo = '';
+    private string $status = 'aberto';
+
+    public function __construct(string $titulo)
+    {
+        // guarde o título aqui
+    }
+
+    public function getTitulo(): string
+    {
+        return '';
+    }
+
+    public function getStatus(): string
+    {
+        return $this->status;
+    }
+
+    public function fechar(): void
+    {
+    }
+
+    public function reabrir(): void
+    {
+    }
+}
+
+$c = new Chamado('  Internet lenta  ');
+$c->fechar();
+echo $c->getTitulo(), ' - ', $c->getStatus(), "\n";</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(class_exists('Chamado'), 'A classe Chamado precisa existir.');
+$r = new ReflectionClass('Chamado');
+confere($r->hasProperty('titulo') && $r->getProperty('titulo')->isPrivate(), 'A propriedade $titulo deve ser private.');
+confere($r->hasProperty('status') && $r->getProperty('status')->isPrivate(), 'A propriedade $status deve ser private.');
+$a = new Chamado('  Internet lenta ');
+confere($a->getTitulo() === 'Internet lenta', 'O título deveria ser guardado sem espaços nas pontas: "Internet lenta".');
+confere($a->getStatus() === 'aberto', 'Um chamado novo deveria começar "aberto".');
+$a->fechar();
+confere($a->getStatus() === 'fechado', 'Depois de fechar(), o status deveria ser "fechado".');
+$a->reabrir();
+confere($a->getStatus() === 'aberto', 'Depois de reabrir(), o status deveria voltar a "aberto".');
+$b = new Chamado('   ');
+confere($b->getTitulo() === 'Sem título', 'Um título só com espaços deveria virar "Sem título".');
+confere($a->getTitulo() === 'Internet lenta', 'Cada objeto tem o seu título: criar outro chamado não pode mudar o primeiro.');
+  </script>
+  <details><summary>Dica</summary><p>No construtor: <code>$t = trim($titulo);</code> e <code>$this-&gt;titulo = $t === '' ? 'Sem título' : $t;</code>. Em <code>fechar()</code>: <code>$this-&gt;status = 'fechado';</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+class Chamado
+{
+    private string $titulo = '';
+    private string $status = 'aberto';
+
+    public function __construct(string $titulo)
+    {
+        $t = trim($titulo);
+        $this-&gt;titulo = $t === '' ? 'Sem título' : $t;
+    }
+
+    public function getTitulo(): string
+    {
+        return $this-&gt;titulo;
+    }
+
+    public function getStatus(): string
+    {
+        return $this-&gt;status;
+    }
+
+    public function fechar(): void
+    {
+        $this-&gt;status = 'fechado';
+    }
+
+    public function reabrir(): void
+    {
+        $this-&gt;status = 'aberto';
+    }
+}
+
+$c = new Chamado('  Internet lenta  ');
+$c-&gt;fechar();
+echo $c-&gt;getTitulo(), ' - ', $c-&gt;getStatus(), "\n";</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/10-orientacao-a-objetos-ex3" data-titulo="Exercício 3 · Número do chamado com static">
+  <p class="php-enunciado">Cada chamado novo deve receber um número sequencial (1, 2, 3…). Use a propriedade estática <code>$total</code>: no construtor, some 1 em <code>self::$total</code> e guarde o valor em <code>$this-&gt;numero</code>. O método estático <code>Chamado::total()</code> devolve quantos chamados já foram criados.</p>
+  <textarea class="php-codigo"><?php
+class Chamado
+{
+    private static int $total = 0;
+    public int $numero = 0;
+    public string $titulo;
+
+    public function __construct(string $titulo)
+    {
+        $this->titulo = $titulo;
+        // incremente o contador e use como número do chamado
+    }
+
+    public static function total(): int
+    {
+        return 0;
+    }
+}
+
+$a = new Chamado('Sem sinal');
+$b = new Chamado('Troca de senha');
+echo "#{$a->numero} {$a->titulo}\n#{$b->numero} {$b->titulo}\n";
+echo 'Total: ', Chamado::total(), "\n";</textarea>
+  <script type="text/x-php" class="php-testes">
+$r = new ReflectionProperty('Chamado', 'total');
+confere($r->isStatic() && $r->isPrivate(), 'A propriedade $total deve continuar private static.');
+$antes = Chamado::total();
+confere($antes >= 2, 'Depois de criar $a e $b, Chamado::total() deveria ser pelo menos 2.');
+$x = new Chamado('x');
+$y = new Chamado('y');
+confere($x->numero === $antes + 1 && $y->numero === $antes + 2, 'Cada chamado novo deveria receber o próximo número da sequência.');
+confere(Chamado::total() === $antes + 2, 'Chamado::total() deveria aumentar a cada new Chamado.');
+confere($x->numero !== $y->numero, 'Dois chamados não podem ter o mesmo número.');
+  </script>
+  <details><summary>Dica</summary><p>Dentro do construtor: <code>self::$total++;</code> e depois <code>$this-&gt;numero = self::$total;</code>. Em <code>total()</code>: <code>return self::$total;</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+class Chamado
+{
+    private static int $total = 0;
+    public int $numero = 0;
+    public string $titulo;
+
+    public function __construct(string $titulo)
+    {
+        $this-&gt;titulo = $titulo;
+        self::$total++;
+        $this-&gt;numero = self::$total;
+    }
+
+    public static function total(): int
+    {
+        return self::$total;
+    }
+}
+
+$a = new Chamado('Sem sinal');
+$b = new Chamado('Troca de senha');
+echo "#{$a-&gt;numero} {$a-&gt;titulo}\n#{$b-&gt;numero} {$b-&gt;titulo}\n";
+echo 'Total: ', Chamado::total(), "\n";</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/10-orientacao-a-objetos-ex4" data-titulo="Exercício 4 · Herança e classe abstrata">
+  <p class="php-enunciado">Transforme <code>Produto</code> em <b>classe abstrata</b> com o método abstrato <code>frete(): float</code> (apague o corpo dele). Depois crie:<br>
+  • <code>ProdutoDigital</code>: frete <code>0</code>;<br>
+  • <code>ProdutoFisico</code>: recebe também <code>float $peso</code> no construtor (chame <code>parent::__construct</code>) e cobra frete de <code>10 + 2 * peso</code>.<br>
+  Exemplo: um roteador de R$ 200 com 1,5 kg tem total <code>200 + 13 = 213</code>.</p>
+  <textarea class="php-codigo"><?php
+class Produto
+{
+    protected string $nome;
+    protected float $preco;
+
+    public function __construct(string $nome, float $preco)
+    {
+        $this->nome = $nome;
+        $this->preco = $preco;
+    }
+
+    public function frete(): float
+    {
+        return 0.0;
+    }
+
+    public function total(): float
+    {
+        return $this->preco + $this->frete();
+    }
+}
+
+// crie ProdutoDigital e ProdutoFisico aqui
+
+
+// Descomente quando as classes existirem:
+// $roteador = new ProdutoFisico('Roteador', 200, 1.5);
+// $antivirus = new ProdutoDigital('Antivírus', 90);
+// echo $roteador->total(), ' / ', $antivirus->total(), "\n";</textarea>
+  <script type="text/x-php" class="php-testes">
+confere((new ReflectionClass('Produto'))->isAbstract(), 'Produto deveria ser uma classe abstrata (abstract class).');
+confere((new ReflectionMethod('Produto', 'frete'))->isAbstract(), 'O método frete() de Produto deveria ser abstrato (sem corpo).');
+confere(class_exists('ProdutoDigital') && is_subclass_of('ProdutoDigital', 'Produto'), 'Crie a classe ProdutoDigital que estende Produto.');
+confere(class_exists('ProdutoFisico') && is_subclass_of('ProdutoFisico', 'Produto'), 'Crie a classe ProdutoFisico que estende Produto.');
+$d = new ProdutoDigital('Antivírus', 90);
+confere(abs($d->frete()) < 0.001 && abs($d->total() - 90) < 0.001, 'ProdutoDigital de 90 deveria ter frete 0 e total 90.');
+$f = new ProdutoFisico('Roteador', 200, 1.5);
+confere(abs($f->frete() - 13) < 0.001, 'ProdutoFisico com 1,5 kg deveria ter frete 13 (10 + 2 * 1,5).');
+confere(abs($f->total() - 213) < 0.001, 'ProdutoFisico de 200 com 1,5 kg deveria ter total 213.');
+$g = new ProdutoFisico('Cabo', 30, 0);
+confere(abs($g->total() - 40) < 0.001, 'ProdutoFisico de 30 com peso 0 deveria ter total 40.');
+  </script>
+  <details><summary>Dica</summary><p>Escreva <code>abstract class Produto</code> e <code>abstract public function frete(): float;</code> (com ponto e vírgula, sem chaves). Em <code>ProdutoFisico</code>, guarde o peso numa propriedade <code>private float $peso</code> e no construtor chame <code>parent::__construct($nome, $preco);</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+abstract class Produto
+{
+    protected string $nome;
+    protected float $preco;
+
+    public function __construct(string $nome, float $preco)
+    {
+        $this-&gt;nome = $nome;
+        $this-&gt;preco = $preco;
+    }
+
+    abstract public function frete(): float;
+
+    public function total(): float
+    {
+        return $this-&gt;preco + $this-&gt;frete();
+    }
+}
+
+class ProdutoDigital extends Produto
+{
+    public function frete(): float
+    {
+        return 0.0;
+    }
+}
+
+class ProdutoFisico extends Produto
+{
+    private float $peso;
+
+    public function __construct(string $nome, float $preco, float $peso)
+    {
+        parent::__construct($nome, $preco);
+        $this-&gt;peso = $peso;
+    }
+
+    public function frete(): float
+    {
+        return 10 + 2 * $this-&gt;peso;
+    }
+}
+
+$roteador = new ProdutoFisico('Roteador', 200, 1.5);
+$antivirus = new ProdutoDigital('Antivírus', 90);
+echo $roteador-&gt;total(), ' / ', $antivirus-&gt;total(), "\n";</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/10-orientacao-a-objetos-ex5" data-titulo="Exercício 5 · Migrando para o PHP 8: promoção no construtor">
+  <p class="php-enunciado">A classe abaixo está no estilo do PHP 7.4. Reescreva o construtor usando <b>promoção de propriedades</b> (PHP 8.0): os três parâmetros viram <code>private</code> direto no construtor, e as declarações separadas e as atribuições somem. <code>$ativo</code> continua com valor padrão <code>true</code>. Os getters devem continuar funcionando.</p>
+  <textarea class="php-codigo"><?php
+class Cliente
+{
+    private string $nome;
+    private string $email;
+    private bool $ativo;
+
+    public function __construct(string $nome, string $email, bool $ativo = true)
+    {
+        $this->nome = $nome;
+        $this->email = $email;
+        $this->ativo = $ativo;
+    }
+
+    public function getNome(): string { return $this->nome; }
+    public function getEmail(): string { return $this->email; }
+    public function isAtivo(): bool { return $this->ativo; }
+}
+
+$c = new Cliente('Ana Souza', 'ana@exemplo.com');
+echo $c->getNome(), ' <', $c->getEmail(), '> ', $c->isAtivo() ? 'ativo' : 'inativo', "\n";</textarea>
+  <script type="text/x-php" class="php-testes">
+$params = (new ReflectionMethod('Cliente', '__construct'))->getParameters();
+confere(count($params) === 3, 'O construtor deveria continuar com 3 parâmetros: $nome, $email e $ativo.');
+foreach ($params as $p) {
+    confere($p->isPromoted(), 'O parâmetro $' . $p->getName() . ' ainda não está promovido: escreva private antes do tipo dele no construtor.');
+}
+foreach (['nome', 'email', 'ativo'] as $prop) {
+    confere((new ReflectionProperty('Cliente', $prop))->isPrivate(), 'A propriedade $' . $prop . ' deveria ser private.');
+}
+$a = new Cliente('Bruno Lima', 'bruno@exemplo.com');
+confere($a->getNome() === 'Bruno Lima' && $a->getEmail() === 'bruno@exemplo.com', 'getNome e getEmail deveriam devolver os valores do construtor.');
+confere($a->isAtivo() === true, 'Sem o terceiro argumento, o cliente deveria ser ativo (padrão true).');
+confere((new Cliente('C', 'c@exemplo.com', false))->isAtivo() === false, 'Com false no terceiro argumento, o cliente deveria ser inativo.');
+  </script>
+  <details><summary>Dica</summary><p>O construtor fica assim: <code>public function __construct(private string $nome, private string $email, private bool $ativo = true) {}</code>. Apague as três linhas <code>private string $nome;</code>… do topo: declarar duas vezes dá erro.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+class Cliente
+{
+    public function __construct(
+        private string $nome,
+        private string $email,
+        private bool $ativo = true,
+    ) {}
+
+    public function getNome(): string { return $this-&gt;nome; }
+    public function getEmail(): string { return $this-&gt;email; }
+    public function isAtivo(): bool { return $this-&gt;ativo; }
+}
+
+$c = new Cliente('Ana Souza', 'ana@exemplo.com');
+echo $c-&gt;getNome(), ' &lt;', $c-&gt;getEmail(), '&gt; ', $c-&gt;isAtivo() ? 'ativo' : 'inativo', "\n";</code></pre></details>
+</div>
+
+<div class="atividade" data-id="php-web/10-orientacao-a-objetos-at1"><b>Atividade · Veja a diferença de versão no terminal</b>
+Se você tiver o PHP 8 instalado, salve o código da solução do exercício 5 em <code>cliente.php</code> e rode:
+<pre><code>$ php -v
+PHP 8.x.x (cli) ...
+$ php cliente.php
+Ana Souza &lt;ana@exemplo.com&gt; ativo
+$ php -l cliente.php
+No syntax errors detected in cliente.php</code></pre>
+<code>php -l</code> (de <i>lint</i>) só confere a sintaxe, sem executar. Se tiver acesso a um PHP 7.4 (por exemplo num servidor de testes, ou com Docker: <code>docker run --rm -v "$PWD":/app php:7.4-cli php -l /app/cliente.php</code>), rode o mesmo <code>php -l</code> nele.<br>
+<b>Resultado esperado no 7.4:</b> <code>Parse error: syntax error, unexpected 'private' (T_PRIVATE), expecting variable (T_VARIABLE) in ... on line 5</code> e <code>Errors parsing ...</code>. É assim que um recurso novo derruba um servidor antigo.</div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=djYrOHJc5Jg" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/djYrOHJc5Jg/hqdefault.jpg" alt="" loading="lazy"><span>Curso POO PHP #02b - Criando Classes e Objetos em PHP<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=48NaNTtcguA" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/48NaNTtcguA/hqdefault.jpg" alt="" loading="lazy"><span>Curso POO PHP #03b - Configurando Visibilidade de Atributos e Métodos<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=BYQCMcNtZ6I" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/BYQCMcNtZ6I/hqdefault.jpg" alt="" loading="lazy"><span>Orientação a Objetos - Classes, Propriedades, Métodos e Controladores de Acesso em PHP - Aula 3<small>StartDev Brasil · PT</small></span></a>
+</div>
+<p>Os vídeos do Curso em Vídeo são de uma versão mais antiga do PHP (sem tipos nas propriedades); os conceitos são os mesmos.</p>
+<ul>
+  <li><a href="https://www.php.net/manual/pt_BR/language.oop5.php" target="_blank" rel="noopener">Manual do PHP: Classes e Objetos</a> (em português), com as páginas de <a href="https://www.php.net/manual/pt_BR/language.oop5.decon.php" target="_blank" rel="noopener">construtores</a> (inclui a promoção), <a href="https://www.php.net/manual/pt_BR/language.oop5.visibility.php" target="_blank" rel="noopener">visibilidade</a> e <a href="https://www.php.net/manual/pt_BR/language.oop5.abstract.php" target="_blank" rel="noopener">abstração</a>.</li>
+  <li><a href="https://www.php.net/manual/pt_BR/language.oop5.static.php" target="_blank" rel="noopener">Manual do PHP: a palavra-chave static</a>.</li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="A classe é o molde; cada new cria um objeto (instância) com os seus próprios valores.">
+  <div class="q">1. Qual a relação entre classe e objeto?</div>
+  <button class="op">Objeto é o molde e classe é cada cópia criada com new</button>
+  <button class="op">Classe é o molde e objeto é cada instância criada com new</button>
+  <button class="op">São a mesma coisa, só mudam de nome entre as versões</button>
+  <button class="op">Classe guarda só dados e objeto guarda só os métodos</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="private só é acessível dentro da própria classe; nem as classes filhas enxergam.">
+  <div class="q">2. Quem pode acessar uma propriedade <code>private</code>?</div>
+  <button class="op">Qualquer código do sistema, desde que use a seta -&gt;</button>
+  <button class="op">A própria classe e todas as classes filhas dela</button>
+  <button class="op">Somente os métodos estáticos declarados na classe</button>
+  <button class="op">Somente os métodos da própria classe que a declarou</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Um membro static pertence à classe, então o valor é um só para todos os objetos. Acessa-se com self:: ou NomeDaClasse::.">
+  <div class="q">3. O que caracteriza uma propriedade <code>static</code>?</div>
+  <button class="op">Tem um valor só, compartilhado pela classe inteira</button>
+  <button class="op">Não pode ter o valor alterado depois de criada</button>
+  <button class="op">Só pode guardar números inteiros e textos curtos</button>
+  <button class="op">É copiada para cada objeto no momento do new</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Classe abstrata não pode ser instanciada; serve de base e pode obrigar as filhas a implementar métodos abstratos.">
+  <div class="q">4. O que acontece com <code>new Produto(...)</code> se <code>Produto</code> é abstrata?</div>
+  <button class="op">Cria o objeto, mas sem nenhuma propriedade preenchida</button>
+  <button class="op">Cria automaticamente um objeto da primeira classe filha</button>
+  <button class="op">Dá erro: classe abstrata não pode ser instanciada</button>
+  <button class="op">Funciona normalmente, abstract é só um comentário</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Propriedades tipadas chegaram no 7.4; a promoção de propriedades no construtor só existe a partir do 8.0 e dá erro de sintaxe no 7.4.">
+  <div class="q">5. Num servidor com PHP 7.4, o que acontece com um construtor que usa promoção de propriedades?</div>
+  <button class="op">Funciona, porque a promoção chegou junto com o PHP 7.4</button>
+  <button class="op">Dá erro de sintaxe, porque a promoção é do PHP 8.0</button>
+  <button class="op">Funciona, mas as propriedades ficam todas públicas</button>
+  <button class="op">Só mostra um aviso de recurso depreciado no log</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/php.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Testes (PHPUnit), análise estática e PHP 7.4 → 8 · PHP para sistemas web</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+  .tabela-mig { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .93rem; }
+  .tabela-mig th, .tabela-mig td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  .tabela-mig th { background: var(--accent-soft); }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">PHP para sistemas web · Aula 14 de 15</p>
+  <h1>Testes (PHPUnit), análise estática e PHP 7.4 → 8</h1>
+  <p class="lead">Nesta aula você vai aprender a escrever testes automáticos com a lógica do PHPUnit, usar ferramentas que encontram erros sem rodar o código (PHPStan e PHPCS) e conhecer as mudanças que importam ao migrar um sistema do PHP 7.4 para o 8, inclusive as que quebram código antigo.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#porque">Por que testes automáticos</a></li>
+    <li><a href="#phpunit">Anatomia de um teste com PHPUnit</a></li>
+    <li><a href="#dados">Dados de teste: um teste, vários casos</a></li>
+    <li><a href="#service">Testando o service sem banco</a></li>
+    <li><a href="#estatica">Análise estática: PHPStan</a></li>
+    <li><a href="#psr12">Padrão de código: PHPCS e PSR-12</a></li>
+    <li><a href="#migracao">Migrando do PHP 7.4 para o 8</a></li>
+    <li><a href="#rector">Rector: migração com ajuda automática</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="porque">1. Por que testes automáticos</h2>
+<p>Até agora você testou seu código <b>na mão</b>: rodava, olhava a saída, chamava a API com <code>curl</code>. Isso funciona no começo, mas não escala. Num sistema com centenas de regras, ninguém vai repetir tudo à mão a cada mudança, e é aí que um erro antigo volta sem ninguém perceber.</p>
+<p>Um <b>teste automático</b> é um pedaço de código que chama o seu código com uma entrada conhecida e <b>confere</b> se o resultado é o esperado. Você escreve uma vez e roda quantas vezes quiser, em segundos.</p>
+<div class="analogia"><b>Analogia</b>
+É o checklist do piloto antes da decolagem. Ele não confia na memória: segue a lista, item por item, toda vez. Os testes são o checklist do seu sistema: antes de publicar uma mudança, você roda a lista inteira e sabe se algo que funcionava parou de funcionar.</div>
+<p>Você já usou testes automáticos neste curso sem perceber: a função <code>confere()</code> dos exercícios é exatamente isso.</p>
+
+<h2 id="phpunit">2. Anatomia de um teste com PHPUnit</h2>
+<p>O <b>PHPUnit</b> é a ferramenta de testes mais usada no PHP. Você instala pelo Composer (como dependência de desenvolvimento, <code>require-dev</code>, aula 12). Um <b>teste de unidade</b> testa uma peça pequena, isolada: um método, uma função. Veja uma classe que calcula desconto e o teste dela:</p>
+<pre><code>&lt;?php
+
+namespace App\Service;
+
+class CalculadoraDesconto
+{
+    public function calcular(float $valor, int $quantidade): float
+    {
+        if ($quantidade &gt;= 10) {
+            return round($valor * 0.9, 2);
+        }
+        return $valor;
+    }
+}</code></pre>
+<pre><code>&lt;?php
+
+namespace Tests;
+
+use App\Service\CalculadoraDesconto;
+use PHPUnit\Framework\TestCase;
+
+class CalculadoraDescontoTest extends TestCase
+{
+    public function testSemDescontoAbaixoDeDezItens(): void
+    {
+        $calc = new CalculadoraDesconto();
+        $this-&gt;assertEquals(100.0, $calc-&gt;calcular(100.0, 9));
+    }
+
+    public function testDezPorCentoAPartirDeDezItens(): void
+    {
+        $calc = new CalculadoraDesconto();
+        $this-&gt;assertEquals(90.0, $calc-&gt;calcular(100.0, 10));
+    }
+}</code></pre>
+<p>Regras do PHPUnit:</p>
+<ul>
+  <li>A classe de teste termina em <code>Test</code> e estende <code>TestCase</code>.</li>
+  <li>Cada método que começa com <code>test</code> é um teste. O nome conta uma história: <code>testDezPorCentoAPartirDeDezItens</code> já diz o que deveria acontecer.</li>
+  <li>Dentro, três tempos (o padrão <b>Arrange, Act, Assert</b>): <b>preparar</b> (criar o objeto), <b>agir</b> (chamar o método), <b>conferir</b> (uma <i>asserção</i>, como <code>assertEquals</code>).</li>
+</ul>
+<p>As asserções mais usadas:</p>
+<ul>
+  <li><code>assertEquals($esperado, $atual)</code>: compara com <code>==</code> (valor). <code>'10'</code> e <code>10</code> passam.</li>
+  <li><code>assertSame($esperado, $atual)</code>: compara com <code>===</code> (valor <b>e</b> tipo). Mais rigoroso; prefira quando o tipo importa.</li>
+  <li><code>assertTrue($condicao)</code>, <code>assertNull($valor)</code>, <code>assertCount(3, $lista)</code>.</li>
+  <li><code>$this-&gt;expectException(Classe::class)</code>: o teste passa só se a exceção for lançada.</li>
+</ul>
+<p>Rodando no terminal, o PHPUnit mostra um ponto por teste que passou e um <code>F</code> por teste que falhou, com o motivo:</p>
+<pre><code>$ vendor/bin/phpunit tests
+PHPUnit 12.5.47 by Sebastian Bergmann and contributors.
+
+.F                                                                  2 / 2 (100%)
+
+There was 1 failure:
+
+1) Tests\CalculadoraDescontoTest::testDezPorCentoAPartirDeDezItens
+Failed asserting that 80.0 matches expected 90.0.
+
+FAILURES!
+Tests: 2, Assertions: 2, Failures: 1.</code></pre>
+<div class="ideia"><b>Ideia central</b>
+Um teste bom falha quando o código está errado e passa quando está certo. Se você muda o código de propósito para errado (como trocar <code>0.9</code> por <code>0.8</code> acima) e nenhum teste fica vermelho, faltou teste.</div>
+
+<h2 id="dados">3. Dados de teste: um teste, vários casos</h2>
+<p>Muitas vezes você quer o mesmo teste com várias entradas. Em vez de copiar o método, use um <b>provedor de dados</b> (<i>data provider</i>): um método estático que devolve uma lista de casos. O PHPUnit roda o teste uma vez para cada caso:</p>
+<pre><code>&lt;?php
+
+namespace Tests;
+
+use App\Service\CalculadoraDesconto;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+class DescontoComDadosTest extends TestCase
+{
+    public static function casos(): array
+    {
+        return [
+            'um item'     =&gt; [100.0, 1, 100.0],
+            'nove itens'  =&gt; [100.0, 9, 100.0],
+            'dez itens'   =&gt; [100.0, 10, 90.0],
+            'vinte itens' =&gt; [50.0, 20, 45.0],
+        ];
+    }
+
+    #[DataProvider('casos')]
+    public function testCalcula(float $valor, int $qtd, float $esperado): void
+    {
+        $this-&gt;assertEquals($esperado, (new CalculadoraDesconto())-&gt;calcular($valor, $qtd));
+    }
+}</code></pre>
+<p>A linha <code>#[DataProvider('casos')]</code> é um <b>atributo</b>, recurso do PHP 8 usado pelo PHPUnit 10 em diante. Em projetos em PHP 7.4 você vai encontrar o PHPUnit 9, onde o mesmo vem num comentário especial: <code>/** @dataProvider casos */</code> logo acima do método.</p>
+<div class="armadilha"><b>Armadilha</b>
+Testar só o “meio” das faixas. Os erros moram nas <b>fronteiras</b>: se a regra é “a partir de 10 itens”, teste 9 e 10. Um <code>&gt;</code> no lugar de <code>&gt;=</code> só aparece no limite.</div>
+
+<h2 id="service">4. Testando o service sem banco</h2>
+<p>Lembra do <code>EmMemoriaClienteRepository</code> da aula 13? É aqui que ele brilha. Como o <code>ClienteService</code> recebe o repositório pelo construtor (injeção de dependência), o teste entrega a versão em memória e testa as regras <b>sem banco</b>, rápido e sempre do zero:</p>
+<pre><code>&lt;?php
+
+namespace Tests;
+
+use App\Exception\ValidacaoException;
+use App\Repository\EmMemoriaClienteRepository;
+use App\Service\ClienteService;
+use PHPUnit\Framework\TestCase;
+
+class ClienteServiceTest extends TestCase
+{
+    private ClienteService $servico;
+
+    protected function setUp(): void
+    {
+        // Roda antes de CADA teste: começa sempre do zero, sem banco
+        $this-&gt;servico = new ClienteService(new EmMemoriaClienteRepository());
+    }
+
+    public function testCriaClienteValido(): void
+    {
+        $cliente = $this-&gt;servico-&gt;criar('Ana', 'ana@exemplo.com');
+
+        $this-&gt;assertSame(1, $cliente-&gt;id);
+        $this-&gt;assertSame('Ana', $cliente-&gt;nome);
+    }
+
+    public function testRecusaEmailRepetido(): void
+    {
+        $this-&gt;servico-&gt;criar('Ana', 'ana@exemplo.com');
+
+        $this-&gt;expectException(ValidacaoException::class);
+        $this-&gt;expectExceptionMessage('E-mail já cadastrado.');
+        $this-&gt;servico-&gt;criar('Outra Ana', 'ANA@exemplo.com');
+    }
+}</code></pre>
+<p>O método <code>setUp()</code> roda antes de <b>cada</b> teste, então um teste nunca “suja” o outro. Testar o <code>PdoClienteRepository</code> também é possível (com SQLite em memória, por exemplo), mas aí já é um <b>teste de integração</b>: testa duas peças juntas.</p>
+
+<div class="atividade" data-id="php-web/14-testes-e-qualidade-at1"><b>Atividade 1 · Instale o PHPUnit e rode seus primeiros testes</b>
+Precisa do PHP e do Composer instalados no computador. Num projeto com o <code>composer.json</code> da aula 12 (autoload PSR-4 com <code>"App\\": "src/"</code>), acrescente no <code>composer.json</code> o autoload dos testes: <code>"autoload-dev": { "psr-4": { "Tests\\": "tests/" } }</code>. Depois:
+<pre><code>$ composer require --dev phpunit/phpunit
+Using version ^12.5 for phpunit/phpunit
+...
+Generating autoload files</code></pre>
+Crie <code>src/Service/CalculadoraDesconto.php</code> e <code>tests/CalculadoraDescontoTest.php</code> com o código da seção 2 e rode:
+<pre><code>$ vendor/bin/phpunit tests
+PHPUnit 12.5.47 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.3.32
+
+..                                                                  2 / 2 (100%)
+
+Time: 00:00.001, Memory: 20.00 MB
+
+OK (2 tests, 2 assertions)</code></pre>
+Agora troque <code>0.9</code> por <code>0.8</code> no cálculo e rode de novo: deve aparecer <code>.F</code> e <code>FAILURES!</code>, como na seção 2. Volte o valor e veja tudo verde de novo.<br>
+Para não digitar <code>tests</code> sempre, crie um <code>phpunit.xml</code> na raiz:
+<pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;phpunit bootstrap="vendor/autoload.php" colors="true"&gt;
+    &lt;testsuites&gt;
+        &lt;testsuite name="unidade"&gt;
+            &lt;directory&gt;tests&lt;/directory&gt;
+        &lt;/testsuite&gt;
+    &lt;/testsuites&gt;
+&lt;/phpunit&gt;</code></pre>
+Com ele, basta <code>vendor/bin/phpunit</code>. Acrescente o teste com provedor da seção 3 e rode <code>vendor/bin/phpunit --testdox</code>: cada caso aparece com nome, como <code>✔ Calcula with data set "dez itens"</code>.<br>
+<b>Resultado esperado:</b> <code>OK (6 tests, 6 assertions)</code> com os dois arquivos de teste. Os números de versão e de tempo/memória vão variar. Se o seu projeto ainda está em PHP 7.4, o Composer escolhe sozinho o PHPUnit 9 (<code>^9.6</code>), que funciona igual nesses exemplos, exceto pelo <code>@dataProvider</code> no lugar do atributo.</div>
+
+<h2 id="estatica">5. Análise estática: PHPStan</h2>
+<p><b>Análise estática</b> é examinar o código <b>sem executá-lo</b>, procurando erros: propriedade que não existe, método chamado com tipo errado, variável que pode ser <code>null</code>. É como um corretor ortográfico para código. A ferramenta mais conhecida no PHP é o <b>PHPStan</b>.</p>
+<p>Ele tem <b>níveis</b> de rigor, de 0 (só erros grosseiros) até 10 (bem exigente). Em sistemas antigos, comece no nível baixo, corrija, e vá subindo aos poucos. Veja este código legado:</p>
+<pre><code>&lt;?php
+namespace App\Legado;
+class Relatorio {
+    public function total(array $itens) {
+        $soma = 0;
+        foreach($itens as $item){
+            $soma += $item['valor'];
+        }
+        return $soma;
+    }
+    public function nomeDoCliente(?array $cliente): string {
+        return strtoupper($cliente['nome']);
+    }
+    public function contar(): int {
+        return count($this-&gt;itens);
+    }
+}</code></pre>
+<p>Ele roda sem erro... até alguém chamar <code>contar()</code>, que usa <code>$this-&gt;itens</code>, uma propriedade que não existe. Ou chamar <code>nomeDoCliente(null)</code>. O PHPStan acha esses problemas antes de chegarem ao usuário.</p>
+
+<div class="atividade" data-id="php-web/14-testes-e-qualidade-at2"><b>Atividade 2 · Rode o PHPStan num código legado</b>
+No mesmo projeto, salve o código acima em <code>src/Legado/Relatorio.php</code> e rode:
+<pre><code>$ composer require --dev phpstan/phpstan
+$ vendor/bin/phpstan analyse src/Legado --level 5
+ ------ ----------------------------------------------------------------------
+  Line   Relatorio.php
+ ------ ----------------------------------------------------------------------
+  15     Access to an undefined property App\Legado\Relatorio::$itens.
+         🪪  property.notFound
+ ------ ----------------------------------------------------------------------
+
+ [ERROR] Found 1 error</code></pre>
+Agora suba para <code>--level 8</code>. Aparecem 5 erros, entre eles <code>Method App\Legado\Relatorio::total() has no return type specified.</code> (falta o tipo de retorno) e <code>Offset 'nome' might not exist on array|null.</code> (o cliente pode ser <code>null</code>).<br>
+Corrija um por um: declare a propriedade <code>private array $itens = [];</code>, acrescente <code>: float</code> em <code>total()</code>, e trate o <code>null</code> em <code>nomeDoCliente()</code> (por exemplo <code>return strtoupper($cliente['nome'] ?? '');</code>). Os erros sobre “no value type specified in iterable type array” pedem para dizer o que há dentro do array num comentário, como <code>/** @param array&lt;int, array{valor: float}&gt; $itens */</code>.<br>
+<b>Resultado esperado:</b> a cada correção, o número de erros cai, até <code>[OK] No errors</code>. Em equipe, o nível escolhido fica num arquivo <code>phpstan.neon</code> para todos usarem o mesmo.</div>
+
+<h2 id="psr12">6. Padrão de código: PHPCS e PSR-12</h2>
+<p>Cada pessoa tem um jeito de formatar: chave na mesma linha ou na de baixo, espaço depois do <code>if</code> ou não. Num time, isso vira discussão e “diffs” enormes no Git. A solução é combinar um padrão. No PHP, o mais usado é a <b>PSR-12</b>, uma recomendação do PHP-FIG (o mesmo grupo da PSR-4 da aula 12). Exemplos de regras:</p>
+<ul>
+  <li>Indentação com 4 espaços; uma linha em branco depois do <code>namespace</code>.</li>
+  <li>Chave <code>{</code> de classes e métodos na linha de baixo; de <code>if</code>/<code>foreach</code> na mesma linha.</li>
+  <li>Um espaço depois de <code>if</code>, <code>foreach</code>, <code>switch</code>.</li>
+</ul>
+<p>O <b>PHPCS</b> (PHP_CodeSniffer) verifica o padrão, e o <b>PHPCBF</b>, que vem junto, corrige o que der automaticamente.</p>
+
+<div class="atividade" data-id="php-web/14-testes-e-qualidade-at3"><b>Atividade 3 · Confira e corrija o padrão PSR-12</b>
+<pre><code>$ composer require --dev squizlabs/php_codesniffer
+$ vendor/bin/phpcs --standard=PSR12 src/Legado
+FILE: src/Legado/Relatorio.php
+--------------------------------------------------------------------------------
+FOUND 8 ERRORS AFFECTING 7 LINES
+--------------------------------------------------------------------------------
+  1 | ERROR | [x] Header blocks must be separated by a single blank line
+  3 | ERROR | [x] Opening brace of a class must be on the line after the
+    |       |     definition
+  4 | ERROR | [x] Opening brace should be on a new line
+  6 | ERROR | [x] Expected 1 space after FOREACH keyword; 0 found
+...
+PHPCBF CAN FIX THE 8 MARKED SNIFF VIOLATIONS AUTOMATICALLY
+
+$ vendor/bin/phpcbf --standard=PSR12 src/Legado
+A TOTAL OF 8 ERRORS WERE FIXED IN 1 FILE
+
+$ vendor/bin/phpcs --standard=PSR12 src/Legado
+$</code></pre>
+<b>Resultado esperado:</b> a primeira verificação lista os problemas (o <code>[x]</code> marca os que o PHPCBF consegue corrigir sozinho); depois do <code>phpcbf</code>, a nova verificação não imprime nada, o que significa “tudo certo”. Abra o arquivo e veja como as chaves e espaços mudaram. Dica: rode <code>git diff</code> antes de fazer o commit, para revisar o que a ferramenta alterou.</div>
+
+<p>Juntando tudo, o ciclo de qualidade antes de cada commit fica assim:</p>
+<figure>
+  <img src="assets/14-ciclo-qualidade.svg" alt="Fluxograma: escrever ou mudar o código; rodar PHPCS para conferir o padrão PSR-12; rodar PHPStan para achar erros sem executar; rodar PHPUnit para conferir o comportamento; se algum passo falhar, corrigir e voltar ao início; se tudo passar, fazer o commit." style="max-width:600px;margin:0 auto">
+  <figcaption>Três verificações automáticas, cada uma pegando um tipo de problema: forma (PHPCS), tipos e erros óbvios (PHPStan) e comportamento (PHPUnit).</figcaption>
+</figure>
+
+<div class="armadilha"><b>Armadilha</b>
+Rodar o PHPCBF no sistema inteiro de uma vez, num projeto legado, e misturar isso com uma correção de bug no mesmo commit. Fica impossível revisar. Faça a formatação num commit separado, só dela, e combine com o time antes.</div>
+
+<h2 id="migracao">7. Migrando do PHP 7.4 para o 8</h2>
+<p>O PHP 7.4 parou de receber correções de segurança no fim de 2022. Muitos sistemas ainda rodam nele e precisam migrar. O PHP 8 traz recursos que deixam o código menor e mais seguro, e algumas mudanças que <b>quebram</b> código antigo.</p>
+<h3>Recursos novos que você vai usar todo dia</h3>
+<table class="tabela-mig">
+  <tr><th>Recurso</th><th>PHP 7.4</th><th>PHP 8</th></tr>
+  <tr><td>Null-safe <code>?-&gt;</code></td><td><code>$c !== null ? $c-&gt;getEndereco() : null</code></td><td><code>$c?-&gt;getEndereco()</code></td></tr>
+  <tr><td><code>match</code></td><td><code>switch</code> com <code>case</code>, <code>return</code> ou <code>break</code></td><td><code>match ($x) { 1 =&gt; 'a', default =&gt; 'b' }</code>, compara com <code>===</code> e devolve valor</td></tr>
+  <tr><td>Argumentos nomeados</td><td><code>resumo('Título', 'aberto', true)</code></td><td><code>resumo('Título', urgente: true)</code></td></tr>
+  <tr><td>Union types</td><td>só no comentário <code>@param int|string</code></td><td><code>function f(int|string $id)</code></td></tr>
+  <tr><td>Busca em texto</td><td><code>strpos($s, 'x') !== false</code></td><td><code>str_contains($s, 'x')</code>, <code>str_starts_with</code>, <code>str_ends_with</code></td></tr>
+  <tr><td>Promoção no construtor</td><td>declarar a propriedade e atribuir no construtor</td><td><code>__construct(private PDO $pdo) {}</code></td></tr>
+</table>
+
+<h3>Mudanças que quebram código antigo</h3>
+<ul>
+  <li><b>Comparação entre número e texto.</b> No PHP 7.4, <code>0 == "abc"</code> era <code>true</code> (o texto virava 0). No PHP 8 é <code>false</code>: se o texto não é numérico, o número é que vira texto. Código como <code>if ($_GET['qtd'] == 0)</code> pode mudar de comportamento. A cura é validar a entrada e usar <code>===</code>.</li>
+  <li><b>Funções removidas</b>: <code>each()</code> (use <code>foreach</code>), <code>create_function()</code> (use funções anônimas), <code>money_format()</code> (use <code>number_format()</code> ou a classe <code>NumberFormatter</code>), <code>get_magic_quotes_gpc()</code>. Chamar qualquer uma vira erro fatal.</li>
+  <li><b>Erros mais rígidos</b>: muitas situações que davam só um aviso agora lançam exceção, por exemplo funções internas recebendo tipo errado (<code>TypeError</code>) e divisão por zero (<code>DivisionByZeroError</code>).</li>
+  <li><b>Depreciações</b> (avisos de “isso vai sair”): parâmetro obrigatório depois de um opcional, como <code>function f($a = 1, $b)</code>. Ainda funciona, mas gera <code>Deprecated</code>. Leve a sério: o que é depreciado hoje é removido numa versão futura.</li>
+</ul>
+<div class="ideia"><b>Ideia central</b>
+Migração segura = testes + análise estática + passos pequenos. Rode os testes no PHP 7.4, troque a versão, rode de novo. O PHPStan também aponta funções que não existem mais. E leia o guia oficial de migração (link no fim da aula).</div>
+
+<h2 id="rector">8. Rector: migração com ajuda automática</h2>
+<p>O <b>Rector</b> é uma ferramenta que <b>reescreve</b> código automaticamente seguindo regras. Para migrar para o PHP 8, você liga o conjunto de regras <code>php80</code> e ele troca <code>switch</code> por <code>match</code>, <code>strpos(...) !== false</code> por <code>str_contains</code>, ternários com <code>null</code> por <code>?-&gt;</code>, e muito mais. Use sempre primeiro em modo de ensaio (<code>--dry-run</code>), que só mostra o que mudaria.</p>
+
+<div class="atividade" data-id="php-web/14-testes-e-qualidade-at4"><b>Atividade 4 · Um ensaio com o Rector</b>
+Salve em <code>src/Legado/Antigo74.php</code>:
+<pre><code>&lt;?php
+
+namespace App\Legado;
+
+class Antigo74
+{
+    public function cidade($cliente)
+    {
+        $endereco = $cliente !== null ? $cliente-&gt;getEndereco() : null;
+        return $endereco !== null ? $endereco-&gt;cidade : null;
+    }
+
+    public function tipo(int $codigo): string
+    {
+        switch ($codigo) {
+            case 1:
+                return 'aberto';
+            case 2:
+                return 'fechado';
+            default:
+                return 'desconhecido';
+        }
+    }
+
+    public function temArroba(string $email): bool
+    {
+        return strpos($email, '@') !== false;
+    }
+}</code></pre>
+Instale e configure (o arquivo <code>rector.php</code> fica na raiz do projeto):
+<pre><code>$ composer require --dev rector/rector</code></pre>
+<pre><code>&lt;?php
+
+use Rector\Config\RectorConfig;
+
+return RectorConfig::configure()
+    -&gt;withPaths([__DIR__ . '/src'])
+    -&gt;withPhpSets(php80: true);</code></pre>
+<pre><code>$ vendor/bin/rector process --dry-run
+
+1 file with changes
+===================
+
+1) src/Legado/Antigo74.php:6
+
+    ---------- begin diff ----------
+@@ Line 6 @@
+     public function cidade($cliente)
+     {
+-        $endereco = $cliente !== null ? $cliente-&gt;getEndereco() : null;
+-        return $endereco !== null ? $endereco-&gt;cidade : null;
++        $endereco = $cliente?-&gt;getEndereco();
++        return $endereco?-&gt;cidade;
+     }
+
+     public function tipo(int $codigo): string
+     {
+-        switch ($codigo) {
+-            case 1:
+-                return 'aberto';
+-            case 2:
+-                return 'fechado';
+-            default:
+-                return 'desconhecido';
+-        }
++        return match ($codigo) {
++            1 =&gt; 'aberto',
++            2 =&gt; 'fechado',
++            default =&gt; 'desconhecido',
++        };
+     }
+
+     public function temArroba(string $email): bool
+     {
+-        return strpos($email, '@') !== false;
++        return str_contains($email, '@');
+     }
+    ----------- end diff -----------
+
+Applied rules:
+ * StrContainsRector
+ * ChangeSwitchToMatchRector
+ * TernaryToNullsafeCoalesceRector
+
+ [OK] 1 file would have been changed (dry-run) by Rector</code></pre>
+<b>Resultado esperado:</b> o Rector mostra um <i>diff</i> (linhas com <code>-</code> saem, com <code>+</code> entram) e a lista de regras aplicadas, sem mudar o arquivo (se houver outros arquivos em <code>src/</code>, ele pode sugerir mudanças neles também). Se gostar do resultado, rode <code>vendor/bin/rector process</code> (sem <code>--dry-run</code>), depois rode os testes e revise com <code>git diff</code> antes do commit. Ferramenta automática ajuda, mas quem responde pelo código é você.</div>
+
+<h2 id="praticar">9. Pratique</h2>
+<p>O PHPUnit não roda aqui no navegador, então os exercícios usam um <b>mini PHPUnit</b> com as mesmas ideias: uma classe <code>TestCase</code> com <code>assertEquals</code>, <code>assertSame</code> e <code>assertTrue</code>, o atributo <code>#[DataProvider]</code> e uma função <code>rodarTestes()</code> que imprime <code>✔</code> ou <code>✘</code> para cada teste. No exercício 1, você mesmo constrói as asserções.</p>
+
+<div class="php" data-id="php-web/14-testes-e-qualidade-ex1" data-titulo="Exercício 1 · Construa suas asserções">
+  <p class="php-enunciado">Complete as três funções. Cada uma lança <code>FalhaDeTeste</code> quando a conferência falha: <code>assertEquals</code> compara com <code>==</code>; <code>assertSame</code> com <code>===</code>; <code>assertTrue</code> só aceita o booleano <code>true</code>. A mensagem da exceção é a <code>$mensagem</code> recebida ou, se ela estiver vazia, <code>Esperado X, veio Y</code>, com os valores escritos por <code>var_export()</code> (por exemplo <code>Esperado '3', veio 3</code>). Em <code>assertTrue</code>, a mensagem padrão é <code>Esperado true.</code>.</p>
+  <textarea class="php-codigo">&lt;?php
+class FalhaDeTeste extends Exception
+{
+}
+
+function assertEquals($esperado, $atual, string $mensagem = ''): void
+{
+    // TODO: se $esperado != $atual, lance FalhaDeTeste
+}
+
+function assertSame($esperado, $atual, string $mensagem = ''): void
+{
+    // TODO: se $esperado !== $atual, lance FalhaDeTeste
+}
+
+function assertTrue($condicao, string $mensagem = ''): void
+{
+    // TODO: se $condicao não for exatamente true, lance FalhaDeTeste
+}
+
+// Experimente:
+try {
+    assertEquals(10, 10);
+    assertEquals('10', 10);
+    echo "assertEquals passou nos dois casos\n";
+    assertSame('10', 10);
+    echo "Ops: assertSame deveria ter falhado aqui\n";
+} catch (FalhaDeTeste $e) {
+    echo 'Falhou: ', $e-&gt;getMessage(), "\n";
+}</textarea>
+  <script type="text/x-php" class="php-testes">
+$falha = function (callable $f) { try { $f(); return null; } catch (FalhaDeTeste $e) { return $e->getMessage(); } };
+confere($falha(fn() => assertEquals(3, 3)) === null, 'assertEquals(3, 3) não deveria falhar.');
+confere($falha(fn() => assertEquals('3', 3)) === null, "assertEquals('3', 3) não deveria falhar: ele compara com ==.");
+confere($falha(fn() => assertEquals(3, 4)) === 'Esperado 3, veio 4', "assertEquals(3, 4) deveria lançar FalhaDeTeste com a mensagem: Esperado 3, veio 4");
+confere($falha(fn() => assertSame(3, 3)) === null, 'assertSame(3, 3) não deveria falhar.');
+confere($falha(fn() => assertSame('3', 3)) === "Esperado '3', veio 3", "assertSame('3', 3) deveria falhar com: Esperado '3', veio 3 (use var_export).");
+confere($falha(fn() => assertEquals(1, 2, 'Soma errada')) === 'Soma errada', 'Quando a $mensagem é passada, ela substitui a mensagem padrão.');
+confere($falha(fn() => assertTrue(true)) === null, 'assertTrue(true) não deveria falhar.');
+confere($falha(fn() => assertTrue(1)) === 'Esperado true.', 'assertTrue(1) deveria falhar com: Esperado true. (1 não é o booleano true).');
+  </script>
+  <details><summary>Dica</summary><p>Em <code>assertEquals</code>: <code>if ($esperado != $atual) { throw new FalhaDeTeste(...); }</code>. Para a mensagem: <code>$mensagem ?: 'Esperado ' . var_export($esperado, true) . ', veio ' . var_export($atual, true)</code>. O operador <code>?:</code> usa o da direita quando o da esquerda é “vazio”.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+class FalhaDeTeste extends Exception
+{
+}
+
+function assertEquals($esperado, $atual, string $mensagem = ''): void
+{
+    if ($esperado != $atual) {
+        throw new FalhaDeTeste($mensagem ?: 'Esperado ' . var_export($esperado, true) . ', veio ' . var_export($atual, true));
+    }
+}
+
+function assertSame($esperado, $atual, string $mensagem = ''): void
+{
+    if ($esperado !== $atual) {
+        throw new FalhaDeTeste($mensagem ?: 'Esperado ' . var_export($esperado, true) . ', veio ' . var_export($atual, true));
+    }
+}
+
+function assertTrue($condicao, string $mensagem = ''): void
+{
+    if ($condicao !== true) {
+        throw new FalhaDeTeste($mensagem ?: 'Esperado true.');
+    }
+}
+
+// Experimente:
+try {
+    assertEquals(10, 10);
+    assertEquals('10', 10);
+    echo "assertEquals passou nos dois casos\n";
+    assertSame('10', 10);
+    echo "Ops: assertSame deveria ter falhado aqui\n";
+} catch (FalhaDeTeste $e) {
+    echo 'Falhou: ', $e-&gt;getMessage(), "\n";
+}</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/14-testes-e-qualidade-ex2" data-titulo="Exercício 2 · Escreva os testes da prioridade">
+  <p class="php-enunciado">A função <code>prioridade()</code> classifica um chamado pelas horas em aberto: menos de 24 h é <code>baixa</code>; de 24 até 71 h é <code>média</code>; 72 h ou mais é <code>alta</code>. Ela está certa. Sua tarefa é escrever os testes: pelo menos <b>3 métodos</b> <code>test...</code> na classe <code>PrioridadeTest</code>, cobrindo as três prioridades e os <b>limites</b> (exatamente 24 e exatamente 72 horas). Todos devem passar.</p>
+  <textarea class="php-codigo">&lt;?php
+// ---- mini PHPUnit: só para treinar no navegador (já pronto, não precisa mexer) ----
+#[Attribute]
+class DataProvider
+{
+    public function __construct(public string $metodo)
+    {
+    }
+}
+
+class FalhaDeTeste extends Exception
+{
+}
+
+abstract class TestCase
+{
+    public static int $assercoes = 0;
+
+    protected function assertEquals($esperado, $atual, string $mensagem = ''): void
+    {
+        self::$assercoes++;
+        if ($esperado != $atual) {
+            throw new FalhaDeTeste($mensagem ?: 'Esperado ' . var_export($esperado, true) . ', veio ' . var_export($atual, true));
+        }
+    }
+
+    protected function assertSame($esperado, $atual, string $mensagem = ''): void
+    {
+        self::$assercoes++;
+        if ($esperado !== $atual) {
+            throw new FalhaDeTeste($mensagem ?: 'Esperado ' . var_export($esperado, true) . ', veio ' . var_export($atual, true));
+        }
+    }
+
+    protected function assertTrue($condicao, string $mensagem = ''): void
+    {
+        self::$assercoes++;
+        if ($condicao !== true) {
+            throw new FalhaDeTeste($mensagem ?: 'Esperado true.');
+        }
+    }
+}
+
+function rodarTestes(string $classe): array
+{
+    $resultado = ['passaram' =&gt; 0, 'falharam' =&gt; 0];
+    foreach (get_class_methods($classe) as $metodo) {
+        if (!str_starts_with($metodo, 'test')) {
+            continue;
+        }
+        $casos = ['' =&gt; []];
+        foreach ((new ReflectionMethod($classe, $metodo))-&gt;getAttributes(DataProvider::class) as $atributo) {
+            $casos = call_user_func([$classe, $atributo-&gt;newInstance()-&gt;metodo]);
+        }
+        foreach ($casos as $nome =&gt; $argumentos) {
+            $rotulo = $metodo . ($nome === '' ? '' : " [$nome]");
+            try {
+                (new $classe())-&gt;$metodo(...$argumentos);
+                $resultado['passaram']++;
+                echo "✔ $rotulo\n";
+            } catch (Throwable $e) {
+                $resultado['falharam']++;
+                echo "✘ $rotulo: " . $e-&gt;getMessage() . "\n";
+            }
+        }
+    }
+    echo "\n{$resultado['passaram']} passaram, {$resultado['falharam']} falharam\n";
+    return $resultado;
+}
+// ---- fim do mini PHPUnit ----
+
+// Código que vamos testar: a prioridade de um chamado pelas horas em aberto
+function prioridade(int $horasAberto): string
+{
+    $GLOBALS['horasTestadas'][] = $horasAberto; // (só para a correção saber o que você testou)
+    if ($horasAberto &gt;= 72) {
+        return 'alta';
+    }
+    if ($horasAberto &gt;= 24) {
+        return 'média';
+    }
+    return 'baixa';
+}
+
+// ---- Seus testes ----
+class PrioridadeTest extends TestCase
+{
+    public function testChamadoNovoTemPrioridadeBaixa(): void
+    {
+        $this-&gt;assertEquals('baixa', prioridade(2));
+    }
+
+    // TODO: escreva mais testes: um para 'média', um para 'alta'
+    // e confira os limites: exatamente 24 horas e exatamente 72 horas.
+}
+
+rodarTestes(PrioridadeTest::class);</textarea>
+  <script type="text/x-php" class="php-testes">
+$GLOBALS['horasTestadas'] = [];
+TestCase::$assercoes = 0;
+ob_start();
+$r = rodarTestes('PrioridadeTest');
+ob_end_clean();
+$metodos = array_filter(get_class_methods('PrioridadeTest'), fn($m) => str_starts_with($m, 'test'));
+confere(count($metodos) >= 3, 'Escreva pelo menos 3 métodos de teste (com nomes começando por test).');
+confere($r['falharam'] === 0, 'Algum dos seus testes falhou. Leia a saída: o valor esperado que você escreveu está de acordo com a regra?');
+confere(TestCase::$assercoes >= count($metodos), 'Cada teste precisa conferir algo com $this->assertEquals(...).');
+$h = $GLOBALS['horasTestadas'];
+confere(count(array_filter($h, fn($x) => $x >= 24 && $x < 72)) > 0, "Falta um teste para a prioridade 'média' (entre 24 e 71 horas).");
+confere(count(array_filter($h, fn($x) => $x >= 72)) > 0, "Falta um teste para a prioridade 'alta' (72 horas ou mais).");
+confere(in_array(24, $h, true) && in_array(72, $h, true), 'Teste também os limites: exatamente 24 horas (já é média) e exatamente 72 horas (já é alta).');
+  </script>
+  <details><summary>Dica</summary><p>Copie o método de exemplo e mude o nome, o valor esperado e as horas. Por exemplo: <code>public function testExatamenteVinteEQuatroHorasJaEMedia(): void { $this-&gt;assertEquals('média', prioridade(24)); }</code>. Para ir além, teste também 23 e 71 horas.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+// ---- mini PHPUnit: só para treinar no navegador (já pronto, não precisa mexer) ----
+#[Attribute]
+class DataProvider
+{
+    public function __construct(public string $metodo)
+    {
+    }
+}
+
+class FalhaDeTeste extends Exception
+{
+}
+
+abstract class TestCase
+{
+    public static int $assercoes = 0;
+
+    protected function assertEquals($esperado, $atual, string $mensagem = ''): void
+    {
+        self::$assercoes++;
+        if ($esperado != $atual) {
+            throw new FalhaDeTeste($mensagem ?: 'Esperado ' . var_export($esperado, true) . ', veio ' . var_export($atual, true));
+        }
+    }
+
+    protected function assertSame($esperado, $atual, string $mensagem = ''): void
+    {
+        self::$assercoes++;
+        if ($esperado !== $atual) {
+            throw new FalhaDeTeste($mensagem ?: 'Esperado ' . var_export($esperado, true) . ', veio ' . var_export($atual, true));
+        }
+    }
+
+    protected function assertTrue($condicao, string $mensagem = ''): void
+    {
+        self::$assercoes++;
+        if ($condicao !== true) {
+            throw new FalhaDeTeste($mensagem ?: 'Esperado true.');
+        }
+    }
+}
+
+function rodarTestes(string $classe): array
+{
+    $resultado = ['passaram' =&gt; 0, 'falharam' =&gt; 0];
+    foreach (get_class_methods($classe) as $metodo) {
+        if (!str_starts_with($metodo, 'test')) {
+            continue;
+        }
+        $casos = ['' =&gt; []];
+        foreach ((new ReflectionMethod($classe, $metodo))-&gt;getAttributes(DataProvider::class) as $atributo) {
+            $casos = call_user_func([$classe, $atributo-&gt;newInstance()-&gt;metodo]);
+        }
+        foreach ($casos as $nome =&gt; $argumentos) {
+            $rotulo = $metodo . ($nome === '' ? '' : " [$nome]");
+            try {
+                (new $classe())-&gt;$metodo(...$argumentos);
+                $resultado['passaram']++;
+                echo "✔ $rotulo\n";
+            } catch (Throwable $e) {
+                $resultado['falharam']++;
+                echo "✘ $rotulo: " . $e-&gt;getMessage() . "\n";
+            }
+        }
+    }
+    echo "\n{$resultado['passaram']} passaram, {$resultado['falharam']} falharam\n";
+    return $resultado;
+}
+// ---- fim do mini PHPUnit ----
+
+// Código que vamos testar: a prioridade de um chamado pelas horas em aberto
+function prioridade(int $horasAberto): string
+{
+    $GLOBALS['horasTestadas'][] = $horasAberto; // (só para a correção saber o que você testou)
+    if ($horasAberto &gt;= 72) {
+        return 'alta';
+    }
+    if ($horasAberto &gt;= 24) {
+        return 'média';
+    }
+    return 'baixa';
+}
+
+// ---- Seus testes ----
+class PrioridadeTest extends TestCase
+{
+    public function testChamadoNovoTemPrioridadeBaixa(): void
+    {
+        $this-&gt;assertEquals('baixa', prioridade(2));
+    }
+
+    public function testVinteETresHorasAindaEBaixa(): void
+    {
+        $this-&gt;assertEquals('baixa', prioridade(23));
+    }
+
+    public function testExatamenteVinteEQuatroHorasJaEMedia(): void
+    {
+        $this-&gt;assertEquals('média', prioridade(24));
+    }
+
+    public function testSetentaEUmaHorasAindaEMedia(): void
+    {
+        $this-&gt;assertEquals('média', prioridade(71));
+    }
+
+    public function testExatamenteSetentaEDuasHorasJaEAlta(): void
+    {
+        $this-&gt;assertEquals('alta', prioridade(72));
+    }
+}
+
+rodarTestes(PrioridadeTest::class);</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/14-testes-e-qualidade-ex3" data-titulo="Exercício 3 · Provedor de dados acha um erro">
+  <p class="php-enunciado">A loja cobra o frete pelo peso. Tabela oficial:</p>
+  <table class="tabela-mig" style="max-width:24rem">
+    <tr><th>Peso (kg)</th><th>Frete (R$)</th></tr>
+    <tr><td>0,5</td><td>10,00</td></tr><tr><td>1</td><td>10,00</td></tr><tr><td>3</td><td>15,00</td></tr>
+    <tr><td>5</td><td>15,00</td></tr><tr><td>6</td><td>17,00</td></tr><tr><td>7,5</td><td>21,00</td></tr>
+  </table>
+  <p class="php-enunciado">(Até 1 kg: R$ 10. Acima de 1 até 5 kg: R$ 15. Acima de 5 kg: R$ 15 + R$ 2 por quilo extra começado.) Complete o provedor <code>casos()</code> com <b>todos</b> os casos da tabela e rode. Algum vai falhar: a função <code>calcularFrete()</code> tem um erro. Ache e corrija <b>a função</b> (não o teste) até tudo passar.</p>
+  <textarea class="php-codigo">&lt;?php
+// ---- mini PHPUnit: só para treinar no navegador (já pronto, não precisa mexer) ----
+#[Attribute]
+class DataProvider
+{
+    public function __construct(public string $metodo)
+    {
+    }
+}
+
+class FalhaDeTeste extends Exception
+{
+}
+
+abstract class TestCase
+{
+    public static int $assercoes = 0;
+
+    protected function assertEquals($esperado, $atual, string $mensagem = ''): void
+    {
+        self::$assercoes++;
+        if ($esperado != $atual) {
+            throw new FalhaDeTeste($mensagem ?: 'Esperado ' . var_export($esperado, true) . ', veio ' . var_export($atual, true));
+        }
+    }
+
+    protected function assertSame($esperado, $atual, string $mensagem = ''): void
+    {
+        self::$assercoes++;
+        if ($esperado !== $atual) {
+            throw new FalhaDeTeste($mensagem ?: 'Esperado ' . var_export($esperado, true) . ', veio ' . var_export($atual, true));
+        }
+    }
+
+    protected function assertTrue($condicao, string $mensagem = ''): void
+    {
+        self::$assercoes++;
+        if ($condicao !== true) {
+            throw new FalhaDeTeste($mensagem ?: 'Esperado true.');
+        }
+    }
+}
+
+function rodarTestes(string $classe): array
+{
+    $resultado = ['passaram' =&gt; 0, 'falharam' =&gt; 0];
+    foreach (get_class_methods($classe) as $metodo) {
+        if (!str_starts_with($metodo, 'test')) {
+            continue;
+        }
+        $casos = ['' =&gt; []];
+        foreach ((new ReflectionMethod($classe, $metodo))-&gt;getAttributes(DataProvider::class) as $atributo) {
+            $casos = call_user_func([$classe, $atributo-&gt;newInstance()-&gt;metodo]);
+        }
+        foreach ($casos as $nome =&gt; $argumentos) {
+            $rotulo = $metodo . ($nome === '' ? '' : " [$nome]");
+            try {
+                (new $classe())-&gt;$metodo(...$argumentos);
+                $resultado['passaram']++;
+                echo "✔ $rotulo\n";
+            } catch (Throwable $e) {
+                $resultado['falharam']++;
+                echo "✘ $rotulo: " . $e-&gt;getMessage() . "\n";
+            }
+        }
+    }
+    echo "\n{$resultado['passaram']} passaram, {$resultado['falharam']} falharam\n";
+    return $resultado;
+}
+// ---- fim do mini PHPUnit ----
+
+// Código que vamos testar (tem um erro escondido!)
+function calcularFrete(float $pesoKg): float
+{
+    if ($pesoKg &lt; 1) {
+        return 10.0;
+    }
+    if ($pesoKg &lt;= 5) {
+        return 15.0;
+    }
+    return 15.0 + 2 * ceil($pesoKg - 5);
+}
+
+// ---- Seus testes ----
+class FreteTest extends TestCase
+{
+    public static function casos(): array
+    {
+        return [
+            'meio quilo' =&gt; [0.5, 10.0],
+            // TODO: acrescente os outros casos da tabela do enunciado
+        ];
+    }
+
+    #[DataProvider('casos')]
+    public function testCalculaFrete(float $peso, float $esperado): void
+    {
+        $this-&gt;assertEquals($esperado, calcularFrete($peso));
+    }
+}
+
+rodarTestes(FreteTest::class);</textarea>
+  <script type="text/x-php" class="php-testes">
+$casos = FreteTest::casos();
+confere(count($casos) >= 5, 'Coloque no provedor casos() pelo menos 5 linhas da tabela.');
+$pesos = array_map(fn($c) => (float) $c[0], array_values($casos));
+confere(in_array(1.0, $pesos, true), 'Inclua o caso de 1 kg: a fronteira entre faixas é onde os erros se escondem.');
+confere(count(array_filter($pesos, fn($p) => $p > 5)) > 0, 'Inclua pelo menos um peso acima de 5 kg.');
+foreach ([[0.5, 10.0], [1.0, 10.0], [3.0, 15.0], [5.0, 15.0], [6.0, 17.0], [7.5, 21.0]] as [$p, $e]) {
+    confere(abs(calcularFrete($p) - $e) < 0.001, "calcularFrete($p) deveria dar $e, conforme a tabela. Corrija a função.");
+}
+ob_start();
+$r = rodarTestes('FreteTest');
+ob_end_clean();
+confere($r['falharam'] === 0 && $r['passaram'] >= 5, 'Algum caso do provedor ainda falha. Confira se os valores esperados que você escreveu estão iguais aos da tabela.');
+  </script>
+  <details><summary>Dica</summary><p>Cada caso é <code>'nome' =&gt; [peso, esperado]</code>, por exemplo <code>'um quilo' =&gt; [1.0, 10.0]</code>. Depois de rodar, veja qual caso falhou: com 1 kg a função devolve 15. Olhe a primeira comparação de <code>calcularFrete()</code>: “até 1 kg” inclui o 1.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+// ---- mini PHPUnit: só para treinar no navegador (já pronto, não precisa mexer) ----
+#[Attribute]
+class DataProvider
+{
+    public function __construct(public string $metodo)
+    {
+    }
+}
+
+class FalhaDeTeste extends Exception
+{
+}
+
+abstract class TestCase
+{
+    public static int $assercoes = 0;
+
+    protected function assertEquals($esperado, $atual, string $mensagem = ''): void
+    {
+        self::$assercoes++;
+        if ($esperado != $atual) {
+            throw new FalhaDeTeste($mensagem ?: 'Esperado ' . var_export($esperado, true) . ', veio ' . var_export($atual, true));
+        }
+    }
+
+    protected function assertSame($esperado, $atual, string $mensagem = ''): void
+    {
+        self::$assercoes++;
+        if ($esperado !== $atual) {
+            throw new FalhaDeTeste($mensagem ?: 'Esperado ' . var_export($esperado, true) . ', veio ' . var_export($atual, true));
+        }
+    }
+
+    protected function assertTrue($condicao, string $mensagem = ''): void
+    {
+        self::$assercoes++;
+        if ($condicao !== true) {
+            throw new FalhaDeTeste($mensagem ?: 'Esperado true.');
+        }
+    }
+}
+
+function rodarTestes(string $classe): array
+{
+    $resultado = ['passaram' =&gt; 0, 'falharam' =&gt; 0];
+    foreach (get_class_methods($classe) as $metodo) {
+        if (!str_starts_with($metodo, 'test')) {
+            continue;
+        }
+        $casos = ['' =&gt; []];
+        foreach ((new ReflectionMethod($classe, $metodo))-&gt;getAttributes(DataProvider::class) as $atributo) {
+            $casos = call_user_func([$classe, $atributo-&gt;newInstance()-&gt;metodo]);
+        }
+        foreach ($casos as $nome =&gt; $argumentos) {
+            $rotulo = $metodo . ($nome === '' ? '' : " [$nome]");
+            try {
+                (new $classe())-&gt;$metodo(...$argumentos);
+                $resultado['passaram']++;
+                echo "✔ $rotulo\n";
+            } catch (Throwable $e) {
+                $resultado['falharam']++;
+                echo "✘ $rotulo: " . $e-&gt;getMessage() . "\n";
+            }
+        }
+    }
+    echo "\n{$resultado['passaram']} passaram, {$resultado['falharam']} falharam\n";
+    return $resultado;
+}
+// ---- fim do mini PHPUnit ----
+
+// Código que vamos testar (erro corrigido: 1 kg ainda é da primeira faixa)
+function calcularFrete(float $pesoKg): float
+{
+    if ($pesoKg &lt;= 1) {
+        return 10.0;
+    }
+    if ($pesoKg &lt;= 5) {
+        return 15.0;
+    }
+    return 15.0 + 2 * ceil($pesoKg - 5);
+}
+
+// ---- Seus testes ----
+class FreteTest extends TestCase
+{
+    public static function casos(): array
+    {
+        return [
+            'meio quilo' =&gt; [0.5, 10.0],
+            'um quilo' =&gt; [1.0, 10.0],
+            'três quilos' =&gt; [3.0, 15.0],
+            'cinco quilos' =&gt; [5.0, 15.0],
+            'seis quilos' =&gt; [6.0, 17.0],
+            'sete e meio' =&gt; [7.5, 21.0],
+        ];
+    }
+
+    #[DataProvider('casos')]
+    public function testCalculaFrete(float $peso, float $esperado): void
+    {
+        $this-&gt;assertEquals($esperado, calcularFrete($peso));
+    }
+}
+
+rodarTestes(FreteTest::class);</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/14-testes-e-qualidade-ex4" data-titulo="Exercício 4 · Número e texto no PHP 8">
+  <p class="php-enunciado"><b>Parte 1:</b> preveja o resultado de cada comparação no PHP 8, trocando cada <code>null</code> por <code>true</code> ou <code>false</code>. Tente sem rodar primeiro. <b>Parte 2:</b> escreva <code>normalizarQuantidade()</code>, que recebe um texto (como chega de <code>$_GET</code>) e devolve o inteiro se o texto tiver <b>só dígitos</b> (<code>'10'</code> → <code>10</code>, <code>'007'</code> → <code>7</code>), ou <code>null</code> em qualquer outro caso (<code>'abc'</code>, <code>''</code>, <code>'-3'</code>, <code>'2.5'</code>, <code>'5abc'</code>).</p>
+  <textarea class="php-codigo">&lt;?php
+// Parte 1: no PHP 8, qual o resultado de cada comparação?
+// Troque cada null por true ou false (sem rodar antes! depois confira).
+$previsoes = [
+    '0 == "abc"'    =&gt; null,
+    '"1" == "01"'   =&gt; null,
+    '"10" == "1e1"' =&gt; null,
+    '100 == "1e2"'  =&gt; null,
+    '"abc" == 0'    =&gt; null,
+    'null == false' =&gt; null,
+];
+
+// Parte 2: quantidade que chega como texto (de $_GET, de um formulário...)
+// Devolva o número inteiro se o texto tiver SÓ dígitos; senão, null.
+function normalizarQuantidade(string $texto): ?int
+{
+    // Versão antiga: if ($texto == 0) { ... } muda de comportamento no PHP 8.
+    return null; // TODO
+}
+
+var_dump(normalizarQuantidade('10'), normalizarQuantidade('abc'));</textarea>
+  <script type="text/x-php" class="php-testes">
+$reais = ['0 == "abc"' => 0 == "abc", '"1" == "01"' => "1" == "01", '"10" == "1e1"' => "10" == "1e1", '100 == "1e2"' => 100 == "1e2", '"abc" == 0' => "abc" == 0, 'null == false' => null == false];
+foreach ($reais as $expr => $valor) {
+    confere(array_key_exists($expr, $previsoes) && is_bool($previsoes[$expr]), "Troque o null da previsão $expr por true ou false.");
+    confere($previsoes[$expr] === $valor, "A previsão para $expr não está certa. Rode var_dump($expr); para conferir e pense no porquê.");
+}
+foreach (['10' => 10, '0' => 0, '007' => 7, '123456' => 123456] as $t => $n) {
+    confere(normalizarQuantidade((string) $t) === $n, "normalizarQuantidade('$t') deveria devolver o inteiro $n.");
+}
+foreach (['abc', '', '-3', '2.5', '5abc', ' 7', '1e3'] as $t) {
+    confere(normalizarQuantidade($t) === null, "normalizarQuantidade('$t') deveria devolver null: o texto não é só de dígitos.");
+}
+  </script>
+  <details><summary>Dica</summary><p>Parte 1: no PHP 8, comparar número com texto <b>não numérico</b> compara como texto (então <code>0 == "abc"</code> é falso); duas strings numéricas são comparadas como números (<code>"1e1"</code> é 10). Parte 2: a função <code>ctype_digit($texto)</code> devolve <code>true</code> só se todos os caracteres forem dígitos (e o texto não for vazio). Depois converta com <code>(int)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+// Parte 1: no PHP 8, qual o resultado de cada comparação?
+$previsoes = [
+    '0 == "abc"'    =&gt; false, // no 7.4 era true!
+    '"1" == "01"'   =&gt; true,  // duas strings numéricas: compara como número
+    '"10" == "1e1"' =&gt; true,  // 1e1 é 10 em notação científica
+    '100 == "1e2"'  =&gt; true,
+    '"abc" == 0'    =&gt; false, // no 7.4 era true!
+    'null == false' =&gt; true,
+];
+
+// Parte 2: quantidade que chega como texto
+function normalizarQuantidade(string $texto): ?int
+{
+    if (!ctype_digit($texto)) {
+        return null;
+    }
+    return (int) $texto;
+}
+
+var_dump(normalizarQuantidade('10'), normalizarQuantidade('abc'));</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/14-testes-e-qualidade-ex5" data-titulo="Exercício 5 · Migre este código para o PHP 8">
+  <p class="php-enunciado">O código abaixo foi escrito para o PHP 7.4. Reescreva as três funções usando <code>?-&gt;</code> com <code>??</code> (em <code>cidadeDoChamado</code>), <code>match</code> (em <code>nomeDoStatus</code>, sem <code>switch</code>) e <code>str_contains</code> (em <code>ehUrgente</code>, sem <code>strpos</code>). Por fim, troque a chamada de <code>resumo()</code> para usar o <b>argumento nomeado</b> <code>urgente: true</code>, sem passar o <code>$status</code>. O comportamento não pode mudar: a saída continua <code>[URGENTE] Impressora parada (aberto)</code>.</p>
+  <textarea class="php-codigo">&lt;?php
+// Código escrito para PHP 7.4. Reescreva usando os recursos do PHP 8:
+// ?-&gt; (null-safe) e ??, match, str_contains e named arguments.
+// O comportamento deve continuar o mesmo.
+
+function cidadeDoChamado(?object $chamado): string
+{
+    if ($chamado !== null &amp;&amp; $chamado-&gt;cliente !== null &amp;&amp; $chamado-&gt;cliente-&gt;endereco !== null) {
+        return $chamado-&gt;cliente-&gt;endereco-&gt;cidade;
+    }
+    return 'sem cidade';
+}
+
+function nomeDoStatus(string $codigo): string
+{
+    switch ($codigo) {
+        case 'A':
+            return 'aberto';
+        case 'E':
+            return 'em andamento';
+        case 'F':
+            return 'fechado';
+        default:
+            return 'desconhecido';
+    }
+}
+
+function ehUrgente(string $titulo): bool
+{
+    return strpos(strtolower($titulo), 'urgente') !== false;
+}
+
+// Esta função não muda:
+function resumo(string $titulo, string $status = 'aberto', bool $urgente = false): string
+{
+    return ($urgente ? '[URGENTE] ' : '') . "$titulo ($status)";
+}
+
+// Chame resumo() passando só o título e urgente = true (pule o $status)
+echo resumo('Impressora parada', 'aberto', true), "\n";</textarea>
+  <script type="text/x-php" class="php-testes">
+$fonte = '';
+foreach (token_get_all($__codigo ?? '') as $tk) {
+    if (is_array($tk) && in_array($tk[0], [T_COMMENT, T_DOC_COMMENT], true)) { continue; }
+    $fonte .= is_array($tk) ? $tk[1] : $tk;
+}
+$ch = fn($cidade) => (object) ['cliente' => (object) ['endereco' => (object) ['cidade' => $cidade]]];
+confere(cidadeDoChamado($ch('Recife')) === 'Recife', 'cidadeDoChamado() deve devolver a cidade quando tudo existe.');
+confere(cidadeDoChamado(null) === 'sem cidade', "cidadeDoChamado(null) deve devolver 'sem cidade'.");
+confere(cidadeDoChamado((object) ['cliente' => null]) === 'sem cidade', "Sem cliente, deve devolver 'sem cidade'.");
+confere(cidadeDoChamado((object) ['cliente' => (object) ['endereco' => null]]) === 'sem cidade', "Sem endereço, deve devolver 'sem cidade'.");
+confere(nomeDoStatus('A') === 'aberto' && nomeDoStatus('E') === 'em andamento' && nomeDoStatus('F') === 'fechado' && nomeDoStatus('X') === 'desconhecido', 'nomeDoStatus() deve continuar devolvendo aberto, em andamento, fechado ou desconhecido.');
+confere(ehUrgente('URGENTE: servidor fora do ar') === true && ehUrgente('Muito urgente!') === true && ehUrgente('Dúvida sobre boleto') === false, 'ehUrgente() deve continuar ignorando maiúsculas.');
+confere(trim($saida) === '[URGENTE] Impressora parada (aberto)', 'A saída deve continuar: [URGENTE] Impressora parada (aberto)');
+confere(str_contains($fonte, '?->'), 'Use o operador null-safe ?-> em cidadeDoChamado().');
+confere(preg_match('/\bmatch\s*\(/', $fonte) === 1 && !preg_match('/\bswitch\b/', $fonte), 'Troque o switch de nomeDoStatus() por match.');
+confere(str_contains($fonte, 'str_contains(') && !str_contains($fonte, 'strpos'), 'Troque strpos(...) !== false por str_contains(...).');
+confere(preg_match('/resumo\s*\(\s*[\'"][^\'"]*[\'"]\s*,\s*urgente\s*:/', $fonte) === 1, "Chame resumo('Impressora parada', urgente: true), com o argumento nomeado.");
+  </script>
+  <details><summary>Dica</summary><p><code>$chamado?-&gt;cliente?-&gt;endereco?-&gt;cidade ?? 'sem cidade'</code>: se qualquer parte for <code>null</code>, a corrente para e o <code>??</code> dá o valor padrão. No <code>match</code>: <code>return match ($codigo) { 'A' =&gt; 'aberto', ..., default =&gt; 'desconhecido' };</code> (repare no <code>;</code> depois da chave).</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+function cidadeDoChamado(?object $chamado): string
+{
+    return $chamado?-&gt;cliente?-&gt;endereco?-&gt;cidade ?? 'sem cidade';
+}
+
+function nomeDoStatus(string $codigo): string
+{
+    return match ($codigo) {
+        'A' =&gt; 'aberto',
+        'E' =&gt; 'em andamento',
+        'F' =&gt; 'fechado',
+        default =&gt; 'desconhecido',
+    };
+}
+
+function ehUrgente(string $titulo): bool
+{
+    return str_contains(strtolower($titulo), 'urgente');
+}
+
+// Esta função não muda:
+function resumo(string $titulo, string $status = 'aberto', bool $urgente = false): string
+{
+    return ($urgente ? '[URGENTE] ' : '') . "$titulo ($status)";
+}
+
+echo resumo('Impressora parada', urgente: true), "\n";</code></pre></details>
+</div>
+
+<h2 id="videos">10. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=1oTRpTPEyX0" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/1oTRpTPEyX0/hqdefault.jpg" alt="" loading="lazy"><span>PHPUnit: Crie testes de maneira profissional em PHP<small>Dias de Dev · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=cjbZXtmszwg" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/cjbZXtmszwg/hqdefault.jpg" alt="" loading="lazy"><span>Novidades do PHP 8 - Nullsafe Operator<small>Dias de Dev · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=7OprUAEpqP0" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/7OprUAEpqP0/hqdefault.jpg" alt="" loading="lazy"><span>Refatorando código de PHP velho para PHP 8 com match expression e Calisthenics<small>DifferDev · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://www.php.net/manual/pt_BR/migration80.incompatible.php" target="_blank" rel="noopener">Manual do PHP: migrando do 7.4 para o 8.0, mudanças incompatíveis</a> (em português). Veja também a <a href="https://www.php.net/manual/pt_BR/migration80.php" target="_blank" rel="noopener">página inicial do guia de migração</a>.</li>
+  <li><a href="https://docs.phpunit.de/en/11.5/" target="_blank" rel="noopener">Documentação do PHPUnit</a> (em inglês) e <a href="https://phpstan.org/user-guide/getting-started" target="_blank" rel="noopener">primeiros passos com o PHPStan</a> (em inglês).</li>
+  <li><a href="https://www.php-fig.org/psr/psr-12/" target="_blank" rel="noopener">PSR-12: o padrão de estilo de código</a> (em inglês) e a <a href="https://getrector.com/documentation" target="_blank" rel="noopener">documentação do Rector</a>.</li>
+</ul>
+
+<h2 id="quiz">11. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="assertEquals compara com == (só o valor); assertSame compara com === (valor e tipo). Por isso '10' e 10 passam no primeiro e falham no segundo.">
+  <div class="q">1. Qual a diferença entre <code>assertEquals</code> e <code>assertSame</code>?</div>
+  <button class="op">assertSame aceita mensagem e assertEquals não aceita</button>
+  <button class="op">assertEquals usa == e assertSame usa === (confere o tipo)</button>
+  <button class="op">assertEquals serve para textos e assertSame para números</button>
+  <button class="op">Não há diferença; são dois nomes para a mesma asserção</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Um provedor de dados devolve vários casos, e o PHPUnit roda o mesmo teste uma vez para cada um.">
+  <div class="q">2. Para que serve um provedor de dados (<i>data provider</i>)?</div>
+  <button class="op">Para conectar os testes ao banco de dados de produção</button>
+  <button class="op">Para gerar dados falsos de clientes de forma aleatória</button>
+  <button class="op">Para guardar o resultado dos testes num arquivo de log</button>
+  <button class="op">Para rodar o mesmo teste com vários casos de entrada</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Análise estática examina o código sem executá-lo. O PHPStan aponta, por exemplo, uso de propriedades que não existem e valores que podem ser null.">
+  <div class="q">3. O que o PHPStan faz?</div>
+  <button class="op">Procura erros no código sem precisar executá-lo</button>
+  <button class="op">Formata o código no padrão PSR-12 automaticamente</button>
+  <button class="op">Executa os testes de unidade mais rápido que o PHPUnit</button>
+  <button class="op">Instala as dependências do projeto na pasta vendor</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="No PHP 8, ao comparar um número com um texto não numérico, o número é convertido em texto. '0' é diferente de 'abc', então o resultado é false (no 7.4 era true).">
+  <div class="q">4. No PHP 8, quanto vale <code>0 == "abc"</code>?</div>
+  <button class="op">true, porque o texto "abc" vira o número 0</button>
+  <button class="op">Dá erro fatal: não se pode comparar número e texto</button>
+  <button class="op">false, porque agora o 0 é comparado como texto</button>
+  <button class="op">null, porque a comparação é considerada inválida</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O --dry-run faz o Rector só mostrar o que mudaria (um diff), sem alterar os arquivos. Assim você revisa antes de aplicar.">
+  <div class="q">5. O que faz <code>vendor/bin/rector process --dry-run</code>?</div>
+  <button class="op">Aplica todas as mudanças e já faz o commit no Git</button>
+  <button class="op">Mostra o que seria mudado, sem alterar os arquivos</button>
+  <button class="op">Apaga o código antigo que não roda mais no PHP 8</button>
+  <button class="op">Instala o PHP 8 no computador no lugar do 7.4</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/php.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

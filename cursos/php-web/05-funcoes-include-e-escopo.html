@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Funções, include/require e escopo · PHP para sistemas web</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">PHP para sistemas web · Aula 5 de 15</p>
+  <h1>Funções, include/require e escopo</h1>
+  <p class="lead">Nesta aula você vai criar suas próprias funções com tipos, entender por que uma função não enxerga as variáveis de fora, usar funções anônimas e arrow functions, e dividir um sistema em vários arquivos com <code>require</code>, incluindo o clássico arquivo de configuração.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#funcao">Criando uma função</a></li>
+    <li><a href="#tipos">Tipos nos parâmetros e no retorno</a></li>
+    <li><a href="#padrao">Valores padrão e argumentos nomeados</a></li>
+    <li><a href="#escopo">Escopo: por que a função não vê sua variável</a></li>
+    <li><a href="#anonimas">Funções anônimas e arrow functions</a></li>
+    <li><a href="#include">Dividindo em arquivos: include e require</a></li>
+    <li><a href="#config">O arquivo de configuração que retorna um array</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="funcao">1. Criando uma função</h2>
+<p>Você já usou várias funções prontas: <code>strlen</code>, <code>count</code>, <code>number_format</code>. Agora vai criar as suas. Uma <b>função</b> é um bloco de código com nome, que recebe valores (<b>parâmetros</b>), faz um trabalho e devolve um resultado com <code>return</code>.</p>
+<pre><code>&lt;?php
+function formatarPreco($valor) {
+    return 'R$ ' . number_format($valor, 2, ',', '.');
+}
+
+echo formatarPreco(1234.5);  // R$ 1.234,50
+echo formatarPreco(19.9);    // R$ 19,90</code></pre>
+<p>Antes, você repetiria aquele <code>number_format</code> em todas as telas. Com a função, a regra fica num lugar só: se o formato mudar, você muda uma linha.</p>
+
+<div class="analogia"><b>Analogia</b>
+Uma função é uma máquina de suco: você coloca as frutas (os <b>argumentos</b>), ela faz o trabalho lá dentro e devolve o suco (o <b>retorno</b>). Você não precisa saber como ela funciona por dentro para usá-la, e pode usá-la quantas vezes quiser.</div>
+
+<div class="armadilha"><b>Armadilha: echo dentro da função x return</b>
+Uma função que faz <code>echo</code> escreve na tela e devolve <code>null</code>. Uma que faz <code>return</code> devolve o valor para quem chamou, que decide o que fazer (escrever, guardar, mandar no JSON). Prefira <b>return</b>: a função fica reutilizável. E lembre: depois do <code>return</code>, a função termina; nada abaixo dele roda.</div>
+
+<h2 id="tipos">2. Tipos nos parâmetros e no retorno</h2>
+<p>Você pode declarar o tipo de cada parâmetro e do retorno. Isso se chama <b>type hint</b> (ou declaração de tipo):</p>
+<pre><code>&lt;?php
+function formatarPreco(float $valor): string {
+    return 'R$ ' . number_format($valor, 2, ',', '.');
+}
+
+function buscarApelido(int $id): ?string {  // ?string = string OU null
+    return $id === 1 ? 'Aninha' : null;
+}
+
+function registrarLog(string $mensagem): void {  // void = não devolve nada
+    error_log($mensagem);
+}</code></pre>
+<p>Com tipos, o PHP avisa cedo quando algo errado chega: <code>formatarPreco("abc")</code> gera <code>TypeError</code>. E quem lê o código entende na hora o que a função espera.</p>
+<table>
+  <tr><th>Recurso</th><th>Versão</th><th>Exemplo</th></tr>
+  <tr><td>tipos escalares e de retorno</td><td>7.0+</td><td><code>function f(int $x): string</code></td></tr>
+  <tr><td>tipo que aceita null</td><td>7.1+</td><td><code>?string</code></td></tr>
+  <tr><td><b>union types</b> (um ou outro)</td><td><b>8.0+</b></td><td><code>int|string $id</code></td></tr>
+  <tr><td><code>mixed</code> (qualquer tipo)</td><td><b>8.0+</b></td><td><code>mixed $valor</code></td></tr>
+</table>
+<p>Em código legado você vai achar muitas funções <b>sem</b> tipo nenhum. Elas funcionam, mas exigem mais cuidado. Ao mexer nelas, acrescentar tipos é uma melhoria comum (com testes, aula 14).</p>
+<p>Por padrão o PHP é flexível e converte <code>"5"</code> para <code>5</code> num parâmetro <code>int</code>. Muitos projetos modernos colocam <code>declare(strict_types=1);</code> na primeira linha do arquivo para desligar essa conversão: aí <code>"5"</code> num parâmetro <code>int</code> também vira <code>TypeError</code>.</p>
+
+<h2 id="padrao">3. Valores padrão e argumentos nomeados</h2>
+<p>Um parâmetro pode ter um <b>valor padrão</b>, usado quando quem chama não passa nada. Parâmetros com padrão ficam no fim da lista.</p>
+<pre><code>&lt;?php
+function resumir(string $texto, int $limite = 20): string {
+    if (strlen($texto) &lt;= $limite) {
+        return $texto;
+    }
+    return substr($texto, 0, $limite) . '...';
+}
+echo resumir("Internet caindo toda noite desde segunda");     // usa 20
+echo resumir("Internet caindo toda noite desde segunda", 8);  // Internet...</code></pre>
+<p>O <b>PHP 8.0</b> trouxe os <b>argumentos nomeados</b>: você diz o nome do parâmetro na chamada, em qualquer ordem. Ótimo para funções com muitos parâmetros opcionais:</p>
+<pre><code>&lt;?php
+echo resumir(limite: 8, texto: "Internet caindo");   // só PHP 8+
+echo number_format(1234.5, decimals: 2, decimal_separator: ',', thousands_separator: '.');</code></pre>
+
+<h2 id="escopo">4. Escopo: por que a função não vê sua variável</h2>
+<p><b>Escopo</b> é a “área” onde uma variável existe. Em PHP, cada função tem o seu escopo <b>fechado</b>: ela <b>não</b> enxerga as variáveis criadas fora dela. (Isso é diferente de JavaScript e Python, onde a função consegue ler variáveis de fora.)</p>
+<pre><code>&lt;?php
+$taxa = 0.1;
+function calcularTotal($subtotal) {
+    return $subtotal + $subtotal * $taxa;  // Warning: Undefined variable $taxa
+}
+echo calcularTotal(100);  // 100, e não 110!</code></pre>
+<p>Em código legado você vai encontrar a “solução” <code>global $taxa;</code> dentro da função, ou <code>$GLOBALS['taxa']</code>. Funciona, mas <b>evite</b>:</p>
+<ul>
+  <li>A função fica dependente de algo invisível: só olhando a assinatura, ninguém sabe que ela precisa de <code>$taxa</code>.</li>
+  <li>Qualquer arquivo pode mudar a variável global e quebrar a função sem aviso.</li>
+  <li>Fica difícil testar a função isoladamente (aula 14).</li>
+</ul>
+<p>O jeito certo é <b>passar por parâmetro</b>: <code>function calcularTotal(float $subtotal, float $taxa): float</code>.</p>
+
+<div class="ideia"><b>Ideia central</b>
+Uma boa função recebe <b>tudo</b> de que precisa pelos parâmetros e entrega o resultado pelo <code>return</code>. Entrada e saída explícitas: nada escondido. Isso vale do código procedural às classes (aula 10).</div>
+
+<h2 id="anonimas">5. Funções anônimas e arrow functions</h2>
+<p>Na aula 3 você passou <code>fn($c) =&gt; ...</code> para <code>array_filter</code>. Isso é uma função <b>sem nome</b>, criada na hora para ser entregue a outra função. Há duas formas:</p>
+<pre><code>&lt;?php
+$desconto = 0.1;
+
+// função anônima (closure): para ver $desconto, precisa do "use"
+$aplicar = function (float $preco) use ($desconto): float {
+    return $preco * (1 - $desconto);
+};
+
+// arrow function (PHP 7.4+): uma expressão só, e enxerga as variáveis de fora sozinha
+$aplicar2 = fn(float $preco): float =&gt; $preco * (1 - $desconto);
+
+echo $aplicar(100);   // 90
+echo $aplicar2(100);  // 90
+$precos = array_map($aplicar2, [100, 50]); // [90, 45]</code></pre>
+<ul>
+  <li><b><code>function () use (...) { }</code></b>: pode ter várias linhas. Variáveis de fora entram só se listadas no <code>use</code> (é uma cópia do valor naquele momento).</li>
+  <li><b><code>fn() =&gt; expressão</code></b>: uma única expressão, já devolvida automaticamente, sem <code>return</code>. Captura as variáveis de fora sozinha. Existe desde o PHP 7.4.</li>
+</ul>
+
+<h2 id="include">6. Dividindo em arquivos: include e require</h2>
+<p>Sistemas reais têm centenas de arquivos. Para usar funções e configurações de outro arquivo, o PHP “cola” o conteúdo dele no ponto em que você pede:</p>
+<table>
+  <tr><th>Comando</th><th>Se o arquivo não existir</th><th>Se já foi incluído antes</th></tr>
+  <tr><td><code>include</code></td><td>só um aviso; o script continua</td><td>inclui de novo</td></tr>
+  <tr><td><code>require</code></td><td>erro fatal; o script para</td><td>inclui de novo</td></tr>
+  <tr><td><code>include_once</code></td><td>só um aviso</td><td>ignora</td></tr>
+  <tr><td><code>require_once</code></td><td>erro fatal</td><td>ignora</td></tr>
+</table>
+<p>Regra prática: use <b><code>require_once</code></b> para arquivos de funções (incluir duas vezes daria o erro <code>Cannot redeclare function</code>) e <b><code>require</code></b> para arquivos que devolvem valores, como a configuração. <code>include</code> aparece em telas antigas para pedaços de HTML (cabeçalho, rodapé).</p>
+<pre><code>&lt;?php
+require_once __DIR__ . '/funcoes.php';
+require_once __DIR__ . '/../lib/validacao.php';</code></pre>
+<p><code>__DIR__</code> é a pasta do arquivo atual. Usar caminhos a partir dele evita o erro de “arquivo não encontrado” quando o script é chamado de outra pasta. Em projetos modernos, boa parte dos <code>require</code> é substituída pelo <b>autoload</b> do Composer (aula 12), mas você vai ver os dois.</p>
+
+<h2 id="config">7. O arquivo de configuração que retorna um array</h2>
+<p>Um padrão muito comum: um arquivo <code>config.php</code> que não escreve nada, só <b>retorna um array</b>. Quem precisa da configuração faz <code>$config = require ...</code>.</p>
+<pre><code>&lt;?php
+// config.php
+return [
+    'app' =&gt; ['nome' =&gt; 'Central de Chamados', 'debug' =&gt; false],
+    'db'  =&gt; ['host' =&gt; 'localhost', 'nome' =&gt; 'chamados', 'usuario' =&gt; 'app'],
+];</code></pre>
+<pre><code>&lt;?php
+// index.php
+$config = require __DIR__ . '/config.php';
+echo $config['app']['nome'];  // Central de Chamados</code></pre>
+<figure>
+  <img src="assets/05-require-config.svg" alt="Diagrama: config.php retorna um array com db_host e debug; funcoes.php define a função formatarPreco. Os arquivos index.php e relatorio.php carregam os dois: a configuração com $config = require 'config.php' e as funções com require_once 'funcoes.php'.">
+  <figcaption>Configuração e funções num lugar só; as telas carregam o que precisam.</figcaption>
+</figure>
+<div class="armadilha"><b>Senhas fora do código</b>
+Num projeto real, senhas e chaves <b>não</b> ficam escritas no <code>config.php</code> que vai para o Git. Elas vêm de variáveis de ambiente (<code>getenv('DB_SENHA')</code>) ou de um arquivo local que não é versionado. Mais sobre isso na aula 9.</div>
+<p>Os exercícios desta página rodam num arquivo só, então você vai <b>simular</b> o <code>config.php</code> com uma função que retorna o array.</p>
+
+<h2 id="praticar">8. Pratique</h2>
+
+<div class="php" data-id="php-web/05-ex1" data-titulo="Exercício 1 · Sua primeira função com tipos">
+  <p class="php-enunciado">Crie a função <code>formatarPreco(float $valor): string</code> que devolve (com <code>return</code>, sem <code>echo</code>) o valor no formato <code>R$ 1.234,50</code>.</p>
+  <textarea class="php-codigo"><?php
+// crie a função aqui
+
+echo formatarPreco(1234.5);</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(function_exists('formatarPreco'), 'A função formatarPreco não existe.');
+ob_start(); $r = formatarPreco(19.9); $eco = ob_get_clean();
+confere($eco === '', 'A função não deve fazer echo; use return.');
+confere($r === 'R$ 19,90', 'formatarPreco(19.9) deveria devolver R$ 19,90, devolveu: ' . var_export($r, true));
+confere(formatarPreco(1234.5) === 'R$ 1.234,50', 'formatarPreco(1234.5) deveria devolver R$ 1.234,50');
+confere(formatarPreco(0) === 'R$ 0,00', 'formatarPreco(0) deveria devolver R$ 0,00');
+$rf = new ReflectionFunction('formatarPreco');
+confere($rf->hasReturnType() && (string) $rf->getReturnType() === 'string', 'Declare o tipo de retorno: ): string');
+confere($rf->getNumberOfParameters() === 1 && (string) $rf->getParameters()[0]->getType() === 'float', 'Declare o parâmetro como float $valor.');
+  </script>
+  <details><summary>Dica</summary><p>A estrutura é <code>function formatarPreco(float $valor): string { return ...; }</code>. Reaproveite o <code>number_format</code> da aula 2.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+function formatarPreco(float $valor): string {
+    return 'R$ ' . number_format($valor, 2, ',', '.');
+}
+
+echo formatarPreco(1234.5);</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/05-ex2" data-titulo="Exercício 2 · Resumo com valor padrão">
+  <p class="php-enunciado">Crie <code>resumir(string $texto, int $limite = 20): string</code>. Se o texto tiver até <code>$limite</code> caracteres, devolva-o como está. Se for maior, devolva os primeiros <code>$limite</code> caracteres seguidos de <code>...</code>. Os títulos dos testes não têm acento, então <code>strlen</code> e <code>substr</code> servem.</p>
+  <textarea class="php-codigo"><?php
+function resumir() {
+}
+
+echo resumir("Internet caindo toda noite desde segunda");</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(resumir('Sem internet') === 'Sem internet', 'Textos curtos devem voltar iguais.');
+confere(resumir('Internet caindo toda noite desde segunda') === 'Internet caindo toda...', 'Com o limite padrão (20), deveria devolver: Internet caindo toda...');
+confere(resumir('Internet caindo', 8) === 'Internet...', "resumir('Internet caindo', 8) deveria devolver: Internet...");
+confere(resumir('12345678901234567890') === '12345678901234567890', 'Um texto com exatamente 20 caracteres não deve ser cortado.');
+$p = (new ReflectionFunction('resumir'))->getParameters();
+confere(count($p) === 2 && $p[1]->isDefaultValueAvailable() && $p[1]->getDefaultValue() === 20, 'O segundo parâmetro deve ser int $limite = 20.');
+  </script>
+  <details><summary>Dica</summary><p>Comece com <code>if (strlen($texto) &lt;= $limite) { return $texto; }</code>. Depois, <code>return substr($texto, 0, $limite) . '...';</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+function resumir(string $texto, int $limite = 20): string {
+    if (strlen($texto) &lt;= $limite) {
+        return $texto;
+    }
+    return substr($texto, 0, $limite) . '...';
+}
+
+echo resumir("Internet caindo toda noite desde segunda");</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/05-ex3" data-titulo="Exercício 3 · Livre-se do global">
+  <p class="php-enunciado">Este código legado usa <code>global</code>. Refatore: <code>calcularTotal</code> deve receber a taxa como <b>segundo parâmetro</b> (<code>float $subtotal, float $taxa</code>), devolver <code>float</code> e não usar <code>global</code> nem <code>$GLOBALS</code>. A saída deve continuar <code>110</code>.</p>
+  <textarea class="php-codigo"><?php
+$taxa = 0.1;
+
+function calcularTotal($subtotal) {
+    global $taxa;
+    return $subtotal + $subtotal * $taxa;
+}
+
+echo calcularTotal(100);</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(!preg_match('/\bglobal\b|\$GLOBALS/', $__codigo), 'O código ainda usa global ou $GLOBALS.');
+$rf = new ReflectionFunction('calcularTotal');
+confere($rf->getNumberOfParameters() === 2, 'calcularTotal deve receber 2 parâmetros: o subtotal e a taxa.');
+confere(abs(calcularTotal(100, 0.1) - 110) < 0.0001, 'calcularTotal(100, 0.1) deveria dar 110.');
+confere(abs(calcularTotal(200, 0.05) - 210) < 0.0001, 'calcularTotal(200, 0.05) deveria dar 210.');
+confere((string) $rf->getReturnType() === 'float', 'Declare o retorno como float.');
+confere(trim($saida) === '110', 'A saída deveria continuar sendo 110. Passe $taxa na chamada.');
+  </script>
+  <details><summary>Dica</summary><p>Assinatura: <code>function calcularTotal(float $subtotal, float $taxa): float</code>. Na chamada: <code>calcularTotal(100, $taxa)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$taxa = 0.1;
+
+function calcularTotal(float $subtotal, float $taxa): float {
+    return $subtotal + $subtotal * $taxa;
+}
+
+echo calcularTotal(100, $taxa);</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/05-ex4" data-titulo="Exercício 4 · Filtro reutilizável com arrow function">
+  <p class="php-enunciado">Crie <code>filtrarPor(array $lista, string $campo, $valor): array</code>, que devolve só os registros em que <code>$registro[$campo] === $valor</code>, como <b>lista</b> renumerada (0, 1, 2…). Use <code>array_filter</code> com uma arrow function e <code>array_values</code>.</p>
+  <textarea class="php-codigo"><?php
+$clientes = [
+    ['id' => 1, 'nome' => 'Ana',    'cidade' => 'Recife', 'ativo' => true],
+    ['id' => 2, 'nome' => 'Bruno',  'cidade' => 'Natal',  'ativo' => false],
+    ['id' => 3, 'nome' => 'Cássia', 'cidade' => 'Recife', 'ativo' => false],
+];
+
+function filtrarPor(array $lista, string $campo, $valor): array {
+    return [];
+}
+
+print_r(filtrarPor($clientes, 'cidade', 'Recife'));</textarea>
+  <script type="text/x-php" class="php-testes">
+$r = filtrarPor($clientes, 'cidade', 'Recife');
+confere(array_column($r, 'id') === [1, 3], "filtrarPor(\$clientes, 'cidade', 'Recife') deveria trazer os ids 1 e 3.");
+confere(array_keys($r) === [0, 1], 'O resultado deve ser uma lista renumerada (0, 1). Use array_values.');
+confere(array_column(filtrarPor($clientes, 'ativo', true), 'id') === [1], "filtrarPor(\$clientes, 'ativo', true) deveria trazer só o id 1.");
+confere(filtrarPor($clientes, 'cidade', 'Olinda') === [], 'Sem resultados, deve devolver array vazio.');
+confere(array_column(filtrarPor($clientes, 'id', '2'), 'id') === [], "Compare com ===: o texto '2' não é igual ao número 2.");
+  </script>
+  <details><summary>Dica</summary><p>A arrow function enxerga <code>$campo</code> e <code>$valor</code> sem precisar de <code>use</code>: <code>array_filter($lista, fn($r) =&gt; $r[$campo] === $valor)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$clientes = [
+    ['id' =&gt; 1, 'nome' =&gt; 'Ana',    'cidade' =&gt; 'Recife', 'ativo' =&gt; true],
+    ['id' =&gt; 2, 'nome' =&gt; 'Bruno',  'cidade' =&gt; 'Natal',  'ativo' =&gt; false],
+    ['id' =&gt; 3, 'nome' =&gt; 'Cássia', 'cidade' =&gt; 'Recife', 'ativo' =&gt; false],
+];
+
+function filtrarPor(array $lista, string $campo, $valor): array {
+    return array_values(array_filter($lista, fn($r) =&gt; $r[$campo] === $valor));
+}
+
+print_r(filtrarPor($clientes, 'cidade', 'Recife'));</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/05-ex5" data-titulo="Exercício 5 · Lendo a configuração com chave pontuada">
+  <p class="php-enunciado">A função <code>carregarConfig()</code> simula o <code>$config = require 'config.php';</code>. Crie <code>config(string $chave, $padrao = null)</code> que lê chaves com ponto: <code>config('db.host')</code> devolve <code>$config['db']['host']</code>. Se algum pedaço do caminho não existir, devolva <code>$padrao</code>. Atenção: <code>app.debug</code> vale <code>false</code> e deve voltar <code>false</code>, não o padrão.</p>
+  <textarea class="php-codigo"><?php
+function carregarConfig(): array {
+    // em um projeto real: return require __DIR__ . '/config.php';
+    return [
+        'app' => ['nome' => 'Central de Chamados', 'debug' => false],
+        'db'  => ['host' => 'localhost', 'nome' => 'chamados'],
+    ];
+}
+
+function config(string $chave, $padrao = null) {
+    $config = carregarConfig();
+    // percorra os pedaços de explode('.', $chave)
+}
+
+echo config('app.nome');</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(config('app.nome') === 'Central de Chamados', "config('app.nome') deveria devolver Central de Chamados");
+confere(config('db.host') === 'localhost', "config('db.host') deveria devolver localhost");
+confere(config('db.porta', 3306) === 3306, "config('db.porta', 3306) deveria devolver o padrão 3306 (a chave não existe).");
+confere(config('db.porta') === null, "config('db.porta') sem padrão deveria devolver null.");
+confere(config('app.debug', true) === false, "config('app.debug', true) deveria devolver false (a chave existe e vale false). Use array_key_exists em vez de isset/empty.");
+confere(config('cache.tempo.segundos', 60) === 60, 'Caminhos que não existem no meio também devem devolver o padrão.');
+confere(config('app.nome.x', 'p') === 'p', 'Se no meio do caminho o valor não for array, devolva o padrão.');
+confere(is_array(config('db')) && config('db')['nome'] === 'chamados', "config('db') deveria devolver o array inteiro do banco.");
+  </script>
+  <details><summary>Dica</summary><p>Comece com <code>$atual = $config;</code>. Para cada <code>$parte</code> de <code>explode('.', $chave)</code>: se <code>$atual</code> não for array (<code>is_array</code>) ou não tiver a chave (<code>array_key_exists</code>), <code>return $padrao;</code>. Senão, <code>$atual = $atual[$parte];</code>. No fim, <code>return $atual;</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+function carregarConfig(): array {
+    return [
+        'app' =&gt; ['nome' =&gt; 'Central de Chamados', 'debug' =&gt; false],
+        'db'  =&gt; ['host' =&gt; 'localhost', 'nome' =&gt; 'chamados'],
+    ];
+}
+
+function config(string $chave, $padrao = null) {
+    $atual = carregarConfig();
+    foreach (explode('.', $chave) as $parte) {
+        if (!is_array($atual) || !array_key_exists($parte, $atual)) {
+            return $padrao;
+        }
+        $atual = $atual[$parte];
+    }
+    return $atual;
+}
+
+echo config('app.nome');</code></pre></details>
+</div>
+
+<div class="atividade" data-id="php-web/05-at1"><b>Atividade no computador · Configuração em arquivo de verdade</b>
+<p>Na pasta <code>estudo-php</code> da aula 1, crie três arquivos:</p>
+<ol>
+  <li><code>config.php</code> com <code>&lt;?php return ['app' =&gt; ['nome' =&gt; 'Minha Loja'], 'por_pagina' =&gt; 10];</code></li>
+  <li><code>funcoes.php</code> com a sua <code>formatarPreco</code> do Exercício 1.</li>
+  <li><code>produtos.php</code> com:
+<pre><code>&lt;?php
+$config = require __DIR__ . '/config.php';
+require_once __DIR__ . '/funcoes.php';
+require_once __DIR__ . '/funcoes.php'; // de propósito: o _once evita o erro
+echo "&lt;h1&gt;{$config['app']['nome']}&lt;/h1&gt;";
+echo formatarPreco(49.9);</code></pre></li>
+</ol>
+<p>Rode <code>php -S localhost:8000</code> e abra <code>http://localhost:8000/produtos.php</code>. <b>Você deve ver</b> o título “Minha Loja” e “R$ 49,90”. Depois troque o segundo <code>require_once</code> por <code>require</code> e recarregue: <b>você deve ver</b> o erro fatal <code>Cannot redeclare formatarPreco()</code>. Volte para <code>require_once</code>. Por fim, renomeie <code>config.php</code> e recarregue para ver o erro do <code>require</code> com arquivo inexistente.</p></div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=7V6MdZQFArc" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/7V6MdZQFArc/hqdefault.jpg" alt="" loading="lazy"><span>Rotinas em PHP - Parte 1<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=o3y8af8rSKM" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/o3y8af8rSKM/hqdefault.jpg" alt="" loading="lazy"><span>Rotinas em PHP - Parte 2<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=GP9zDVrssY8" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/GP9zDVrssY8/hqdefault.jpg" alt="" loading="lazy"><span>Require, Include, Require_once e Include_once em PHP – Diferenças e Quando Usar!<small>VillaresTech · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://www.php.net/manual/pt_BR/language.functions.php" target="_blank" rel="noopener">Funções (manual oficial do PHP, em português)</a></li>
+  <li><a href="https://www.php.net/manual/pt_BR/language.variables.scope.php" target="_blank" rel="noopener">Escopo de variáveis (manual oficial)</a></li>
+  <li><a href="https://www.php.net/manual/pt_BR/function.include.php" target="_blank" rel="noopener">include e require (manual oficial)</a></li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="3" data-porque="Funções em PHP têm escopo fechado: só veem os próprios parâmetros e variáveis.">
+  <div class="q">1. Uma função usa <code>$taxa</code>, criada fora dela, sem <code>global</code>. O que acontece?</div>
+  <button class="op">Ela lê o valor normalmente, como em JavaScript</button>
+  <button class="op">O PHP copia a variável para dentro da função</button>
+  <button class="op">O script para com um erro de sintaxe</button>
+  <button class="op">Aviso de variável indefinida; $taxa vale null</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Passar por parâmetro deixa a dependência explícita, testável e protegida de mudanças em outros arquivos.">
+  <div class="q">2. Por que evitar <code>global</code>?</div>
+  <button class="op">Porque global foi removido no PHP 8</button>
+  <button class="op">Porque esconde dependências e dificulta testar</button>
+  <button class="op">Porque deixa o código mais lento no servidor</button>
+  <button class="op">Porque só funciona dentro de classes</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="?string aceita string ou null (PHP 7.1+). int|string é union type (PHP 8.0+).">
+  <div class="q">3. O que significa o retorno <code>: ?string</code>?</div>
+  <button class="op">Devolve uma string ou null</button>
+  <button class="op">Devolve uma string opcional vazia</button>
+  <button class="op">Devolve qualquer tipo de dado</button>
+  <button class="op">Não devolve nada (void)</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="require_once inclui uma vez só e para com erro fatal se o arquivo faltar: ideal para arquivos de funções.">
+  <div class="q">4. Qual o mais indicado para carregar um arquivo de funções?</div>
+  <button class="op">include, para continuar mesmo se faltar</button>
+  <button class="op">require, para recarregar a cada chamada</button>
+  <button class="op">require_once, para carregar uma vez só</button>
+  <button class="op">include_once, para ignorar qualquer erro</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="A arrow function captura variáveis de fora sozinha; a closure com function precisa de use.">
+  <div class="q">5. Qual a diferença entre <code>fn($x) =&gt; ...</code> e <code>function ($x) { }</code>?</div>
+  <button class="op">fn só existe no PHP 8.1 e não roda no 7.4</button>
+  <button class="op">function anônima não pode receber parâmetros</button>
+  <button class="op">fn pode ter várias linhas e vários return</button>
+  <button class="op">fn enxerga variáveis de fora sem precisar de use</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/php.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

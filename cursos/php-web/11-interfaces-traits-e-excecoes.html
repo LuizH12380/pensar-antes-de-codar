@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Interfaces, traits e exceções · PHP para sistemas web</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">PHP para sistemas web · Aula 11 de 15</p>
+  <h1>Interfaces, traits e exceções</h1>
+  <p class="lead">Na aula passada você criou classes e usou herança. Agora vai aprender três ferramentas que aparecem em todo sistema PHP moderno: <b>interfaces</b> (contratos), <b>traits</b> (código reaproveitado) e <b>exceções</b> (o jeito organizado de avisar que algo deu errado). No fim, você saberá quando usar cada uma.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#interfaces">Interfaces: um contrato</a></li>
+    <li><a href="#polimorfismo">Polimorfismo: o mesmo pedido, respostas diferentes</a></li>
+    <li><a href="#traits">Traits: copiar e colar com organização</a></li>
+    <li><a href="#excecoes">Exceções: try, catch e finally</a></li>
+    <li><a href="#proprias">Exceções próprias e relançar</a></li>
+    <li><a href="#quando">Quando usar cada um</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="interfaces">1. Interfaces: um contrato</h2>
+<p>Imagine um sistema de chamados que precisa avisar o cliente quando o chamado é fechado. Hoje o aviso vai por e-mail. Amanhã alguém pede SMS. Depois, WhatsApp. Se o código que fecha o chamado souber os detalhes de cada canal, ele vira uma bagunça de <code>if</code>.</p>
+<p>Uma <b>interface</b> é uma lista de métodos que uma classe <b>promete</b> ter. Ela diz <i>o que</i> precisa existir, mas não <i>como</i> é feito. Não tem código dentro dos métodos, só a assinatura (nome, parâmetros e tipo de retorno).</p>
+<pre><code>&lt;?php
+interface Notificador
+{
+    public function enviar(string $mensagem): string;
+}
+
+class EmailNotificador implements Notificador
+{
+    public function enviar(string $mensagem): string
+    {
+        return "E-mail: $mensagem";
+    }
+}
+
+class SmsNotificador implements Notificador
+{
+    public function enviar(string $mensagem): string
+    {
+        return "SMS: $mensagem";
+    }
+}</code></pre>
+<p>A palavra <code>implements</code> quer dizer “esta classe cumpre o contrato”. Se a classe esquecer um método da interface, o PHP dá erro fatal na hora: ele cobra a promessa.</p>
+<ul>
+  <li>Uma classe pode implementar <b>várias</b> interfaces: <code>class X implements A, B</code>.</li>
+  <li>Mas só pode herdar (<code>extends</code>) de <b>uma</b> classe.</li>
+  <li>Não dá para fazer <code>new Notificador()</code>: interface não é uma classe pronta.</li>
+</ul>
+
+<div class="analogia"><b>Analogia</b>
+Pense na tomada da parede. A tomada é a interface: ela define o formato dos pinos. Geladeira, carregador e ventilador são classes diferentes, mas todos têm o plugue no formato certo. A tomada não quer saber o que o aparelho faz por dentro, só que ele encaixe.</div>
+
+<h2 id="polimorfismo">2. Polimorfismo: o mesmo pedido, respostas diferentes</h2>
+<p><b>Polimorfismo</b> é uma palavra grande para uma ideia simples: você chama o <b>mesmo método</b> em objetos diferentes e cada um responde do seu jeito. O código que chama não precisa saber qual é qual.</p>
+<pre><code>function avisarFechamento(Notificador $notificador, int $chamado): string
+{
+    return $notificador-&gt;enviar("Chamado #$chamado foi fechado");
+}
+
+echo avisarFechamento(new EmailNotificador(), 42); // E-mail: Chamado #42 foi fechado
+echo avisarFechamento(new SmsNotificador(), 42);   // SMS: Chamado #42 foi fechado</code></pre>
+<p>O tipo do parâmetro é a <b>interface</b> (<code>Notificador</code>), não uma classe específica. Qualquer objeto que cumpra o contrato serve. Quando chegar o WhatsApp, você cria uma classe nova e a função <code>avisarFechamento</code> não muda.</p>
+
+<figure>
+  <img src="assets/11-interface.svg" alt="Diagrama: a função avisar recebe um Notificador. A interface Notificador, com o método enviar, é implementada por EmailNotificador, SmsNotificador e por um WhatsappNotificador novo, sem mexer na função." style="max-width:640px;margin:0 auto">
+  <figcaption>A função conversa com o contrato. Novas classes entram sem mexer em quem chama.</figcaption>
+</figure>
+
+<div class="ideia"><b>Ideia central</b>
+Programe para a <b>interface</b>, não para a classe concreta. Isso é o que permite, na aula 13, trocar um repositório de banco real por um de teste sem mexer no resto do sistema.</div>
+
+<p>Você pode conferir se um objeto cumpre um contrato com <code>instanceof</code>: <code>$n instanceof Notificador</code> devolve <code>true</code> ou <code>false</code>.</p>
+
+<h2 id="traits">3. Traits: copiar e colar com organização</h2>
+<p>Às vezes duas classes que não têm nada a ver uma com a outra precisam do <b>mesmo pedaço de código</b>. Por exemplo, <code>Cliente</code> e <code>Chamado</code> precisam guardar um histórico de alterações. Herança não serve: um cliente não “é um” chamado.</p>
+<p>Uma <b>trait</b> é um bloco de propriedades e métodos que o PHP “cola” dentro da classe com a palavra <code>use</code>:</p>
+<pre><code>trait TemHistorico
+{
+    private array $historico = [];
+
+    public function registrar(string $texto): void
+    {
+        $this-&gt;historico[] = $texto;
+    }
+
+    public function historico(): array
+    {
+        return $this-&gt;historico;
+    }
+}
+
+class Cliente
+{
+    use TemHistorico;
+}
+
+class Chamado
+{
+    use TemHistorico;
+}
+
+$c = new Cliente();
+$c-&gt;registrar('Telefone alterado');
+print_r($c-&gt;historico()); // [0 =&gt; 'Telefone alterado']</code></pre>
+<p>Uma classe pode usar várias traits: <code>use TemHistorico, TemDatas;</code>. A trait não é um tipo: <code>$c instanceof TemHistorico</code> não funciona. Para descobrir as traits de uma classe existe <code>class_uses($objeto)</code>.</p>
+
+<div class="armadilha"><b>Armadilhas com traits</b>
+<ul style="margin:.3rem 0 0">
+  <li><code>use</code> <b>dentro</b> da classe cola uma trait. <code>use</code> <b>fora</b>, no topo do arquivo, importa um nome de namespace (aula 12). Mesma palavra, papéis diferentes.</li>
+  <li>Traits demais escondem de onde vem cada método. Se você precisa abrir cinco arquivos para entender uma classe, algo passou do ponto.</li>
+  <li>Trait não substitui interface: ela dá código, mas não cria um contrato que você possa usar como tipo de parâmetro.</li>
+</ul></div>
+
+<h2 id="excecoes">4. Exceções: try, catch e finally</h2>
+<p>Até agora, quando algo dava errado, você talvez devolvesse <code>false</code> ou <code>null</code>, ou imprimia uma mensagem. O problema: quem chama a função pode esquecer de conferir, e o erro passa batido.</p>
+<p>Uma <b>exceção</b> é um objeto que representa um problema. Você a <b>lança</b> com <code>throw</code> e ela interrompe a função na hora, subindo até alguém que a <b>capture</b> com <code>try</code>/<code>catch</code>:</p>
+<pre><code>function calcularParcela(float $total, int $parcelas): float
+{
+    if ($parcelas &lt; 1) {
+        throw new InvalidArgumentException('Número de parcelas inválido');
+    }
+    return round($total / $parcelas, 2);
+}
+
+try {
+    echo calcularParcela(300, 0);      // lança a exceção: a linha não termina
+    echo "isto não roda";
+} catch (InvalidArgumentException $e) {
+    echo 'Erro: ' . $e-&gt;getMessage();  // Erro: Número de parcelas inválido
+} finally {
+    echo ' (cálculo encerrado)';       // roda SEMPRE, com ou sem erro
+}</code></pre>
+<ul>
+  <li><b>try</b>: o trecho que pode dar problema.</li>
+  <li><b>catch (Tipo $e)</b>: o que fazer se acontecer uma exceção daquele tipo. Pode haver vários <code>catch</code>, do mais específico para o mais genérico.</li>
+  <li><b>finally</b>: roda sempre no fim, com ou sem exceção. Bom para “arrumar a casa”: fechar arquivo, registrar que terminou.</li>
+</ul>
+<p>Se ninguém capturar, a exceção chega ao topo e o PHP para com <code>Fatal error: Uncaught ...</code>. Em produção, essa mensagem nunca deve aparecer para o usuário (você viu isso na aula 9).</p>
+
+<h3>A família das exceções</h3>
+<p>Desde o PHP 7, os <b>erros do próprio PHP</b> (chamar função que não existe, tipo errado, divisão por zero com <code>intdiv</code>) também viram objetos que podem ser capturados. Todos fazem parte de uma árvore:</p>
+<figure>
+  <img src="assets/11-excecoes.svg" alt="Árvore: Throwable no topo. Abaixo dele, Error, com TypeError e DivisionByZeroError, e Exception, com InvalidArgumentException, RuntimeException, PDOException e ValidacaoException, que é uma exceção sua. ClienteNaoEncontradoException herda de ValidacaoException." style="max-width:720px;margin:0 auto">
+  <figcaption>Capturar um tipo também captura todos os “filhos” dele. <code>catch (Throwable $e)</code> pega tudo.</figcaption>
+</figure>
+<ul>
+  <li><b>Exception</b>: problemas que o seu código prevê (dado inválido, cliente não encontrado, banco fora do ar).</li>
+  <li><b>Error</b>: falhas internas, geralmente bug no código (<code>TypeError</code>, chamar método inexistente).</li>
+  <li><b>Throwable</b>: a interface que as duas implementam. Use <code>catch (Throwable $e)</code> só no ponto mais alto do sistema, para registrar o problema e responder algo genérico.</li>
+</ul>
+
+<div class="armadilha"><b>Armadilha clássica: engolir a exceção</b>
+<pre><code>try {
+    salvarCliente($dados);
+} catch (Exception $e) {
+    // nada aqui
+}</code></pre>
+Um <code>catch</code> vazio esconde o problema: o cliente não foi salvo e ninguém fica sabendo. Se capturou, faça algo útil: responda um erro, registre num log ou relance.</div>
+
+<h2 id="proprias">5. Exceções próprias e relançar</h2>
+<p>Você pode criar suas exceções, com nomes que contam o que aconteceu no seu sistema. Basta herdar de <code>Exception</code> (ou de uma filha dela):</p>
+<pre><code>class ValidacaoException extends Exception {}
+class ClienteNaoEncontradoException extends Exception {}
+
+function buscarCliente(array $clientes, int $id): array
+{
+    if (!isset($clientes[$id])) {
+        throw new ClienteNaoEncontradoException("Cliente $id não encontrado");
+    }
+    return $clientes[$id];
+}</code></pre>
+<p>Agora quem chama pode reagir de forma diferente a cada caso. Num endpoint JSON (aula 6), isso vira o código HTTP certo:</p>
+<pre><code>try {
+    $cliente = buscarCliente($clientes, (int) ($_GET['id'] ?? 0));
+    $resposta = ['status' =&gt; 200, 'dados' =&gt; $cliente];
+} catch (ClienteNaoEncontradoException $e) {
+    $resposta = ['status' =&gt; 404, 'erro' =&gt; $e-&gt;getMessage()];
+} catch (ValidacaoException $e) {
+    $resposta = ['status' =&gt; 422, 'erro' =&gt; $e-&gt;getMessage()];
+} catch (Throwable $e) {
+    error_log($e-&gt;getMessage());           // detalhe vai para o log
+    $resposta = ['status' =&gt; 500, 'erro' =&gt; 'Erro interno'];  // usuário vê algo genérico
+}
+http_response_code($resposta['status']);
+echo json_encode($resposta);</code></pre>
+
+<h3>Relançar com a causa original</h3>
+<p>Às vezes você captura uma exceção “técnica” (por exemplo, a <code>PDOException</code> do banco) e quer transformá-la numa exceção que faça sentido para o seu sistema. Use o terceiro parâmetro do construtor, <code>$previous</code>, para não perder a causa:</p>
+<pre><code>try {
+    $stmt-&gt;execute([$email]);
+} catch (PDOException $e) {
+    throw new EmailDuplicadoException('Este e-mail já está cadastrado', 0, $e);
+}</code></pre>
+<p>Quem capturar <code>EmailDuplicadoException</code> lê uma mensagem clara, e quem for investigar chega no erro original com <code>$e-&gt;getPrevious()</code>.</p>
+
+<div class="armadilha"><b>Cuidados</b>
+<ul style="margin:.3rem 0 0">
+  <li>Ordem dos <code>catch</code>: do mais específico para o mais genérico. Se <code>catch (Exception $e)</code> vier primeiro, os de baixo nunca rodam.</li>
+  <li>Exceção não é para o fluxo normal. “Cliente sem telefone” pode ser só um <code>null</code>; “cliente não existe ao abrir a tela de edição” é exceção.</li>
+  <li>No PHP 8 você pode escrever <code>catch (ClienteNaoEncontradoException)</code> sem a variável, quando não vai usá-la. Em PHP 7.4 a variável é obrigatória.</li>
+</ul></div>
+
+<h2 id="quando">6. Quando usar cada um</h2>
+<table>
+  <thead><tr><th>Ferramenta</th><th>Use quando…</th><th>Exemplo</th></tr></thead>
+  <tbody>
+    <tr><td><b>Herança</b> (<code>extends</code>)</td><td>uma classe <b>é um tipo</b> de outra e reaproveita quase tudo</td><td><code>ProdutoDigital extends Produto</code></td></tr>
+    <tr><td><b>Classe abstrata</b></td><td>há código comum <b>e</b> partes que cada filha precisa completar</td><td><code>abstract class Relatorio</code> com <code>gerar()</code> abstrato</td></tr>
+    <tr><td><b>Interface</b></td><td>você quer um <b>contrato</b> para trocar implementações</td><td><code>Notificador</code>, <code>ClienteRepositoryInterface</code></td></tr>
+    <tr><td><b>Trait</b></td><td>classes sem parentesco precisam do <b>mesmo código</b></td><td><code>TemHistorico</code> em <code>Cliente</code> e <code>Chamado</code></td></tr>
+    <tr><td><b>Exceção</b></td><td>algo saiu do caminho e <b>quem chama precisa saber</b></td><td><code>ClienteNaoEncontradoException</code></td></tr>
+  </tbody>
+</table>
+<div class="ideia"><b>Regra prática</b>
+Na dúvida entre herança e interface, comece pela interface. Ela amarra menos o código e deixa os testes (aula 14) muito mais fáceis.</div>
+
+<h2 id="praticar">7. Pratique</h2>
+<p>Os exercícios rodam PHP 8.0 aqui no navegador. Leia a mensagem de erro com calma quando algo não passar.</p>
+
+<div class="php" data-id="php-web/11-interfaces-traits-e-excecoes-ex1" data-titulo="Exercício 1 · Cumprindo um contrato">
+  <p class="php-enunciado">A interface <code>Notificador</code> já existe. Crie as classes <code>EmailNotificador</code> e <code>SmsNotificador</code>, as duas implementando <code>Notificador</code>. O método <code>enviar</code> deve devolver <code>"E-mail: "</code> ou <code>"SMS: "</code> seguido da mensagem. Depois, imprima uma linha para cada uma com a mensagem <code>Chamado fechado</code>.</p>
+  <textarea class="php-codigo"><?php
+interface Notificador
+{
+    public function enviar(string $mensagem): string;
+}
+
+// Crie EmailNotificador e SmsNotificador aqui
+
+</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(class_exists('EmailNotificador') && class_exists('SmsNotificador'), 'Crie as duas classes: EmailNotificador e SmsNotificador.');
+confere(in_array('Notificador', class_implements('EmailNotificador')), 'EmailNotificador precisa ter "implements Notificador".');
+confere(in_array('Notificador', class_implements('SmsNotificador')), 'SmsNotificador precisa ter "implements Notificador".');
+confere((new EmailNotificador())->enviar('Oi') === 'E-mail: Oi', 'EmailNotificador->enviar("Oi") deveria devolver "E-mail: Oi".');
+confere((new SmsNotificador())->enviar('Oi') === 'SMS: Oi', 'SmsNotificador->enviar("Oi") deveria devolver "SMS: Oi".');
+$l = array_values(array_filter(array_map('trim', explode("\n", $saida))));
+confere($l === ['E-mail: Chamado fechado', 'SMS: Chamado fechado'], 'A saída deveria ter duas linhas: "E-mail: Chamado fechado" e "SMS: Chamado fechado".');
+  </script>
+  <details><summary>Dica</summary><p>Comece com <code>class EmailNotificador implements Notificador { ... }</code> e copie a assinatura do método da interface. Para quebrar a linha use <code>echo ... . "\n";</code></p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+interface Notificador
+{
+    public function enviar(string $mensagem): string;
+}
+
+class EmailNotificador implements Notificador
+{
+    public function enviar(string $mensagem): string
+    {
+        return "E-mail: $mensagem";
+    }
+}
+
+class SmsNotificador implements Notificador
+{
+    public function enviar(string $mensagem): string
+    {
+        return "SMS: $mensagem";
+    }
+}
+
+echo (new EmailNotificador())-&gt;enviar('Chamado fechado') . "\n";
+echo (new SmsNotificador())-&gt;enviar('Chamado fechado') . "\n";</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/11-interfaces-traits-e-excecoes-ex2" data-titulo="Exercício 2 · Polimorfismo com descontos">
+  <p class="php-enunciado">Uma loja de produtos tem três regras de desconto. Implemente a interface <code>Desconto</code> em três classes:<br>
+  • <code>SemDesconto</code>: devolve o preço igual.<br>
+  • <code>DescontoPercentual</code>: recebe o percentual no construtor (ex.: <code>10</code> = 10%).<br>
+  • <code>DescontoFixo</code>: recebe um valor em reais no construtor e subtrai; o resultado <b>nunca</b> fica abaixo de 0.<br>
+  Depois complete a função <code>totalComDesconto(array $precos, Desconto $desconto): float</code>, que aplica o desconto em <b>cada</b> preço e devolve a soma arredondada com 2 casas.</p>
+  <textarea class="php-codigo"><?php
+interface Desconto
+{
+    public function aplicar(float $preco): float;
+}
+
+// Crie SemDesconto, DescontoPercentual e DescontoFixo
+
+function totalComDesconto(array $precos, Desconto $desconto): float
+{
+    // aplique o desconto em cada preço e some
+    return 0;
+}
+
+echo totalComDesconto([100, 50], new DescontoPercentual(10)), "\n";
+</textarea>
+  <script type="text/x-php" class="php-testes">
+foreach (['SemDesconto', 'DescontoPercentual', 'DescontoFixo'] as $c) {
+    confere(class_exists($c), "Crie a classe $c.");
+    confere(in_array('Desconto', class_implements($c)), "$c precisa implementar a interface Desconto.");
+}
+confere(abs((new SemDesconto())->aplicar(80) - 80) < 0.001, 'SemDesconto->aplicar(80) deveria devolver 80.');
+confere(abs((new DescontoPercentual(10))->aplicar(200) - 180) < 0.001, 'DescontoPercentual(10)->aplicar(200) deveria devolver 180.');
+confere(abs((new DescontoFixo(30))->aplicar(100) - 70) < 0.001, 'DescontoFixo(30)->aplicar(100) deveria devolver 70.');
+confere(abs((new DescontoFixo(30))->aplicar(20) - 0) < 0.001, 'DescontoFixo(30)->aplicar(20) deveria devolver 0 (nunca negativo).');
+confere(abs(totalComDesconto([100, 50], new DescontoPercentual(10)) - 135) < 0.001, 'totalComDesconto([100, 50], new DescontoPercentual(10)) deveria ser 135.');
+confere(abs(totalComDesconto([10, 25, 5], new DescontoFixo(8)) - 19) < 0.001, 'totalComDesconto([10, 25, 5], new DescontoFixo(8)) deveria ser 19 (2 + 17 + 0).');
+confere(abs(totalComDesconto([19.99, 0.01], new SemDesconto()) - 20) < 0.001, 'totalComDesconto([19.99, 0.01], new SemDesconto()) deveria ser 20.');
+confere(totalComDesconto([], new SemDesconto()) == 0, 'Com lista vazia o total deveria ser 0.');
+  </script>
+  <details><summary>Dica</summary><p>Guarde o percentual ou o valor numa propriedade privada no construtor. Para “nunca abaixo de 0” use <code>max(0, $preco - $this-&gt;valor)</code>. Na função, um <code>foreach</code> chamando <code>$desconto-&gt;aplicar($preco)</code> resolve, sem nenhum <code>if</code> sobre o tipo do desconto: isso é o polimorfismo.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+interface Desconto
+{
+    public function aplicar(float $preco): float;
+}
+
+class SemDesconto implements Desconto
+{
+    public function aplicar(float $preco): float
+    {
+        return $preco;
+    }
+}
+
+class DescontoPercentual implements Desconto
+{
+    private float $percentual;
+
+    public function __construct(float $percentual)
+    {
+        $this-&gt;percentual = $percentual;
+    }
+
+    public function aplicar(float $preco): float
+    {
+        return $preco - $preco * $this-&gt;percentual / 100;
+    }
+}
+
+class DescontoFixo implements Desconto
+{
+    private float $valor;
+
+    public function __construct(float $valor)
+    {
+        $this-&gt;valor = $valor;
+    }
+
+    public function aplicar(float $preco): float
+    {
+        return max(0, $preco - $this-&gt;valor);
+    }
+}
+
+function totalComDesconto(array $precos, Desconto $desconto): float
+{
+    $total = 0;
+    foreach ($precos as $preco) {
+        $total += $desconto-&gt;aplicar($preco);
+    }
+    return round($total, 2);
+}
+
+echo totalComDesconto([100, 50], new DescontoPercentual(10)), "\n";</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/11-interfaces-traits-e-excecoes-ex3" data-titulo="Exercício 3 · Uma trait para o histórico">
+  <p class="php-enunciado">Crie a trait <code>TemHistorico</code> com uma propriedade privada <code>$historico</code> (array, começa vazio) e dois métodos: <code>registrar(string $texto): void</code>, que adiciona o texto no fim, e <code>historico(): array</code>, que devolve a lista. Use a trait nas classes <code>Cliente</code> e <code>Chamado</code> (que já existem). No fim, crie <code>$chamado = new Chamado()</code> e registre <code>Aberto</code> e depois <code>Em atendimento</code>.</p>
+  <textarea class="php-codigo"><?php
+// Crie a trait TemHistorico aqui
+
+class Cliente
+{
+    public string $nome = '';
+}
+
+class Chamado
+{
+    public int $numero = 0;
+}
+
+</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(trait_exists('TemHistorico'), 'Crie a trait TemHistorico (trait TemHistorico { ... }).');
+confere(in_array('TemHistorico', class_uses('Cliente')), 'A classe Cliente precisa ter "use TemHistorico;" dentro dela.');
+confere(in_array('TemHistorico', class_uses('Chamado')), 'A classe Chamado precisa ter "use TemHistorico;" dentro dela.');
+$r = new ReflectionProperty('Cliente', 'historico');
+confere($r->isPrivate(), 'A propriedade $historico deveria ser private.');
+$t = new Cliente();
+confere($t->historico() === [], 'Um objeto novo deveria ter histórico vazio [].');
+$t->registrar('A'); $t->registrar('B');
+confere($t->historico() === ['A', 'B'], 'Depois de registrar A e B, historico() deveria devolver ["A", "B"].');
+confere((new Cliente())->historico() === [], 'Cada objeto tem seu próprio histórico: um Cliente novo deveria começar vazio.');
+confere(isset($chamado) && $chamado instanceof Chamado, 'Crie a variável $chamado com new Chamado().');
+confere($chamado->historico() === ['Aberto', 'Em atendimento'], 'O histórico de $chamado deveria ser ["Aberto", "Em atendimento"].');
+  </script>
+  <details><summary>Dica</summary><p>A trait se escreve como uma classe, trocando <code>class</code> por <code>trait</code>. Dentro de cada classe, a primeira linha é <code>use TemHistorico;</code>. Para adicionar no fim do array: <code>$this-&gt;historico[] = $texto;</code></p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+trait TemHistorico
+{
+    private array $historico = [];
+
+    public function registrar(string $texto): void
+    {
+        $this-&gt;historico[] = $texto;
+    }
+
+    public function historico(): array
+    {
+        return $this-&gt;historico;
+    }
+}
+
+class Cliente
+{
+    use TemHistorico;
+
+    public string $nome = '';
+}
+
+class Chamado
+{
+    use TemHistorico;
+
+    public int $numero = 0;
+}
+
+$chamado = new Chamado();
+$chamado-&gt;registrar('Aberto');
+$chamado-&gt;registrar('Em atendimento');</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/11-interfaces-traits-e-excecoes-ex4" data-titulo="Exercício 4 · try, catch e finally">
+  <p class="php-enunciado">Complete <code>calcularParcela(float $total, int $parcelas): float</code>: se <code>$parcelas</code> for menor que 1, lance <code>InvalidArgumentException</code> com a mensagem <code>Parcelas inválidas</code>; senão devolva <code>round($total / $parcelas, 2)</code>.<br>
+  Depois, para cada número em <code>$tentativas</code>, chame a função com total 300 dentro de um <code>try</code>: se der certo, imprima <code>Parcela: X</code>; se der erro, imprima <code>Erro: </code> + a mensagem; e no <code>finally</code> imprima <code>-</code>. Cada coisa em uma linha.</p>
+  <textarea class="php-codigo"><?php
+function calcularParcela(float $total, int $parcelas): float
+{
+    return round($total / $parcelas, 2);
+}
+
+$tentativas = [3, 0, 4];
+
+foreach ($tentativas as $n) {
+    echo "Parcela: " . calcularParcela(300, $n) . "\n";
+}
+</textarea>
+  <script type="text/x-php" class="php-testes">
+$l = array_values(array_filter(array_map('trim', explode("\n", $saida)), 'strlen'));
+confere($l === ['Parcela: 100', '-', 'Erro: Parcelas inválidas', '-', 'Parcela: 75', '-'], 'A saída deveria ser, linha a linha: Parcela: 100 / - / Erro: Parcelas inválidas / - / Parcela: 75 / -. Saída atual: ' . implode(' | ', $l));
+$lancou = false;
+try { calcularParcela(10, -2); } catch (InvalidArgumentException $e) { $lancou = $e->getMessage() === 'Parcelas inválidas'; }
+confere($lancou, 'calcularParcela(10, -2) deveria lançar InvalidArgumentException("Parcelas inválidas").');
+confere(calcularParcela(10, 3) == 3.33, 'calcularParcela(10, 3) deveria devolver 3.33.');
+  </script>
+  <details><summary>Dica</summary><p>Na função, antes da divisão: <code>if ($parcelas &lt; 1) { throw new InvalidArgumentException('Parcelas inválidas'); }</code>. No laço, coloque o <code>echo</code> dentro de <code>try { }</code>, depois <code>catch (InvalidArgumentException $e) { }</code> e <code>finally { echo "-\n"; }</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+function calcularParcela(float $total, int $parcelas): float
+{
+    if ($parcelas &lt; 1) {
+        throw new InvalidArgumentException('Parcelas inválidas');
+    }
+    return round($total / $parcelas, 2);
+}
+
+$tentativas = [3, 0, 4];
+
+foreach ($tentativas as $n) {
+    try {
+        echo "Parcela: " . calcularParcela(300, $n) . "\n";
+    } catch (InvalidArgumentException $e) {
+        echo "Erro: " . $e-&gt;getMessage() . "\n";
+    } finally {
+        echo "-\n";
+    }
+}</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/11-interfaces-traits-e-excecoes-ex5" data-titulo="Exercício 5 · Exceção própria e relançar (com banco)" data-sqlite>
+  <p class="php-enunciado">A tabela <code>clientes</code> tem e-mail <b>único</b>. Hoje, cadastrar um e-mail repetido estoura uma <code>PDOException</code> com mensagem técnica do banco.<br>
+  1. Crie <code>EmailDuplicadoException</code>, filha de <code>Exception</code>.<br>
+  2. Em <code>salvarCliente</code>, capture a <code>PDOException</code> e <b>relance</b> como <code>EmailDuplicadoException</code> com a mensagem <code>E-mail já cadastrado</code>, guardando a original como <code>$previous</code>.<br>
+  3. Complete <code>cadastrar</code> para devolver um array de resposta: <code>['status' =&gt; 201, 'id' =&gt; novo id]</code> quando der certo e <code>['status' =&gt; 409, 'erro' =&gt; mensagem]</code> quando o e-mail for repetido.</p>
+  <textarea class="php-codigo"><?php
+$pdo = new PDO('sqlite::memory:');
+$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$pdo->exec('CREATE TABLE clientes (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT, email TEXT UNIQUE)');
+
+// 1. Crie EmailDuplicadoException aqui
+
+function salvarCliente(PDO $pdo, string $nome, string $email): int
+{
+    $stmt = $pdo->prepare('INSERT INTO clientes (nome, email) VALUES (?, ?)');
+    $stmt->execute([$nome, $email]);
+    return (int) $pdo->lastInsertId();
+}
+
+function cadastrar(PDO $pdo, string $nome, string $email): array
+{
+    $id = salvarCliente($pdo, $nome, $email);
+    return ['status' => 201, 'id' => $id];
+}
+
+print_r(cadastrar($pdo, 'Ana', 'ana@exemplo.com'));
+print_r(cadastrar($pdo, 'Ana Souza', 'ana@exemplo.com'));
+</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(class_exists('EmailDuplicadoException'), 'Crie a classe EmailDuplicadoException.');
+confere(is_subclass_of('EmailDuplicadoException', 'Exception'), 'EmailDuplicadoException precisa herdar de Exception (extends Exception).');
+$pdo->exec('DELETE FROM clientes');
+$id = salvarCliente($pdo, 'Bia', 'bia@exemplo.com');
+confere($id > 0, 'salvarCliente deveria devolver o id do cliente novo.');
+$pegou = null;
+try { salvarCliente($pdo, 'Bia 2', 'bia@exemplo.com'); } catch (Throwable $e) { $pegou = $e; }
+confere($pegou instanceof EmailDuplicadoException, 'Salvar um e-mail repetido deveria lançar EmailDuplicadoException, mas lançou ' . ($pegou ? get_class($pegou) : 'nada') . '.');
+confere($pegou->getMessage() === 'E-mail já cadastrado', 'A mensagem deveria ser exatamente: E-mail já cadastrado');
+confere($pegou->getPrevious() instanceof PDOException, 'Guarde a PDOException original: new EmailDuplicadoException("...", 0, $e).');
+$r1 = cadastrar($pdo, 'Caio', 'caio@exemplo.com');
+confere(($r1['status'] ?? null) === 201 && ($r1['id'] ?? 0) > 0, 'cadastrar com e-mail novo deveria devolver status 201 e o id.');
+$r2 = cadastrar($pdo, 'Caio B', 'caio@exemplo.com');
+confere($r2 === ['status' => 409, 'erro' => 'E-mail já cadastrado'], 'cadastrar com e-mail repetido deveria devolver ["status" => 409, "erro" => "E-mail já cadastrado"].');
+$n = (int) $pdo->query("SELECT COUNT(*) FROM clientes WHERE email = 'caio@exemplo.com'")->fetchColumn();
+confere($n === 1, 'O e-mail repetido não deveria ter sido gravado.');
+  </script>
+  <details><summary>Dica</summary><p>A exceção pode ser uma linha só: <code>class EmailDuplicadoException extends Exception {}</code>. Em <code>salvarCliente</code>, envolva o <code>execute</code> em <code>try</code> e no <code>catch (PDOException $e)</code> faça <code>throw new EmailDuplicadoException('E-mail já cadastrado', 0, $e);</code>. Em <code>cadastrar</code>, capture <code>EmailDuplicadoException</code> e devolva o array com 409.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$pdo = new PDO('sqlite::memory:');
+$pdo-&gt;setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$pdo-&gt;exec('CREATE TABLE clientes (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT, email TEXT UNIQUE)');
+
+class EmailDuplicadoException extends Exception {}
+
+function salvarCliente(PDO $pdo, string $nome, string $email): int
+{
+    $stmt = $pdo-&gt;prepare('INSERT INTO clientes (nome, email) VALUES (?, ?)');
+    try {
+        $stmt-&gt;execute([$nome, $email]);
+    } catch (PDOException $e) {
+        throw new EmailDuplicadoException('E-mail já cadastrado', 0, $e);
+    }
+    return (int) $pdo-&gt;lastInsertId();
+}
+
+function cadastrar(PDO $pdo, string $nome, string $email): array
+{
+    try {
+        $id = salvarCliente($pdo, $nome, $email);
+        return ['status' =&gt; 201, 'id' =&gt; $id];
+    } catch (EmailDuplicadoException $e) {
+        return ['status' =&gt; 409, 'erro' =&gt; $e-&gt;getMessage()];
+    }
+}
+
+print_r(cadastrar($pdo, 'Ana', 'ana@exemplo.com'));
+print_r(cadastrar($pdo, 'Ana Souza', 'ana@exemplo.com'));</code></pre>
+  <p>Num sistema real, você conferiria o código do erro (<code>$e-&gt;getCode()</code>, que para violação de restrição é <code>23000</code>) antes de supor que foi e-mail repetido. Aqui a tabela só tem essa restrição, então mantivemos simples.</p></details>
+</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=SqbQ80AMFXA" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/SqbQ80AMFXA/hqdefault.jpg" alt="" loading="lazy"><span>Curso PHP Completo: Aula 46 - Interfaces e Traits<small>Programação Web · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=S-3-9UkVKi4" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/S-3-9UkVKi4/hqdefault.jpg" alt="" loading="lazy"><span>Try, catch e finally: tratando exceptions com PHP<small>WDEV · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://www.php.net/manual/pt_BR/language.oop5.interfaces.php" target="_blank" rel="noopener">Manual do PHP: Interfaces de objetos</a>: regras e exemplos oficiais.</li>
+  <li><a href="https://www.php.net/manual/pt_BR/language.oop5.traits.php" target="_blank" rel="noopener">Manual do PHP: Traits</a>: inclui como resolver conflito de nomes entre traits.</li>
+  <li><a href="https://www.php.net/manual/pt_BR/class.exception.php" target="_blank" rel="noopener">Manual do PHP: a classe Exception</a>: métodos como <code>getMessage()</code>, <code>getCode()</code> e <code>getPrevious()</code>.</li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="A interface só declara os métodos (o contrato). Quem implementa escreve o código de cada um.">
+  <div class="q">1. O que uma interface define?</div>
+  <button class="op">O código pronto que todas as classes vão herdar</button>
+  <button class="op">As propriedades privadas que a classe deve guardar</button>
+  <button class="op">Os métodos que a classe promete ter, sem o código</button>
+  <button class="op">Uma classe que pode ser criada com a palavra new</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Trait serve para reaproveitar código entre classes sem parentesco. Ela é colada dentro da classe com use.">
+  <div class="q">2. Cliente e Chamado precisam do mesmo método de histórico. Qual a melhor opção?</div>
+  <button class="op">Uma trait TemHistorico usada nas duas classes</button>
+  <button class="op">Fazer Cliente herdar de Chamado com extends</button>
+  <button class="op">Copiar e colar o método nas duas classes</button>
+  <button class="op">Uma exceção HistoricoException nas duas classes</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="O finally roda sempre, tenha ou não acontecido exceção no try.">
+  <div class="q">3. Quando o bloco <code>finally</code> é executado?</div>
+  <button class="op">Só quando nenhuma exceção acontece no try</button>
+  <button class="op">Só quando uma exceção é capturada no catch</button>
+  <button class="op">Só quando a exceção não é capturada por ninguém</button>
+  <button class="op">Sempre, com ou sem exceção dentro do try</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O terceiro argumento ($previous) guarda a exceção original, que depois é lida com getPrevious().">
+  <div class="q">4. Ao relançar uma PDOException como exceção sua, como não perder a causa?</div>
+  <button class="op">Imprimindo a mensagem original com echo antes</button>
+  <button class="op">Passando a original como terceiro argumento</button>
+  <button class="op">Deixando o bloco catch vazio para não esconder</button>
+  <button class="op">Trocando catch (PDOException) por catch (Error)</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Os catch são testados em ordem. Se o genérico vier antes, ele pega tudo e os específicos nunca rodam.">
+  <div class="q">5. Em que ordem devem vir vários blocos <code>catch</code>?</div>
+  <button class="op">Em ordem alfabética pelo nome da classe da exceção</button>
+  <button class="op">Do mais genérico (Throwable) para o mais específico</button>
+  <button class="op">Do mais específico para o mais genérico (Throwable)</button>
+  <button class="op">A ordem não importa, o PHP escolhe o melhor bloco</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/php.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

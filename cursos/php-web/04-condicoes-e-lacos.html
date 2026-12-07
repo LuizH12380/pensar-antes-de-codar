@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Condições e laços · PHP para sistemas web</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">PHP para sistemas web · Aula 4 de 15</p>
+  <h1>Condições e laços</h1>
+  <p class="lead">Nesta aula seu código passa a tomar decisões (<code>if</code>, <code>switch</code>, <code>match</code>) e a repetir tarefas (<code>while</code>, <code>for</code>, <code>foreach</code>). Você também vai entender a diferença entre <code>==</code> e <code>===</code>, fonte de muitos bugs em sistemas PHP.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#if">if, elseif e else</a></li>
+    <li><a href="#comparacao">Comparando: <code>==</code> x <code>===</code></a></li>
+    <li><a href="#logicos">E, ou, não, e o que conta como “verdadeiro”</a></li>
+    <li><a href="#ternario">Ternário e <code>??</code>: decisões numa linha</a></li>
+    <li><a href="#switch">switch e match</a></li>
+    <li><a href="#lacos">Laços: while, for e foreach</a></li>
+    <li><a href="#break">break e continue</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="if">1. if, elseif e else</h2>
+<p>Até aqui o código rodava sempre igual, de cima para baixo. Com <code>if</code> (“se”), um trecho só roda quando uma condição é verdadeira:</p>
+<pre><code>&lt;?php
+$estoque = 3;
+if ($estoque === 0) {
+    echo "Sem estoque";
+} elseif ($estoque &lt;= 5) {
+    echo "Estoque baixo";
+} else {
+    echo "Disponível";
+}</code></pre>
+<p>O PHP testa as condições <b>em ordem</b> e executa só o primeiro bloco verdadeiro. O <code>else</code> (“senão”) pega todo o resto. Uma tela de chamados faz isso o tempo todo para decidir quais botões mostrar:</p>
+<figure>
+  <img src="assets/04-if-elseif.svg" alt="Fluxograma: a partir do status do chamado, pergunta se é idêntico a aberto; se sim, mostra o botão Atender. Se não, pergunta se é idêntico a em_andamento; se sim, mostra o botão Concluir; se não, cai no else e a tela fica só leitura.">
+  <figcaption>if/elseif/else testa de cima para baixo e para no primeiro caso verdadeiro.</figcaption>
+</figure>
+<p>Os operadores de comparação são: <code>===</code> (idêntico), <code>!==</code> (não idêntico), <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>, e os “frouxos” <code>==</code> e <code>!=</code>, que você vai entender agora.</p>
+
+<h2 id="comparacao">2. Comparando: <code>==</code> x <code>===</code></h2>
+<p>O PHP tem duas igualdades:</p>
+<ul>
+  <li><b><code>===</code> (idêntico):</b> mesmo valor <b>e</b> mesmo tipo. <code>5 === "5"</code> é <code>false</code> (int x string).</li>
+  <li><b><code>==</code> (igual “frouxo”):</b> converte os tipos antes de comparar. <code>5 == "5"</code> é <code>true</code>.</li>
+</ul>
+<p>A conversão do <code>==</code> tem regras que surpreendem:</p>
+<table>
+  <tr><th>Comparação</th><th>PHP 7.4</th><th>PHP 8</th><th>Por quê</th></tr>
+  <tr><td><code>"1" == "01"</code></td><td>true</td><td>true</td><td>dois textos numéricos são comparados como números</td></tr>
+  <tr><td><code>"10" == "1e1"</code></td><td>true</td><td>true</td><td><code>1e1</code> é notação científica: 10</td></tr>
+  <tr><td><code>null == false</code></td><td>true</td><td>true</td><td>ambos “valem” falso</td></tr>
+  <tr><td><code>0 == ""</code></td><td>true</td><td><b>false</b></td><td>mudou no PHP 8</td></tr>
+  <tr><td><code>0 == "abc"</code></td><td>true</td><td><b>false</b></td><td>mudou no PHP 8</td></tr>
+</table>
+
+<div class="armadilha"><b>Armadilha clássica: <code>strpos</code> com <code>==</code></b>
+<code>strpos("admin@x.com", "admin")</code> devolve <code>0</code> (o texto foi achado na posição 0). Mas <code>0 == false</code> é <code>true</code>, então <code>if (strpos($email, "admin") == false)</code> conclui que “não achou”. O certo é <code>!== false</code>. Esse bug existe em muito código legado.<br>
+E na migração 7.4 → 8: comparações como <code>$valor == 0</code> com textos não numéricos <b>mudam de resultado</b>. Código que dependia disso muda de comportamento sem dar erro.</div>
+
+<div class="ideia"><b>Ideia central</b>
+Use <b><code>===</code> e <code>!==</code> por padrão</b>. Recorra a <code>==</code> só quando quiser conversão de propósito e souber as regras. Lembre: dados de formulários e URLs chegam como <b>string</b>, então converta antes (<code>(int) $_GET['id']</code>) e depois compare com <code>===</code>.</div>
+
+<h2 id="logicos">3. E, ou, não, e o que conta como “verdadeiro”</h2>
+<ul>
+  <li><code>&amp;&amp;</code> (e): as duas condições precisam ser verdadeiras. <code>$logado &amp;&amp; $ehAdmin</code></li>
+  <li><code>||</code> (ou): basta uma. <code>$status === 'aberto' || $status === 'reaberto'</code></li>
+  <li><code>!</code> (não): inverte. <code>!$ativo</code></li>
+</ul>
+<p>Num <code>if</code>, qualquer valor é convertido para bool. Contam como <b>falso</b>: <code>false</code>, <code>0</code>, <code>0.0</code>, <code>""</code>, <code>"0"</code>, <code>[]</code> (array vazio) e <code>null</code>. Todo o resto é verdadeiro. A função <code>empty($x)</code> devolve <code>true</code> para esses valores “falsos” (e para variáveis que não existem).</p>
+<div class="armadilha"><b>Armadilha: <code>empty("0")</code> é true</b>
+Se o usuário digitar <code>0</code> na quantidade, <code>empty($_POST['qtd'])</code> diz que o campo está vazio. Para saber se o campo foi preenchido, prefira <code>isset($x) &amp;&amp; $x !== ''</code> ou <code>trim($x ?? '') !== ''</code>.</div>
+
+<h2 id="ternario">4. Ternário e <code>??</code>: decisões numa linha</h2>
+<p>O <b>operador ternário</b> escolhe entre dois valores: <code>condição ? valor_se_sim : valor_se_não</code>.</p>
+<pre><code>&lt;?php
+$rotulo = $ativo ? 'Ativo' : 'Inativo';
+$classe = $atrasado ? 'linha-vermelha' : '';
+$pagina = $_GET['pagina'] ?? 1;      // ?? (aula 3): valor padrão se não existir ou for null
+$nome   = $apelido ?: 'Sem apelido';  // ?: devolve o da esquerda se ele for "verdadeiro"</code></pre>
+<p>Use o ternário para escolhas simples. Se precisar de outro ternário dentro dele, volte para <code>if</code>: fica mais legível (e o PHP 8 proíbe ternários aninhados sem parênteses).</p>
+
+<h2 id="switch">5. switch e match</h2>
+<p>Quando você compara a <b>mesma</b> variável com vários valores, <code>switch</code> organiza melhor do que uma escada de <code>elseif</code>:</p>
+<pre><code>&lt;?php
+switch ($status) {
+    case 'A':
+        $rotulo = 'Aberto';
+        break;
+    case 'E':
+        $rotulo = 'Em andamento';
+        break;
+    case 'F':
+    case 'C':   // dois casos com o mesmo resultado
+        $rotulo = 'Encerrado';
+        break;
+    default:
+        $rotulo = 'Desconhecido';
+}</code></pre>
+<p>O <code>break</code> é obrigatório: sem ele, o PHP continua executando os casos de baixo (“cai” no próximo). E o <code>switch</code> compara com <b><code>==</code></b>, então carrega as armadilhas da seção 2.</p>
+<p>O <b>PHP 8.0</b> trouxe o <code>match</code>, uma versão mais segura que <b>devolve um valor</b>:</p>
+<pre><code>&lt;?php
+$rotulo = match ($status) {
+    'A'      =&gt; 'Aberto',
+    'E'      =&gt; 'Em andamento',
+    'F', 'C' =&gt; 'Encerrado',
+    default  =&gt; 'Desconhecido',
+};</code></pre>
+<ul>
+  <li>Compara com <b><code>===</code></b> (sem surpresas de tipo).</li>
+  <li>Não precisa de <code>break</code>.</li>
+  <li>Se nenhum caso bater e não houver <code>default</code>, lança o erro <code>UnhandledMatchError</code>, em vez de seguir em silêncio.</li>
+</ul>
+<div class="armadilha"><b>Atenção à versão</b>
+<code>match</code> <b>não existe no PHP 7.4</b>: o arquivo nem chega a rodar (erro de sintaxe). Em projetos que ainda precisam rodar em 7.4, use <code>switch</code>. Em código legado você vai ver muito <code>switch</code>; ao migrar para 8, trocar por <code>match</code> costuma deixar o código menor e mais seguro.</div>
+
+<h2 id="lacos">6. Laços: while, for e foreach</h2>
+<p>Um <b>laço</b> (ou loop) repete um bloco. São três formas:</p>
+<pre><code>&lt;?php
+// while: repete ENQUANTO a condição for verdadeira
+$tentativas = 0;
+while ($tentativas &lt; 3) {
+    echo "Tentativa $tentativas\n";
+    $tentativas++;   // ++ soma 1. Sem esta linha, o laço nunca termina!
+}
+
+// for: quando você sabe quantas vezes. for (início; condição; passo)
+for ($pagina = 1; $pagina &lt;= 3; $pagina++) {
+    echo "Página $pagina\n";
+}
+
+// foreach: para cada item de um array (aula 3) — o mais usado em PHP
+foreach ($produtos as $i =&gt; $produto) {
+    echo "$i: $produto\n";
+}</code></pre>
+
+<div class="analogia"><b>Analogia</b>
+<code>while</code> é “continue mexendo a panela enquanto não ferver”: você não sabe quantas voltas. <code>for</code> é “dê 10 voltas na quadra”: o número está definido. <code>foreach</code> é “confira cada caixa da prateleira”: a quantidade é a de itens.</div>
+
+<div class="php" data-id="php-web/04-demo" data-titulo="Experimente">
+  <p class="php-enunciado">Rode. Depois apague a linha <code>$i++;</code> e rode de novo: o laço vira infinito e a plataforma interrompe depois de 3 segundos. Num servidor real, o script travaria até o limite de tempo (<code>max_execution_time</code>).</p>
+  <textarea class="php-codigo"><?php
+$i = 1;
+while ($i <= 5) {
+    echo "Volta $i\n";
+    $i++;
+}
+echo "Fim";</textarea>
+</div>
+
+<h2 id="break">7. break e continue</h2>
+<ul>
+  <li><code>continue</code>: pula o resto <b>desta</b> volta e vai para a próxima.</li>
+  <li><code>break</code>: <b>sai</b> do laço de vez.</li>
+</ul>
+<pre><code>&lt;?php
+foreach ($chamados as $c) {
+    if ($c['status'] === 'fechado') {
+        continue;          // ignora os fechados
+    }
+    if ($c['id'] === $idProcurado) {
+        echo "Achei!";
+        break;             // já achou, não precisa olhar o resto
+    }
+}</code></pre>
+
+<h2 id="praticar">8. Pratique</h2>
+
+<div class="php" data-id="php-web/04-ex1" data-titulo="Exercício 1 · Situação do estoque">
+  <p class="php-enunciado">Para cada quantidade em <code>$estoques</code>, escreva uma linha <code>quantidade: situação</code>, onde a situação é <code>Sem estoque</code> (0), <code>Estoque baixo</code> (1 a 5) ou <code>Disponível</code> (mais de 5). Saída esperada:<br><code>0: Sem estoque</code><br><code>3: Estoque baixo</code><br><code>5: Estoque baixo</code><br><code>12: Disponível</code></p>
+  <textarea class="php-codigo"><?php
+$estoques = [0, 3, 5, 12];
+foreach ($estoques as $qtd) {
+    // use if / elseif / else
+}</textarea>
+  <script type="text/x-php" class="php-testes">
+$l = array_map('trim', explode("\n", trim($saida)));
+confere(count($l) === 4, 'Deveriam sair 4 linhas, saíram ' . count($l) . '.');
+confere($l[0] === '0: Sem estoque', 'Linha 1 deveria ser: 0: Sem estoque');
+confere($l[1] === '3: Estoque baixo', 'Linha 2 deveria ser: 3: Estoque baixo');
+confere($l[2] === '5: Estoque baixo', 'Linha 3 deveria ser: 5: Estoque baixo (5 ainda é baixo: use <=)');
+confere($l[3] === '12: Disponível', 'Linha 4 deveria ser: 12: Disponível');
+  </script>
+  <details><summary>Dica</summary><p>Dentro do <code>foreach</code>, guarde a situação numa variável com <code>if ($qtd === 0) ... elseif ($qtd &lt;= 5) ... else ...</code> e depois <code>echo "$qtd: $situacao\n";</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$estoques = [0, 3, 5, 12];
+foreach ($estoques as $qtd) {
+    if ($qtd === 0) {
+        $situacao = 'Sem estoque';
+    } elseif ($qtd &lt;= 5) {
+        $situacao = 'Estoque baixo';
+    } else {
+        $situacao = 'Disponível';
+    }
+    echo "$qtd: $situacao\n";
+}</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/04-ex2" data-titulo="Exercício 2 · O bug do strpos">
+  <p class="php-enunciado">Este código deveria marcar como <code>ADMIN</code> todo e-mail que <b>contém</b> a palavra <code>admin</code>, mas erra um deles. Rode, encontre o bug e corrija <b>só a condição do if</b> (mantenha <code>strpos</code>, que também funciona no PHP 7.4). Saída esperada:<br><code>admin@loja.com: ADMIN</code><br><code>ana@loja.com: comum</code><br><code>suporte.admin@loja.com: ADMIN</code></p>
+  <textarea class="php-codigo"><?php
+$emails = ['admin@loja.com', 'ana@loja.com', 'suporte.admin@loja.com'];
+foreach ($emails as $email) {
+    if (strpos($email, 'admin') == false) {
+        $tipo = 'comum';
+    } else {
+        $tipo = 'ADMIN';
+    }
+    echo "$email: $tipo\n";
+}</textarea>
+  <script type="text/x-php" class="php-testes">
+$l = array_map('trim', explode("\n", trim($saida)));
+confere($l[0] === 'admin@loja.com: ADMIN', 'admin@loja.com deveria ser ADMIN. strpos devolve 0 (posição 0), e 0 == false é true...');
+confere($l[1] === 'ana@loja.com: comum', 'ana@loja.com deveria ser comum.');
+confere($l[2] === 'suporte.admin@loja.com: ADMIN', 'suporte.admin@loja.com deveria ser ADMIN.');
+confere(str_contains($__codigo, 'strpos'), 'Mantenha o strpos (o objetivo é aprender a comparar o retorno dele).');
+  </script>
+  <details><summary>Dica</summary><p>Quando não acha, <code>strpos</code> devolve <code>false</code>; quando acha no começo, devolve <code>0</code>. Qual comparação separa <code>0</code> de <code>false</code>?</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$emails = ['admin@loja.com', 'ana@loja.com', 'suporte.admin@loja.com'];
+foreach ($emails as $email) {
+    if (strpos($email, 'admin') === false) {
+        $tipo = 'comum';
+    } else {
+        $tipo = 'ADMIN';
+    }
+    echo "$email: $tipo\n";
+}</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/04-ex3" data-titulo="Exercício 3 · Rótulo do status com match">
+  <p class="php-enunciado">O banco guarda o status do chamado com uma letra. Para cada letra de <code>$statusList</code>, escreva o rótulo usando <code>match</code>: <code>A</code> → <code>Aberto</code>, <code>E</code> → <code>Em andamento</code>, <code>F</code> ou <code>C</code> → <code>Encerrado</code>, qualquer outra → <code>Desconhecido</code>. Uma linha por status, no formato <code>A = Aberto</code>.</p>
+  <textarea class="php-codigo"><?php
+$statusList = ['A', 'E', 'F', 'X', 'C'];
+foreach ($statusList as $status) {
+    $rotulo = ''; // troque por um match
+    echo "$status = $rotulo\n";
+}</textarea>
+  <script type="text/x-php" class="php-testes">
+$l = array_map('trim', explode("\n", trim($saida)));
+confere($l === ['A = Aberto', 'E = Em andamento', 'F = Encerrado', 'X = Desconhecido', 'C = Encerrado'], 'A saída não está como esperado. Sua saída: ' . implode(' | ', $l));
+confere(str_contains($__codigo, 'match'), 'Use a expressão match (PHP 8).');
+  </script>
+  <details><summary>Dica</summary><p>Casos com o mesmo resultado ficam juntos, separados por vírgula: <code>'F', 'C' =&gt; 'Encerrado',</code>. Não esqueça o <code>default</code> e o <code>;</code> depois do <code>}</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$statusList = ['A', 'E', 'F', 'X', 'C'];
+foreach ($statusList as $status) {
+    $rotulo = match ($status) {
+        'A'      =&gt; 'Aberto',
+        'E'      =&gt; 'Em andamento',
+        'F', 'C' =&gt; 'Encerrado',
+        default  =&gt; 'Desconhecido',
+    };
+    echo "$status = $rotulo\n";
+}</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/04-ex4" data-titulo="Exercício 4 · Paginação com for">
+  <p class="php-enunciado">Uma listagem tem <code>$totalItens = 23</code> e mostra <code>$porPagina = 10</code> por página. Com um <code>for</code>, escreva uma linha por página:<br><code>Página 1: itens 1 a 10</code><br><code>Página 2: itens 11 a 20</code><br><code>Página 3: itens 21 a 23</code><br>O número de páginas é <code>ceil($totalItens / $porPagina)</code> (arredonda para cima). O código deve funcionar para outros totais também.</p>
+  <textarea class="php-codigo"><?php
+$totalItens = 23;
+$porPagina = 10;
+$paginas = (int) ceil($totalItens / $porPagina);
+</textarea>
+  <script type="text/x-php" class="php-testes">
+$l = array_map('trim', explode("\n", trim($saida)));
+confere(count($l) === 3, 'Deveriam sair 3 linhas (3 páginas), saíram ' . count($l) . '.');
+confere($l[0] === 'Página 1: itens 1 a 10', 'Linha 1 deveria ser: Página 1: itens 1 a 10');
+confere($l[1] === 'Página 2: itens 11 a 20', 'Linha 2 deveria ser: Página 2: itens 11 a 20');
+confere($l[2] === 'Página 3: itens 21 a 23', 'Linha 3 deveria ser: Página 3: itens 21 a 23 (o último item não passa do total; use min)');
+confere(preg_match('/\bfor\s*\(/', $__codigo) === 1, 'Use um laço for.');
+  </script>
+  <details><summary>Dica</summary><p>Na página <code>$p</code>, o primeiro item é <code>($p - 1) * $porPagina + 1</code> e o último é <code>min($p * $porPagina, $totalItens)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$totalItens = 23;
+$porPagina = 10;
+$paginas = (int) ceil($totalItens / $porPagina);
+for ($p = 1; $p &lt;= $paginas; $p++) {
+    $inicio = ($p - 1) * $porPagina + 1;
+    $fim = min($p * $porPagina, $totalItens);
+    echo "Página $p: itens $inicio a $fim\n";
+}</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/04-ex5" data-titulo="Exercício 5 · Fila de atendimento com continue e break">
+  <p class="php-enunciado">Um técnico atende a fila na ordem, mas: <b>pula</b> os chamados <code>fechado</code> (use <code>continue</code>) e <b>para</b> quando completar 3 atendimentos (use <code>break</code>). Para cada chamado atendido, escreva <code>Atendendo #id</code>. No fim, escreva <code>Total: N</code>. Guarde a contagem em <code>$atendidos</code>.</p>
+  <textarea class="php-codigo"><?php
+$fila = [
+    ['id' => 101, 'status' => 'aberto'],
+    ['id' => 102, 'status' => 'fechado'],
+    ['id' => 103, 'status' => 'aberto'],
+    ['id' => 104, 'status' => 'fechado'],
+    ['id' => 105, 'status' => 'aberto'],
+    ['id' => 106, 'status' => 'aberto'],
+];
+$atendidos = 0;
+foreach ($fila as $chamado) {
+    echo "Atendendo #{$chamado['id']}\n";
+    $atendidos++;
+}
+echo "Total: $atendidos";</textarea>
+  <script type="text/x-php" class="php-testes">
+$l = array_map('trim', explode("\n", trim($saida)));
+confere(!in_array('Atendendo #102', $l, true) && !in_array('Atendendo #104', $l, true), 'Os chamados fechados (102 e 104) não devem ser atendidos: use continue.');
+confere(!in_array('Atendendo #106', $l, true), 'O 106 não deve ser atendido: depois de 3 atendimentos, use break.');
+confere($l === ['Atendendo #101', 'Atendendo #103', 'Atendendo #105', 'Total: 3'], 'Saída esperada: #101, #103, #105 e Total: 3. Sua saída: ' . implode(' | ', $l));
+confere($atendidos === 3, '$atendidos deveria terminar valendo 3.');
+  </script>
+  <details><summary>Dica</summary><p>No começo do <code>foreach</code>: <code>if ($chamado['status'] === 'fechado') { continue; }</code>. Depois de somar: <code>if ($atendidos === 3) { break; }</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$fila = [
+    ['id' =&gt; 101, 'status' =&gt; 'aberto'],
+    ['id' =&gt; 102, 'status' =&gt; 'fechado'],
+    ['id' =&gt; 103, 'status' =&gt; 'aberto'],
+    ['id' =&gt; 104, 'status' =&gt; 'fechado'],
+    ['id' =&gt; 105, 'status' =&gt; 'aberto'],
+    ['id' =&gt; 106, 'status' =&gt; 'aberto'],
+];
+$atendidos = 0;
+foreach ($fila as $chamado) {
+    if ($chamado['status'] === 'fechado') {
+        continue;
+    }
+    echo "Atendendo #{$chamado['id']}\n";
+    $atendidos++;
+    if ($atendidos === 3) {
+        break;
+    }
+}
+echo "Total: $atendidos";</code></pre></details>
+</div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=qAisUeI5oKE" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/qAisUeI5oKE/hqdefault.jpg" alt="" loading="lazy"><span>Estrutura Condicional if<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=3jk8fSWpQIg" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/3jk8fSWpQIg/hqdefault.jpg" alt="" loading="lazy"><span>Estrutura de Repetição While<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=iQ0ARa9df7E" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/iQ0ARa9df7E/hqdefault.jpg" alt="" loading="lazy"><span>Novidades do PHP 8 - Match Expression<small>Dias de Dev · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://www.php.net/manual/pt_BR/types.comparisons.php" target="_blank" rel="noopener">Tabelas de comparação de tipos (manual oficial do PHP)</a>: a referência completa de <code>==</code> x <code>===</code>.</li>
+  <li><a href="https://www.php.net/manual/pt_BR/control-structures.match.php" target="_blank" rel="noopener">match (manual oficial)</a></li>
+  <li><a href="https://www.php.net/manual/pt_BR/control-structures.switch.php" target="_blank" rel="noopener">switch (manual oficial)</a></li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="=== exige o mesmo tipo; 5 é int e &quot;5&quot; é string.">
+  <div class="q">1. Quanto vale <code>5 === "5"</code>?</div>
+  <button class="op">true, porque os dois valem cinco</button>
+  <button class="op">false, porque os tipos são diferentes</button>
+  <button class="op">Um erro TypeError no PHP 8</button>
+  <button class="op">null, porque a comparação é inválida</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="strpos devolve 0 quando acha no início, e 0 == false é true. Use === false / !== false.">
+  <div class="q">2. Por que <code>if (strpos($t, "x") == false)</code> é um bug?</div>
+  <button class="op">Porque strpos só funciona no PHP 8 em diante</button>
+  <button class="op">Porque strpos devolve sempre um texto, não um número</button>
+  <button class="op">Porque == não pode ser usado dentro de um if</button>
+  <button class="op">Porque achar na posição 0 devolve 0, e 0 == false</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="match compara com ===, devolve valor, não usa break e só existe a partir do PHP 8.0.">
+  <div class="q">3. Qual frase sobre <code>match</code> está correta?</div>
+  <button class="op">Compara com === e não existe no PHP 7.4</button>
+  <button class="op">Compara com == e precisa de break em cada caso</button>
+  <button class="op">Funciona igual ao switch em todas as versões</button>
+  <button class="op">Ignora em silêncio quando nenhum caso bate</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="continue pula para a próxima volta; break sai do laço.">
+  <div class="q">4. Num <code>foreach</code>, o que <code>continue</code> faz?</div>
+  <button class="op">Sai do laço e segue o código depois dele</button>
+  <button class="op">Repete a volta atual desde o começo</button>
+  <button class="op">Pula o resto desta volta e vai para a próxima</button>
+  <button class="op">Para o script inteiro e mostra um aviso</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="&quot;0&quot; é um dos valores considerados vazios/falsos pelo PHP.">
+  <div class="q">5. O usuário digitou <code>0</code> na quantidade. O que <code>empty($_POST['qtd'])</code> devolve?</div>
+  <button class="op">false, porque o campo foi preenchido</button>
+  <button class="op">true, porque "0" conta como vazio</button>
+  <button class="op">0, que é o valor digitado no campo</button>
+  <button class="op">Um aviso de chave inexistente no array</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/php.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

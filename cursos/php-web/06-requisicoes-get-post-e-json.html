@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Requisições: GET, POST e respostas JSON · PHP para sistemas web</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">PHP para sistemas web · Aula 6 de 15</p>
+  <h1>Requisições: GET, POST e respostas JSON</h1>
+  <p class="lead">Agora o PHP vai conversar com o mundo de fora. Nesta aula você vai ler dados da URL e de formulários, validar o que chega, responder JSON com o código HTTP certo e montar um endpoint que executa uma ação diferente para cada pedido. No fim, vai chamar seu PHP com <code>fetch()</code> do JavaScript.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#get-post">GET e POST: como os dados chegam</a></li>
+    <li><a href="#superglobais">As superglobais: <code>$_GET</code>, <code>$_POST</code>, <code>$_REQUEST</code>, <code>$_SERVER</code></a></li>
+    <li><a href="#validar">Nunca confie na entrada: validação</a></li>
+    <li><a href="#json">Respondendo JSON e códigos HTTP</a></li>
+    <li><a href="#acao">O padrão “endpoint por ação”</a></li>
+    <li><a href="#fetch">Chamando o PHP com <code>fetch()</code></a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="get-post">1. GET e POST: como os dados chegam</h2>
+<p>Na aula 1 você viu que o navegador faz uma <b>requisição</b> e o PHP monta a resposta. Toda requisição tem um <b>método</b>. Os dois mais comuns:</p>
+<ul>
+  <li><b>GET</b>: para <b>buscar</b> algo. Os dados vão na própria URL, depois do <code>?</code>, no formato <code>chave=valor</code> separados por <code>&amp;</code>: <code>/clientes.php?cidade=Recife&amp;pagina=2</code>. Essa parte se chama <b>query string</b>. Fica visível, vai para o histórico e para os logs.</li>
+  <li><b>POST</b>: para <b>enviar</b> ou <b>alterar</b> algo (cadastrar, salvar, excluir). Os dados vão no <b>corpo</b> da requisição, não na URL. É o que um formulário com <code>method="post"</code> faz.</li>
+</ul>
+<pre><code>&lt;form action="salvar_cliente.php" method="post"&gt;
+  &lt;input name="nome"&gt;
+  &lt;input name="email" type="email"&gt;
+  &lt;button&gt;Salvar&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+<p>O atributo <code>name</code> de cada campo vira a chave que o PHP vai ler.</p>
+
+<div class="analogia"><b>Analogia</b>
+GET é um cartão-postal: o recado fica escrito por fora, qualquer um que manuseia lê. POST é uma carta num envelope: o conteúdo vai dentro. (O envelope não é um cofre: quem protege de verdade é o HTTPS. Mas senhas e dados pessoais nunca vão na URL.)</div>
+
+<h2 id="superglobais">2. As superglobais: <code>$_GET</code>, <code>$_POST</code>, <code>$_REQUEST</code>, <code>$_SERVER</code></h2>
+<p>O PHP entrega os dados da requisição em arrays especiais, chamados <b>superglobais</b> porque existem em qualquer lugar do código (até dentro de funções, ao contrário das variáveis comuns da aula 5):</p>
+<table>
+  <tr><th>Superglobal</th><th>O que tem</th><th>Exemplo</th></tr>
+  <tr><td><code>$_GET</code></td><td>dados da query string</td><td><code>$_GET['pagina']</code></td></tr>
+  <tr><td><code>$_POST</code></td><td>dados de formulário enviados por POST</td><td><code>$_POST['email']</code></td></tr>
+  <tr><td><code>$_REQUEST</code></td><td>GET e POST misturados (e às vezes cookies)</td><td><code>$_REQUEST['acao']</code></td></tr>
+  <tr><td><code>$_SERVER</code></td><td>informações da requisição e do servidor</td><td><code>$_SERVER['REQUEST_METHOD']</code> (GET, POST…), <code>$_SERVER['REMOTE_ADDR']</code> (IP)</td></tr>
+</table>
+<pre><code>&lt;?php
+// /clientes.php?cidade=Recife&amp;pagina=2
+$cidade = $_GET['cidade'] ?? '';          // "Recife"
+$pagina = (int) ($_GET['pagina'] ?? 1);   // 2 (convertido de "2")
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $nome = trim($_POST['nome'] ?? '');
+}</code></pre>
+
+<div class="armadilha"><b>Armadilhas das superglobais</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Tudo chega como string</b> (ou array, se o nome do campo tiver <code>[]</code>). <code>$_GET['pagina']</code> é <code>"2"</code>, não <code>2</code>.</li>
+  <li><b>A chave pode não existir.</b> Ler <code>$_GET['pagina']</code> sem <code>??</code> gera aviso quando o usuário não mandou o parâmetro.</li>
+  <li><b><code>$_REQUEST</code> é cômodo mas ambíguo:</b> você não sabe se o dado veio da URL ou do formulário. Código legado usa muito; em código novo, prefira <code>$_GET</code> ou <code>$_POST</code> explicitamente.</li>
+  <li><b>JSON no corpo não cai em <code>$_POST</code>.</b> Se o JavaScript enviar JSON, leia com <code>json_decode(file_get_contents('php://input'), true)</code>.</li>
+</ul></div>
+
+<h2 id="validar">3. Nunca confie na entrada: validação</h2>
+<p>Qualquer pessoa pode montar uma requisição com os dados que quiser: basta editar a URL, usar o DevTools ou o <code>curl</code>. A validação no HTML ou no JavaScript ajuda o usuário, mas <b>não protege nada</b>. Quem garante é o PHP.</p>
+<p>Ferramentas do dia a dia:</p>
+<pre><code>&lt;?php
+isset($_POST['email'])          // a chave existe e não é null?
+trim($_POST['nome'] ?? '') === '' // campo vazio (ou só espaços)?
+is_numeric('12.5')              // parece número? true
+filter_var('ana@exemplo.com', FILTER_VALIDATE_EMAIL) // devolve o e-mail, ou false
+filter_var('42', FILTER_VALIDATE_INT)                // devolve int 42, ou false
+filter_var('150', FILTER_VALIDATE_INT, [
+    'options' =&gt; ['min_range' =&gt; 0, 'max_range' =&gt; 130],
+])                                                   // false (fora da faixa)</code></pre>
+<p>O padrão é juntar os problemas num array <code>$erros</code> (campo =&gt; mensagem) e só seguir se ele estiver vazio. Assim você devolve todos os erros de uma vez, e a tela mostra cada um ao lado do campo.</p>
+<pre><code>&lt;?php
+$erros = [];
+$nome = trim($_POST['nome'] ?? '');
+if ($nome === '') {
+    $erros['nome'] = 'Informe o nome.';
+}
+if (filter_var($_POST['email'] ?? '', FILTER_VALIDATE_EMAIL) === false) {
+    $erros['email'] = 'E-mail inválido.';
+}
+if ($erros) {        // array não vazio conta como true (aula 4)
+    // responde com os erros e para aqui
+}</code></pre>
+
+<div class="ideia"><b>Ideia central</b>
+Toda entrada é suspeita até ser validada. Valide <b>no servidor</b>, converta para o tipo certo e só então use. Validar é a primeira camada; escapar a saída (para evitar XSS) e usar consultas preparadas no banco (aula 8) completam a defesa. Segurança tem aula própria (aula 9).</div>
+
+<h2 id="json">4. Respondendo JSON e códigos HTTP</h2>
+<p>Um endpoint JSON faz três coisas: avisa o tipo da resposta, define o <b>código de status HTTP</b> e escreve o JSON.</p>
+<pre><code>&lt;?php
+header('Content-Type: application/json; charset=utf-8');
+http_response_code(404);
+echo json_encode(['erro' =&gt; 'Cliente não encontrado'], JSON_UNESCAPED_UNICODE);
+exit;   // encerra o script aqui</code></pre>
+<p>O <b>código de status</b> é um número que diz, antes de qualquer texto, como foi o pedido. O JavaScript e as ferramentas leem esse número primeiro:</p>
+<table>
+  <tr><th>Código</th><th>Significado</th><th>Quando usar</th></tr>
+  <tr><td><code>200</code></td><td>OK</td><td>deu certo (é o padrão)</td></tr>
+  <tr><td><code>201</code></td><td>Created</td><td>um item foi criado</td></tr>
+  <tr><td><code>400</code></td><td>Bad Request</td><td>pedido malformado (ação inexistente, id não numérico)</td></tr>
+  <tr><td><code>401</code> / <code>403</code></td><td>Unauthorized / Forbidden</td><td>não logado / logado mas sem permissão (aula 7)</td></tr>
+  <tr><td><code>404</code></td><td>Not Found</td><td>o item pedido não existe</td></tr>
+  <tr><td><code>405</code></td><td>Method Not Allowed</td><td>usou GET onde só se aceita POST</td></tr>
+  <tr><td><code>422</code></td><td>Unprocessable Content</td><td>dados com erro de validação</td></tr>
+  <tr><td><code>500</code></td><td>Internal Server Error</td><td>erro inesperado no servidor</td></tr>
+</table>
+<div class="armadilha"><b>Armadilhas da resposta</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>“Headers already sent”:</b> <code>header()</code> e <code>http_response_code()</code> precisam vir <b>antes</b> de qualquer saída. Um <code>echo</code>, um espaço antes do <code>&lt;?php</code> ou uma linha em branco depois do <code>?&gt;</code> num arquivo incluído já “enviam” o começo da resposta.</li>
+  <li><b>Responder erro com 200:</b> muito código legado devolve <code>{"sucesso": false}</code> com status 200. Funciona, mas o JavaScript, os logs e o monitoramento acham que deu tudo certo. Em código novo, use o código HTTP certo.</li>
+</ul></div>
+
+<h2 id="acao">5. O padrão “endpoint por ação”</h2>
+<p>Em muitos sistemas PHP você vai encontrar um arquivo por assunto (<code>chamados.php</code>, <code>clientes.php</code>) que recebe um parâmetro <code>acao</code> e decide o que fazer com um <code>switch</code> (ou <code>match</code>):</p>
+<figure>
+  <img src="assets/06-endpoint-por-acao.svg" alt="Fluxograma: a requisição api.php?acao=... entra num switch. listar devolve 200 com a lista em JSON. criar verifica se os dados são válidos: se sim, 201 com o item criado; se não, 422 com os erros. excluir devolve 200 com ok true. Qualquer outra ação cai no default e devolve 400 com erro de ação inválida.">
+  <figcaption>Um endpoint, várias ações: cada caminho termina com um código HTTP e um JSON.</figcaption>
+</figure>
+<pre><code>&lt;?php
+header('Content-Type: application/json; charset=utf-8');
+
+function responder(int $status, array $dados): void {
+    http_response_code($status);
+    echo json_encode($dados, JSON_UNESCAPED_UNICODE);
+}
+
+$acao = $_GET['acao'] ?? '';
+switch ($acao) {
+    case 'listar':
+        responder(200, ['dados' =&gt; buscarChamados()]);
+        break;
+    case 'criar':
+        $titulo = trim($_POST['titulo'] ?? '');
+        if ($titulo === '') {
+            responder(422, ['erros' =&gt; ['titulo' =&gt; 'Informe o título.']]);
+            break;
+        }
+        responder(201, ['dados' =&gt; criarChamado($titulo)]);
+        break;
+    default:
+        responder(400, ['erro' =&gt; 'Ação inválida']);
+}</code></pre>
+<p>Projetos modernos costumam trocar esse estilo por <b>rotas</b> (<code>GET /chamados</code>, <code>POST /chamados</code>) e controllers (aula 13). Mas a ideia é a mesma: ler o pedido, validar, executar e responder com status e JSON. Entender este padrão ajuda nos dois mundos.</p>
+
+<h2 id="fetch">6. Chamando o PHP com <code>fetch()</code></h2>
+<p>Do lado do navegador, o JavaScript chama o endpoint com <code>fetch()</code> e recebe o JSON, sem recarregar a página:</p>
+<pre><code>// listar (GET)
+const resp = await fetch('api.php?acao=listar');
+const json = await resp.json();
+console.log(resp.status, json.dados);
+
+// criar (POST, como formulário)
+const form = new FormData();
+form.append('titulo', 'Impressora sem toner');
+const r2 = await fetch('api.php?acao=criar', { method: 'POST', body: form });
+if (!r2.ok) {                         // ok é true para status 200 a 299
+  console.log('Erros:', (await r2.json()).erros);
+}</code></pre>
+<p>Enviando com <code>FormData</code>, os campos chegam em <code>$_POST</code> normalmente. Você vai montar isso de verdade na atividade da seção 7.</p>
+
+<h2 id="praticar">7. Pratique</h2>
+<p>Nos exercícios abaixo, a plataforma preenche <code>$_GET</code> e <code>$_POST</code> com dados simulados (aparecem embaixo do código).</p>
+
+<div class="php" data-id="php-web/06-ex1" data-titulo="Exercício 1 · Lendo a URL com segurança" data-get='{"nome":"Ana","pagina":"2"}'>
+  <p class="php-enunciado">A URL foi <code>?nome=Ana&amp;pagina=2</code>. Crie <code>$nome</code> (texto, padrão <code>visitante</code>), <code>$pagina</code> (<b>inteiro</b>, padrão <code>1</code>) e <code>$ordem</code> (padrão <code>nome</code>; não veio na URL). Escreva <code>Olá, Ana! Página 2, ordem: nome</code>. Use <code>??</code> para não gerar avisos.</p>
+  <textarea class="php-codigo"><?php
+$nome = $_GET['nome'];
+$pagina = $_GET['pagina'];
+$ordem = $_GET['ordem'];
+echo "Olá, $nome! Página $pagina, ordem: $ordem";</textarea>
+  <script type="text/x-php" class="php-testes">
+confere($pagina === 2, '$pagina deveria ser o inteiro 2. Converta com (int). Hoje está: ' . var_export($pagina, true));
+confere($ordem === 'nome', '$ordem deveria usar o padrão nome, pois não veio na URL. Use ??');
+confere($nome === 'Ana', '$nome deveria ser Ana.');
+confere(trim($saida) === 'Olá, Ana! Página 2, ordem: nome', 'A saída deveria ser: Olá, Ana! Página 2, ordem: nome');
+confere(preg_match("/\\\$_GET\['nome'\]\s*\?\?/", $__codigo) === 1, "Use ?? também no nome, com o padrão visitante: \$_GET['nome'] ?? 'visitante'");
+  </script>
+  <details><summary>Dica</summary><p><code>$pagina = (int) ($_GET['pagina'] ?? 1);</code> Os parênteses garantem que o <code>(int)</code> vale para o resultado do <code>??</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$nome = $_GET['nome'] ?? 'visitante';
+$pagina = (int) ($_GET['pagina'] ?? 1);
+$ordem = $_GET['ordem'] ?? 'nome';
+echo "Olá, $nome! Página $pagina, ordem: $ordem";</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/06-ex2" data-titulo="Exercício 2 · Validando o formulário de cliente" data-post='{"nome":"  ","email":"ana@","idade":"abc"}'>
+  <p class="php-enunciado">Crie <code>validarCliente(array $dados): array</code>, que devolve um array de erros no formato <code>campo =&gt; mensagem</code> (vazio se estiver tudo certo):<br>
+  <code>nome</code>: obrigatório (não pode ser vazio nem só espaços);<br>
+  <code>email</code>: obrigatório e válido (<code>FILTER_VALIDATE_EMAIL</code>);<br>
+  <code>idade</code>: opcional, mas se vier preenchida deve ser inteiro de 0 a 130.<br>
+  O código já chama a função com o <code>$_POST</code> simulado e mostra os erros.</p>
+  <textarea class="php-codigo"><?php
+function validarCliente(array $dados): array {
+    $erros = [];
+    // suas validações aqui
+    return $erros;
+}
+
+$erros = validarCliente($_POST);
+print_r($erros);</textarea>
+  <script type="text/x-php" class="php-testes">
+$e = validarCliente($_POST);
+confere(isset($e['nome']), 'Nome só com espaços deveria dar erro em "nome". Use trim.');
+confere(isset($e['email']), '"ana@" deveria dar erro em "email".');
+confere(isset($e['idade']), 'Idade "abc" deveria dar erro em "idade".');
+confere(validarCliente(['nome' => 'Ana', 'email' => 'ana@exemplo.com']) === [], 'Nome e e-mail válidos, sem idade, deveriam passar sem erros (idade é opcional).');
+confere(validarCliente(['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'idade' => '']) === [], 'Idade vazia ("") também é aceita: o campo é opcional.');
+confere(validarCliente(['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'idade' => '0']) === [], 'Idade "0" é válida (cuidado com empty("0")!).');
+confere(array_keys(validarCliente(['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'idade' => '131'])) === ['idade'], 'Idade 131 deveria dar erro só em "idade".');
+confere(array_keys(validarCliente([])) === ['nome', 'email'], 'Sem nenhum dado, deveriam aparecer os erros de nome e email (sem avisos de chave inexistente).');
+  </script>
+  <details><summary>Dica</summary><p>Para a idade: <code>$idade = trim($dados['idade'] ?? '');</code> e só valide se <code>$idade !== ''</code>. Use <code>filter_var($idade, FILTER_VALIDATE_INT, ['options' =&gt; ['min_range' =&gt; 0, 'max_range' =&gt; 130]]) === false</code>. Repare no <code>=== false</code>: a idade 0 é válida, e <code>0 == false</code>!</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+function validarCliente(array $dados): array {
+    $erros = [];
+    if (trim($dados['nome'] ?? '') === '') {
+        $erros['nome'] = 'Informe o nome.';
+    }
+    if (filter_var(trim($dados['email'] ?? ''), FILTER_VALIDATE_EMAIL) === false) {
+        $erros['email'] = 'Informe um e-mail válido.';
+    }
+    $idade = trim($dados['idade'] ?? '');
+    if ($idade !== '') {
+        $ok = filter_var($idade, FILTER_VALIDATE_INT, [
+            'options' =&gt; ['min_range' =&gt; 0, 'max_range' =&gt; 130],
+        ]);
+        if ($ok === false) {
+            $erros['idade'] = 'Idade deve ser um número de 0 a 130.';
+        }
+    }
+    return $erros;
+}
+
+$erros = validarCliente($_POST);
+print_r($erros);</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/06-ex3" data-titulo="Exercício 3 · Endpoint de produto com status HTTP" data-get='{"id":"99"}'>
+  <p class="php-enunciado">Complete o endpoint que busca um produto pelo <code>id</code> da URL e responde JSON:<br>
+  id ausente ou não inteiro → status <code>400</code> e <code>{"erro":"id inválido"}</code>;<br>
+  id inexistente → status <code>404</code> e <code>{"erro":"produto não encontrado"}</code>;<br>
+  encontrado → status <code>200</code> e o produto.<br>
+  A URL simulada pede o id 99, que não existe. Implemente a função <code>responder</code> (status + JSON com <code>JSON_UNESCAPED_UNICODE</code>) e use-a nos três casos.</p>
+  <textarea class="php-codigo"><?php
+header('Content-Type: application/json; charset=utf-8');
+
+$produtos = [
+    7 => ['id' => 7, 'nome' => 'Teclado', 'preco' => 120.0],
+    8 => ['id' => 8, 'nome' => 'Mouse', 'preco' => 49.5],
+];
+
+function responder(int $status, array $dados): void {
+    // defina o status e escreva o JSON
+}
+
+$id = filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT);
+echo json_encode($produtos[$id]);</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(http_response_code() === 404, 'O status HTTP deveria ser 404, mas está ' . var_export(http_response_code(), true) . '. Use http_response_code() dentro de responder.');
+confere(json_decode(trim($saida), true) === ['erro' => 'produto não encontrado'], 'O corpo deveria ser {"erro":"produto não encontrado"}. Sua saída: ' . trim($saida));
+confere(str_contains($saida, 'não'), 'Use JSON_UNESCAPED_UNICODE para os acentos saírem legíveis.');
+ob_start(); responder(201, ['ok' => true]); $s = ob_get_clean();
+confere(http_response_code() === 201 && trim($s) === '{"ok":true}', 'responder(201, [...]) deveria definir o status 201 e escrever o JSON.');
+confere(in_array('Content-Type: application/json; charset=utf-8', headers_list(), true), 'Mantenha o header Content-Type de JSON.');
+  </script>
+  <details><summary>Dica</summary><p>A ordem dos testes importa: primeiro <code>if ($id === false) { responder(400, ...); }</code>, depois <code>elseif (!isset($produtos[$id])) { responder(404, ...); }</code> e por fim <code>else { responder(200, $produtos[$id]); }</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+header('Content-Type: application/json; charset=utf-8');
+
+$produtos = [
+    7 =&gt; ['id' =&gt; 7, 'nome' =&gt; 'Teclado', 'preco' =&gt; 120.0],
+    8 =&gt; ['id' =&gt; 8, 'nome' =&gt; 'Mouse', 'preco' =&gt; 49.5],
+];
+
+function responder(int $status, array $dados): void {
+    http_response_code($status);
+    echo json_encode($dados, JSON_UNESCAPED_UNICODE);
+}
+
+$id = filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT);
+if ($id === false) {
+    responder(400, ['erro' =&gt; 'id inválido']);
+} elseif (!isset($produtos[$id])) {
+    responder(404, ['erro' =&gt; 'produto não encontrado']);
+} else {
+    responder(200, $produtos[$id]);
+}</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/06-ex4" data-titulo="Exercício 4 · Endpoint por ação com switch" data-get='{"acao":"criar"}' data-post='{"titulo":"Impressora sem toner"}'>
+  <p class="php-enunciado">Implemente <code>tratar(string $acao, array $get, array $post, array $chamados): array</code>, que devolve <code>['status' =&gt; código, 'corpo' =&gt; array]</code>. Use <code>switch</code> na ação:<br>
+  <code>listar</code> → 200, <code>['dados' =&gt; $chamados]</code>;<br>
+  <code>criar</code> → título vazio: 422, <code>['erros' =&gt; ['titulo' =&gt; 'Informe o título.']]</code>; senão 201, <code>['dados' =&gt; novo]</code>, onde o novo tem <code>id</code> = maior id + 1, o <code>titulo</code> (sem espaços nas pontas) e <code>status</code> = <code>aberto</code>;<br>
+  <code>excluir</code> → id de <code>$get['id']</code>; se não existir: 404, <code>['erro' =&gt; 'Chamado não encontrado']</code>; senão 200, <code>['ok' =&gt; true]</code>;<br>
+  qualquer outra → 400, <code>['erro' =&gt; 'Ação inválida']</code>.<br>
+  O fim do código já chama <code>tratar</code> com a requisição simulada e responde. Separar a lógica (que devolve dados) da saída (que escreve) facilita testar: é a ideia por trás dos controllers da aula 13.</p>
+  <textarea class="php-codigo"><?php
+$chamados = [
+    ['id' => 1, 'titulo' => 'Sem internet', 'status' => 'aberto'],
+    ['id' => 2, 'titulo' => 'Troca de senha', 'status' => 'fechado'],
+];
+
+function tratar(string $acao, array $get, array $post, array $chamados): array {
+    switch ($acao) {
+        case 'listar':
+            return ['status' => 200, 'corpo' => ['dados' => $chamados]];
+        // complete os outros casos
+    }
+}
+
+$r = tratar($_GET['acao'] ?? '', $_GET, $_POST, $chamados);
+header('Content-Type: application/json; charset=utf-8');
+http_response_code($r['status']);
+echo json_encode($r['corpo'], JSON_UNESCAPED_UNICODE);</textarea>
+  <script type="text/x-php" class="php-testes">
+$base = [['id' => 1, 'titulo' => 'A', 'status' => 'aberto'], ['id' => 5, 'titulo' => 'B', 'status' => 'fechado']];
+confere(preg_match('/\bswitch\s*\(/', $__codigo) === 1, 'Use switch na ação.');
+confere(tratar('listar', [], [], $base) === ['status' => 200, 'corpo' => ['dados' => $base]], 'listar deveria devolver status 200 e a lista em "dados".');
+$c = tratar('criar', [], ['titulo' => '  Impressora sem toner  '], $base);
+confere(($c['status'] ?? null) === 201, 'criar com título deveria devolver status 201.');
+confere(($c['corpo']['dados'] ?? null) === ['id' => 6, 'titulo' => 'Impressora sem toner', 'status' => 'aberto'], 'O novo chamado deveria ter id 6 (maior id 5 + 1), título sem espaços nas pontas e status aberto. Dica: max(array_column($chamados, "id")).');
+confere(tratar('criar', [], ['titulo' => '   '], $base) === ['status' => 422, 'corpo' => ['erros' => ['titulo' => 'Informe o título.']]], 'criar sem título deveria devolver 422 com erros.titulo.');
+confere(tratar('criar', [], [], $base)['status'] === 422, 'criar sem o campo titulo deveria devolver 422 (sem aviso de chave inexistente).');
+confere(tratar('excluir', ['id' => '5'], [], $base) === ['status' => 200, 'corpo' => ['ok' => true]], 'excluir com id existente (5) deveria devolver 200 e ok true. Lembre que $get["id"] é a string "5".');
+confere(tratar('excluir', ['id' => '9'], [], $base) === ['status' => 404, 'corpo' => ['erro' => 'Chamado não encontrado']], 'excluir com id inexistente deveria devolver 404.');
+confere(tratar('apagar_tudo', [], [], $base) === ['status' => 400, 'corpo' => ['erro' => 'Ação inválida']], 'Uma ação desconhecida deveria cair no default: 400.');
+confere(http_response_code() === 201 && str_contains($saida, '"id":3'), 'A requisição simulada (criar) deveria responder 201 com o chamado de id 3.');
+  </script>
+  <details><summary>Dica</summary><p>No <code>criar</code>: <code>$titulo = trim($post['titulo'] ?? '');</code> e <code>$novoId = max(array_column($chamados, 'id')) + 1;</code>. No <code>excluir</code>: <code>$id = (int) ($get['id'] ?? 0);</code> e <code>in_array($id, array_column($chamados, 'id'), true)</code>. Como cada <code>case</code> termina em <code>return</code>, não precisa de <code>break</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$chamados = [
+    ['id' =&gt; 1, 'titulo' =&gt; 'Sem internet', 'status' =&gt; 'aberto'],
+    ['id' =&gt; 2, 'titulo' =&gt; 'Troca de senha', 'status' =&gt; 'fechado'],
+];
+
+function tratar(string $acao, array $get, array $post, array $chamados): array {
+    switch ($acao) {
+        case 'listar':
+            return ['status' =&gt; 200, 'corpo' =&gt; ['dados' =&gt; $chamados]];
+        case 'criar':
+            $titulo = trim($post['titulo'] ?? '');
+            if ($titulo === '') {
+                return ['status' =&gt; 422, 'corpo' =&gt; ['erros' =&gt; ['titulo' =&gt; 'Informe o título.']]];
+            }
+            $novo = [
+                'id' =&gt; max(array_column($chamados, 'id')) + 1,
+                'titulo' =&gt; $titulo,
+                'status' =&gt; 'aberto',
+            ];
+            return ['status' =&gt; 201, 'corpo' =&gt; ['dados' =&gt; $novo]];
+        case 'excluir':
+            $id = (int) ($get['id'] ?? 0);
+            if (!in_array($id, array_column($chamados, 'id'), true)) {
+                return ['status' =&gt; 404, 'corpo' =&gt; ['erro' =&gt; 'Chamado não encontrado']];
+            }
+            return ['status' =&gt; 200, 'corpo' =&gt; ['ok' =&gt; true]];
+        default:
+            return ['status' =&gt; 400, 'corpo' =&gt; ['erro' =&gt; 'Ação inválida']];
+    }
+}
+
+$r = tratar($_GET['acao'] ?? '', $_GET, $_POST, $chamados);
+header('Content-Type: application/json; charset=utf-8');
+http_response_code($r['status']);
+echo json_encode($r['corpo'], JSON_UNESCAPED_UNICODE);</code></pre></details>
+</div>
+
+<div class="atividade" data-id="php-web/06-at1"><b>Atividade no computador · Uma página que conversa com seu PHP via fetch()</b>
+<p>Numa pasta nova (por exemplo <code>api-chamados</code>), crie dois arquivos.</p>
+<p><b>api.php</b> (os dados ficam num arquivo JSON, só para estudo; na aula 8 você troca por um banco):</p>
+<pre><code>&lt;?php
+header('Content-Type: application/json; charset=utf-8');
+$arquivo = __DIR__ . '/chamados.json';
+$chamados = file_exists($arquivo) ? json_decode(file_get_contents($arquivo), true) : [];
+
+function responder(int $status, array $dados): void {
+    http_response_code($status);
+    echo json_encode($dados, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+switch ($_GET['acao'] ?? '') {
+    case 'listar':
+        responder(200, ['dados' =&gt; $chamados]);
+    case 'criar':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            responder(405, ['erro' =&gt; 'Use POST']);
+        }
+        $titulo = trim($_POST['titulo'] ?? '');
+        if ($titulo === '') {
+            responder(422, ['erros' =&gt; ['titulo' =&gt; 'Informe o título.']]);
+        }
+        $ids = array_column($chamados, 'id');
+        $novo = ['id' =&gt; $ids ? max($ids) + 1 : 1, 'titulo' =&gt; $titulo];
+        $chamados[] = $novo;
+        file_put_contents($arquivo, json_encode($chamados, JSON_UNESCAPED_UNICODE));
+        responder(201, ['dados' =&gt; $novo]);
+    default:
+        responder(400, ['erro' =&gt; 'Ação inválida']);
+}</code></pre>
+<p><b>index.html</b>:</p>
+<pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="pt-BR"&gt;&lt;meta charset="utf-8"&gt;
+&lt;h1&gt;Chamados&lt;/h1&gt;
+&lt;form id="f"&gt;&lt;input name="titulo" placeholder="Título"&gt; &lt;button&gt;Abrir chamado&lt;/button&gt;&lt;/form&gt;
+&lt;p id="msg"&gt;&lt;/p&gt;
+&lt;ul id="lista"&gt;&lt;/ul&gt;
+&lt;script&gt;
+async function carregar() {
+  const resp = await fetch('api.php?acao=listar');
+  const json = await resp.json();
+  document.getElementById('lista').innerHTML = '';
+  for (const c of json.dados) {
+    const li = document.createElement('li');
+    li.textContent = `#${c.id} ${c.titulo}`;   // textContent: nunca innerHTML com dados do usuário
+    document.getElementById('lista').append(li);
+  }
+}
+document.getElementById('f').onsubmit = async (e) =&gt; {
+  e.preventDefault();
+  const resp = await fetch('api.php?acao=criar', { method: 'POST', body: new FormData(e.target) });
+  const json = await resp.json();
+  document.getElementById('msg').textContent = resp.ok ? 'Criado!' : `Erro ${resp.status}: ${JSON.stringify(json)}`;
+  carregar();
+};
+carregar();
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+<ol>
+  <li>Na pasta, rode <code>php -S localhost:8000</code> e abra <code>http://localhost:8000</code>.</li>
+  <li>Crie dois chamados. <b>Você deve ver</b> “Criado!” e a lista crescer sem recarregar a página. Um arquivo <code>chamados.json</code> aparece na pasta.</li>
+  <li>Envie com o título vazio. <b>Você deve ver</b> <code>Erro 422: {"erros":{"titulo":"Informe o título."}}</code>.</li>
+  <li>Abra o DevTools (<kbd>F12</kbd>) → aba <b>Rede</b> e clique numa requisição <code>api.php</code>: confira o método, o status e a resposta JSON.</li>
+  <li>Abra direto <code>http://localhost:8000/api.php?acao=criar</code> no navegador. <b>Você deve ver</b> <code>{"erro":"Use POST"}</code> (status 405). E <code>?acao=xyz</code> devolve 400.</li>
+  <li>Extra: no terminal, <code>curl -i -X POST -d "titulo=Pelo curl" "http://localhost:8000/api.php?acao=criar"</code>. O <code>-i</code> mostra o status e os cabeçalhos.</li>
+</ol></div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=tZf2mIAXTLw" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/tZf2mIAXTLw/hqdefault.jpg" alt="" loading="lazy"><span>Obtendo dados de formulários com PHP (parte 1)<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=V_arCVEUCfI" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/V_arCVEUCfI/hqdefault.jpg" alt="" loading="lazy"><span>COMO usar o FETCH() do JAVASCRIPT para conectar com API em PHP<small>Arthur Rogado Reis · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://www.php.net/manual/pt_BR/language.variables.superglobals.php" target="_blank" rel="noopener">Superglobais (manual oficial do PHP, em português)</a></li>
+  <li><a href="https://www.php.net/manual/pt_BR/function.filter-var.php" target="_blank" rel="noopener">filter_var (manual oficial)</a></li>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Status" target="_blank" rel="noopener">Códigos de status HTTP (MDN, em português)</a> e <a href="https://developer.mozilla.org/pt-BR/docs/Web/API/Fetch_API/Using_Fetch" target="_blank" rel="noopener">Usando Fetch (MDN)</a></li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="Tudo que chega pela requisição é string (ou array). É preciso converter, por exemplo com (int).">
+  <div class="q">1. Na URL <code>?pagina=2</code>, qual o tipo de <code>$_GET['pagina']</code>?</div>
+  <button class="op">int, porque o valor é um número</button>
+  <button class="op">float, porque pode ter casas decimais</button>
+  <button class="op">string, como tudo que vem da requisição</button>
+  <button class="op">null, até ser validado com filter_var</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Qualquer pessoa consegue enviar requisições sem passar pela página. Só a validação no servidor protege.">
+  <div class="q">2. O formulário já valida no JavaScript. Precisa validar no PHP?</div>
+  <button class="op">Sim: dá para enviar dados sem passar pela página</button>
+  <button class="op">Não: o navegador impede dados inválidos</button>
+  <button class="op">Só se o site não usar HTTPS para enviar</button>
+  <button class="op">Só quando o método for GET e não POST</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="422 indica que o pedido foi entendido mas os dados não passaram na validação; 201 é criado; 404 não encontrado.">
+  <div class="q">3. O usuário enviou o formulário com o e-mail inválido. Qual status responder?</div>
+  <button class="op">201, porque o pedido chegou ao servidor</button>
+  <button class="op">404, porque o e-mail não foi encontrado</button>
+  <button class="op">500, porque aconteceu um erro no servidor</button>
+  <button class="op">422, porque os dados não passaram na validação</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Cabeçalhos e status vão antes do corpo. Depois que algo foi escrito, é tarde para mudá-los.">
+  <div class="q">4. O que causa o aviso “headers already sent”?</div>
+  <button class="op">Chamar json_encode antes de header()</button>
+  <button class="op">Escrever algo na saída antes de header()</button>
+  <button class="op">Usar http_response_code mais de uma vez</button>
+  <button class="op">Esquecer o charset no Content-Type</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Quando o corpo é JSON, ele não é decodificado em $_POST. Leia php://input e use json_decode.">
+  <div class="q">5. O JavaScript enviou JSON no corpo da requisição. Onde o PHP lê os dados?</div>
+  <button class="op">Em $_POST, que já vem decodificado</button>
+  <button class="op">Em $_GET, junto da query string</button>
+  <button class="op">Em php://input, com json_decode</button>
+  <button class="op">Em $_SERVER['REQUEST_METHOD']</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/php.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

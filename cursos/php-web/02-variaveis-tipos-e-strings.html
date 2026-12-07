@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Variáveis, tipos, strings e constantes · PHP para sistemas web</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">PHP para sistemas web · Aula 2 de 15</p>
+  <h1>Variáveis, tipos, strings e constantes</h1>
+  <p class="lead">Nesta aula você vai guardar dados em variáveis, conhecer os tipos do PHP, montar textos com aspas, interpolação e concatenação, usar as funções de texto mais comuns do dia a dia e inspecionar valores com <code>var_dump</code>.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#variaveis">Variáveis: caixas com etiqueta e <code>$</code></a></li>
+    <li><a href="#tipos">Os tipos do PHP e o <code>var_dump</code></a></li>
+    <li><a href="#aspas">Aspas simples, aspas duplas e concatenação</a></li>
+    <li><a href="#funcoes">Funções de texto do dia a dia</a></li>
+    <li><a href="#numeros">Formatando números e textos: <code>number_format</code> e <code>sprintf</code></a></li>
+    <li><a href="#constantes">Constantes: <code>define</code> e <code>const</code></a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="variaveis">1. Variáveis: caixas com etiqueta e <code>$</code></h2>
+<p>Na aula 1 você escreveu textos fixos. Num sistema real, os valores mudam: o nome do cliente, o número de chamados, o preço do produto. Para isso existem as <b>variáveis</b>: nomes que guardam um valor.</p>
+<pre><code>&lt;?php
+$nome = "Ana";
+$chamadosAbertos = 3;
+echo $nome;            // Ana
+$chamadosAbertos = 4;  // trocou o valor
+echo $chamadosAbertos; // 4</code></pre>
+<ul>
+  <li>Toda variável começa com <b><code>$</code></b>.</li>
+  <li>O sinal <code>=</code> significa “guarde este valor”, não “é igual”.</li>
+  <li>O nome diferencia maiúsculas: <code>$nome</code> e <code>$Nome</code> são variáveis diferentes.</li>
+  <li>Use nomes que dizem o que guardam: <code>$totalPedido</code> é melhor que <code>$t</code>. Em PHP, os dois estilos comuns são <code>$totalPedido</code> (camelCase) e <code>$total_pedido</code> (snake_case). Siga o padrão do projeto em que estiver.</li>
+</ul>
+
+<div class="analogia"><b>Analogia</b>
+Uma variável é uma caixa com etiqueta. A etiqueta é o nome (<code>$nome</code>), o conteúdo é o valor (<code>"Ana"</code>). Você pode trocar o conteúdo quando quiser, mas a etiqueta continua a mesma.</div>
+
+<h2 id="tipos">2. Os tipos do PHP e o <code>var_dump</code></h2>
+<p>Todo valor tem um <b>tipo</b>, que diz que tipo de dado ele é:</p>
+<table>
+  <tr><th>Tipo</th><th>Exemplo</th><th>Para quê</th></tr>
+  <tr><td><code>int</code> (inteiro)</td><td><code>42</code>, <code>-7</code></td><td>quantidades, ids</td></tr>
+  <tr><td><code>float</code> (decimal)</td><td><code>19.90</code></td><td>preços, médias (com ponto, não vírgula)</td></tr>
+  <tr><td><code>string</code> (texto)</td><td><code>"Ana"</code>, <code>'SP'</code></td><td>nomes, e-mails, qualquer texto</td></tr>
+  <tr><td><code>bool</code> (lógico)</td><td><code>true</code>, <code>false</code></td><td>sim/não: ativo, pago, logado</td></tr>
+  <tr><td><code>null</code></td><td><code>null</code></td><td>“sem valor”, por exemplo um campo não preenchido</td></tr>
+  <tr><td><code>array</code></td><td><code>[1, 2, 3]</code></td><td>listas e registros (aula 3)</td></tr>
+</table>
+<p>O PHP é uma linguagem de <b>tipagem dinâmica</b>: você não declara o tipo da variável, ele é deduzido pelo valor. Para descobrir o tipo e o valor exatos, use <code>var_dump</code>, a ferramenta de investigação mais usada em PHP:</p>
+
+<div class="php" data-id="php-web/02-demo" data-titulo="Experimente">
+  <p class="php-enunciado">Rode e observe o que <code>var_dump</code> mostra para cada valor. Repare em <code>string(6) "ação"</code>: são 4 letras, mas 6 <b>bytes</b>, porque letras acentuadas ocupam 2 bytes em UTF-8.</p>
+  <textarea class="php-codigo"><?php
+var_dump(42);
+var_dump(19.90);
+var_dump("ação");
+var_dump(true);
+var_dump(null);
+var_dump("10" + 5);  // o PHP converte "10" em número
+var_dump((int) "42"); // conversão explícita (cast)</textarea>
+</div>
+
+<div class="armadilha"><b>Armadilha: texto que vira número</b>
+O PHP converte tipos sozinho quando faz conta: <code>"10" + 5</code> dá <code>15</code>. Isso ajuda, mas engana. Dados que chegam de formulários e URLs são <b>sempre strings</b>, mesmo quando parecem números.
+<ul style="margin:.3rem 0 0">
+  <li><b>PHP 7.4:</b> <code>"abc" + 1</code> dá <code>1</code> com um simples aviso (warning).</li>
+  <li><b>PHP 8:</b> <code>"abc" + 1</code> gera um erro <code>TypeError</code> e o script para. <code>"5 maçãs" + 1</code> ainda dá <code>6</code>, com aviso.</li>
+</ul>
+Na migração de 7.4 para 8, contas com textos “sujos” que antes passavam em silêncio começam a quebrar. Valide a entrada (aula 6) antes de calcular.</div>
+
+<h2 id="aspas">3. Aspas simples, aspas duplas e concatenação</h2>
+<p>Strings podem usar aspas simples ou duplas, e a diferença importa:</p>
+<ul>
+  <li><b>Aspas duplas</b> fazem <b>interpolação</b>: trocam as variáveis pelo valor. Também entendem <code>\n</code> (quebra de linha) e <code>\t</code> (tabulação).</li>
+  <li><b>Aspas simples</b> mostram tudo ao pé da letra: <code>$nome</code> sai como <code>$nome</code>, e <code>\n</code> sai como barra e n.</li>
+</ul>
+<p>Para juntar textos, o PHP usa o <b>ponto</b> <code>.</code> (operador de <b>concatenação</b>). Em JavaScript e Python é o <code>+</code>; em PHP, <code>+</code> é só para números.</p>
+<figure>
+  <img src="assets/02-aspas.svg" alt="Três exemplos com $nome valendo Ana: 'Olá, $nome' com aspas simples resulta no texto literal Olá, $nome. &quot;Olá, $nome&quot; com aspas duplas resulta em Olá, Ana. 'Olá, ' . $nome com concatenação resulta em Olá, Ana.">
+  <figcaption>Aspas simples não trocam variáveis; aspas duplas trocam; o ponto junta pedaços.</figcaption>
+</figure>
+<pre><code>&lt;?php
+$nome = "Ana";
+$qtd = 3;
+echo "Olá, $nome! Você tem $qtd chamados.\n";        // interpolação
+echo 'Olá, ' . $nome . '! Você tem ' . $qtd . " chamados.\n"; // concatenação
+echo "Total: {$qtd}0 itens\n";  // chaves separam a variável do texto colado: Total: 30 itens
+$msg = "Bom dia";
+$msg .= ", $nome";               // .= acrescenta no fim: "Bom dia, Ana"</code></pre>
+
+<div class="ideia"><b>Ideia central</b>
+Aspas duplas: o PHP <b>lê</b> o texto e troca variáveis. Aspas simples: o PHP <b>copia</b> o texto. Ponto: <b>junta</b> textos. Muitos projetos preferem aspas simples por padrão e duplas só quando há interpolação ou <code>\n</code>.</div>
+
+<h2 id="funcoes">4. Funções de texto do dia a dia</h2>
+<p>Uma <b>função</b> é um comando pronto que recebe valores entre parênteses e devolve um resultado. O PHP tem dezenas para texto. Estas são as que você mais vai usar:</p>
+<table>
+  <tr><th>Função</th><th>Exemplo</th><th>Resultado</th></tr>
+  <tr><td><code>strlen</code> (tamanho)</td><td><code>strlen("Recife")</code></td><td><code>6</code></td></tr>
+  <tr><td><code>strtoupper</code> / <code>strtolower</code></td><td><code>strtolower("ANA@X.COM")</code></td><td><code>"ana@x.com"</code></td></tr>
+  <tr><td><code>trim</code> (tira espaços das pontas)</td><td><code>trim("  ana  ")</code></td><td><code>"ana"</code></td></tr>
+  <tr><td><code>str_replace</code> (troca)</td><td><code>str_replace(".", "", "123.456.789")</code></td><td><code>"123456789"</code></td></tr>
+  <tr><td><code>substr</code> (pedaço)</td><td><code>substr("CH-2024-001", 3, 4)</code></td><td><code>"2024"</code> (começa na posição 3, pega 4)</td></tr>
+  <tr><td><code>explode</code> (quebra em lista)</td><td><code>explode(";", "a;b;c")</code></td><td><code>["a", "b", "c"]</code></td></tr>
+  <tr><td><code>implode</code> (junta lista)</td><td><code>implode(", ", ["a", "b"])</code></td><td><code>"a, b"</code></td></tr>
+  <tr><td><code>str_contains</code> (PHP 8+)</td><td><code>str_contains("ana@x.com", "@")</code></td><td><code>true</code></td></tr>
+</table>
+<p>As posições em <code>substr</code> começam em <b>0</b>: em <code>"CH-2024"</code>, o <code>C</code> está na posição 0. Uma posição negativa conta do fim: <code>substr("arquivo.pdf", -3)</code> dá <code>"pdf"</code>.</p>
+
+<div class="armadilha"><b>Armadilhas com acentos e versões</b>
+<ul style="margin:.3rem 0 0">
+  <li><code>strlen</code> conta <b>bytes</b>, não letras: <code>strlen("ação")</code> é 6. E <code>strtoupper("ação")</code> não converte as letras acentuadas. Para textos com acento, use as versões <code>mb_</code>: <code>mb_strlen</code>, <code>mb_strtoupper</code>, <code>mb_substr</code> (extensão <b>mbstring</b>, instalada na maioria dos servidores; ela não está disponível nos exercícios desta página).</li>
+  <li><code>str_contains</code>, <code>str_starts_with</code> e <code>str_ends_with</code> só existem a partir do <b>PHP 8</b>. Em código 7.4 você vai ver <code>strpos($texto, "@") !== false</code> fazendo o mesmo papel.</li>
+</ul></div>
+
+<h2 id="numeros">5. Formatando números e textos: <code>number_format</code> e <code>sprintf</code></h2>
+<p>O PHP guarda <code>1234.5</code>, mas o usuário brasileiro espera ver <code>1.234,50</code>. Quem resolve é <code>number_format(numero, casas, separador_decimal, separador_milhar)</code>:</p>
+<pre><code>&lt;?php
+echo number_format(1234.5, 2, ',', '.');  // 1.234,50
+echo number_format(1234.5);               // 1,235 (padrão americano, sem casas)</code></pre>
+<p>Já <code>sprintf</code> monta um texto a partir de um <b>molde</b>, com marcadores que começam com <code>%</code>:</p>
+<pre><code>&lt;?php
+echo sprintf("Chamado %d: %s", 42, "Sem internet"); // Chamado 42: Sem internet
+echo sprintf("%05d", 42);    // 00042  (5 dígitos, completando com zeros)
+echo sprintf("%.2f", 3.14159); // 3.14 (2 casas decimais)</code></pre>
+<p><code>%d</code> é para inteiro, <code>%s</code> para string e <code>%.2f</code> para decimal com 2 casas. A função <code>printf</code> faz o mesmo, mas já escreve na tela.</p>
+
+<h2 id="constantes">6. Constantes: <code>define</code> e <code>const</code></h2>
+<p>Uma <b>constante</b> é um valor que não muda durante a execução: a taxa de um imposto, o nome do sistema, um limite. Ela não usa <code>$</code> e, por convenção, é escrita em MAIÚSCULAS.</p>
+<pre><code>&lt;?php
+define('NOME_SISTEMA', 'Central de Chamados'); // jeito antigo, funciona em qualquer lugar
+const LIMITE_POR_PAGINA = 20;                 // jeito mais moderno, no topo do arquivo
+echo NOME_SISTEMA;
+echo LIMITE_POR_PAGINA * 2;  // 40</code></pre>
+<p>Você vai encontrar <code>define</code> em todo código legado, muitas vezes num arquivo de configuração. <code>const</code> é o mesmo recurso usado também dentro de classes (aula 10). O PHP já traz várias constantes prontas, como <code>PHP_VERSION</code> e <code>PHP_EOL</code> (quebra de linha).</p>
+
+<h2 id="praticar">7. Pratique</h2>
+
+<div class="php" data-id="php-web/02-ex1" data-titulo="Exercício 1 · Conserte as aspas">
+  <p class="php-enunciado">O código deveria escrever <code>Ana tem 3 chamados abertos.</code>, mas escreve os nomes das variáveis. Corrija a linha do <code>echo</code> (sem mudar as variáveis).</p>
+  <textarea class="php-codigo"><?php
+$nome = "Ana";
+$chamados = 3;
+echo '$nome tem $chamados chamados abertos.';</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(!str_contains($saida, '$'), 'Ainda aparece um $ na saída: as variáveis não foram trocadas pelos valores.');
+confere(trim($saida) === 'Ana tem 3 chamados abertos.', 'A saída deveria ser exatamente: Ana tem 3 chamados abertos.');
+  </script>
+  <details><summary>Dica</summary><p>Aspas simples não fazem interpolação. Troque por aspas duplas, ou use concatenação com ponto.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$nome = "Ana";
+$chamados = 3;
+echo "$nome tem $chamados chamados abertos.";</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/02-ex2" data-titulo="Exercício 2 · Limpe o e-mail digitado">
+  <p class="php-enunciado">Usuários digitam e-mails com espaços e maiúsculas. A partir de <code>$entrada</code>, crie:<br>
+  <code>$email</code>: sem espaços nas pontas e todo em minúsculas (<code>ana.silva@exemplo.com</code>);<br>
+  <code>$usuario</code>: a parte antes do <code>@</code> (<code>ana.silva</code>). Use <code>explode</code> no <code>$email</code> e pegue o primeiro pedaço com <code>[0]</code>.</p>
+  <textarea class="php-codigo"><?php
+$entrada = "  Ana.Silva@Exemplo.COM  ";
+$email = $entrada;   // corrija aqui
+$usuario = "";       // e aqui
+echo "$email\n$usuario";</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(isset($email) && is_string($email), 'Crie a variável $email.');
+confere($email === trim($email), '$email ainda tem espaços nas pontas. Use trim.');
+confere($email === 'ana.silva@exemplo.com', '$email deveria ser ana.silva@exemplo.com (use trim e strtolower).');
+confere($usuario === 'ana.silva', '$usuario deveria ser ana.silva (explode no @ e pegue o item [0]).');
+  </script>
+  <details><summary>Dica</summary><p>Dá para combinar funções: <code>strtolower(trim($entrada))</code>. Depois, <code>explode("@", $email)</code> devolve uma lista com 2 pedaços; o primeiro é <code>[0]</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$entrada = "  Ana.Silva@Exemplo.COM  ";
+$email = strtolower(trim($entrada));
+$usuario = explode("@", $email)[0];
+echo "$email\n$usuario";</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/02-ex3" data-titulo="Exercício 3 · Total no formato brasileiro">
+  <p class="php-enunciado">Calcule o total de um pedido (<code>$preco</code> vezes <code>$quantidade</code>) e escreva exatamente <code>Total: R$ 3.703,50</code>. Guarde o total numérico em <code>$total</code> e use <code>number_format</code> para formatar.</p>
+  <textarea class="php-codigo"><?php
+$preco = 1234.5;
+$quantidade = 3;
+// calcule $total e escreva no formato brasileiro
+</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(isset($total), 'Crie a variável $total.');
+confere(abs($total - 3703.5) < 0.001, '$total deveria valer 3703.5 (preço vezes quantidade).');
+confere(trim($saida) === 'Total: R$ 3.703,50', 'A saída deveria ser exatamente: Total: R$ 3.703,50');
+  </script>
+  <details><summary>Dica</summary><p><code>number_format($total, 2, ',', '.')</code> devolve <code>3.703,50</code>. Junte com <code>"Total: R$ "</code> usando o ponto.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$preco = 1234.5;
+$quantidade = 3;
+$total = $preco * $quantidade;
+echo "Total: R$ " . number_format($total, 2, ',', '.');</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/02-ex4" data-titulo="Exercício 4 · Código do chamado com constante">
+  <p class="php-enunciado">Crie a constante <code>PREFIXO</code> com o valor <code>CH</code> (use <code>const</code> ou <code>define</code>). Depois monte <code>$codigo</code> no formato <code>CH-00042</code> a partir de <code>$id</code>, usando <code>sprintf</code> com <code>%05d</code>, e escreva o código.</p>
+  <textarea class="php-codigo"><?php
+$id = 42;
+// crie a constante PREFIXO
+// monte $codigo com sprintf
+</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(defined('PREFIXO'), 'A constante PREFIXO não foi criada.');
+confere(PREFIXO === 'CH', 'PREFIXO deveria valer CH.');
+confere(isset($codigo), 'Crie a variável $codigo.');
+confere($codigo === 'CH-00042', '$codigo deveria ser CH-00042, mas está: ' . $codigo);
+confere(trim($saida) === 'CH-00042', 'Escreva o código com echo.');
+  </script>
+  <details><summary>Dica</summary><p>O molde pode ter vários marcadores: <code>sprintf('%s-%05d', PREFIXO, $id)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$id = 42;
+const PREFIXO = 'CH';
+$codigo = sprintf('%s-%05d', PREFIXO, $id);
+echo $codigo;</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/02-ex5" data-titulo="Exercício 5 · Lendo uma linha de arquivo CSV">
+  <p class="php-enunciado">Sistemas antigos trocam dados em linhas de texto separadas por ponto e vírgula. A partir de <code>$linha</code>, escreva exatamente:<br>
+  <code>Cliente: ANA PEREIRA</code><br><code>Telefone: 81999990000</code><br><code>Cidade: Recife/PE</code><br>
+  O nome sai em maiúsculas, o telefone sem parênteses, espaço e hífen (use <code>str_replace</code> com uma lista: <code>str_replace(['(', ')', ' ', '-'], '', $tel)</code>) e cidade/UF juntas com <code>/</code> (use <code>implode</code>).</p>
+  <textarea class="php-codigo"><?php
+$linha = "Ana Pereira;(81) 99999-0000;Recife;PE";
+$partes = explode(";", $linha);
+// $partes[0] é o nome, [1] o telefone, [2] a cidade, [3] a UF
+</textarea>
+  <script type="text/x-php" class="php-testes">
+$l = array_map('trim', explode("\n", trim($saida)));
+confere(count($l) === 3, 'A saída deveria ter 3 linhas, mas tem ' . count($l) . '. Use "\n" para quebrar linha.');
+confere($l[0] === 'Cliente: ANA PEREIRA', 'Linha 1 deveria ser: Cliente: ANA PEREIRA');
+confere($l[1] === 'Telefone: 81999990000', 'Linha 2 deveria ser: Telefone: 81999990000');
+confere($l[2] === 'Cidade: Recife/PE', 'Linha 3 deveria ser: Cidade: Recife/PE');
+  </script>
+  <details><summary>Dica</summary><p>Para a cidade: <code>implode("/", [$partes[2], $partes[3]])</code>. Para o nome: <code>strtoupper($partes[0])</code>. Cada <code>echo</code> termina com <code>"\n"</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$linha = "Ana Pereira;(81) 99999-0000;Recife;PE";
+$partes = explode(";", $linha);
+$nome = strtoupper($partes[0]);
+$telefone = str_replace(['(', ')', ' ', '-'], '', $partes[1]);
+$cidade = implode("/", [$partes[2], $partes[3]]);
+echo "Cliente: $nome\n";
+echo "Telefone: $telefone\n";
+echo "Cidade: $cidade\n";</code></pre></details>
+</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=eC42d9Rsz3g" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/eC42d9Rsz3g/hqdefault.jpg" alt="" loading="lazy"><span>Variáveis e constantes em PHP<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=JFEelabfc1o" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/JFEelabfc1o/hqdefault.jpg" alt="" loading="lazy"><span>Tipos primitivos do PHP<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=hQLyylI2LwI" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/hQLyylI2LwI/hqdefault.jpg" alt="" loading="lazy"><span>Funções String em PHP (Parte 1)<small>Curso em Vídeo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://www.php.net/manual/pt_BR/language.types.string.php" target="_blank" rel="noopener">Strings (manual oficial do PHP, em português)</a></li>
+  <li><a href="https://www.php.net/manual/pt_BR/ref.strings.php" target="_blank" rel="noopener">Lista de funções de string (manual oficial)</a></li>
+  <li><a href="https://www.php.net/manual/pt_BR/language.constants.php" target="_blank" rel="noopener">Constantes (manual oficial)</a></li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="Aspas simples não fazem interpolação: o texto sai exatamente como foi escrito.">
+  <div class="q">1. Com <code>$nome = "Ana";</code>, o que <code>echo 'Oi, $nome';</code> escreve?</div>
+  <button class="op">Oi, Ana</button>
+  <button class="op">Oi, $nome</button>
+  <button class="op">Oi, nome</button>
+  <button class="op">Um erro de sintaxe</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Em PHP, o ponto concatena textos. O + é só para números.">
+  <div class="q">2. Qual operador junta dois textos em PHP?</div>
+  <button class="op">O sinal de mais <code>+</code></button>
+  <button class="op">O e comercial <code>&amp;</code></button>
+  <button class="op">A vírgula <code>,</code> entre aspas</button>
+  <button class="op">O ponto <code>.</code></button>
+</div>
+<div class="quiz" data-certa="0" data-porque="strlen conta bytes. Em UTF-8, ç e ã ocupam 2 bytes cada: 1 + 2 + 2 + 1 = 6.">
+  <div class="q">3. Por que <code>strlen("ação")</code> devolve 6 e não 4?</div>
+  <button class="op">Porque conta bytes, e letras acentuadas usam 2</button>
+  <button class="op">Porque conta as aspas como parte do texto</button>
+  <button class="op">Porque soma um caractere invisível no fim</button>
+  <button class="op">Porque no PHP 8 o resultado mudou para bytes</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="No PHP 8, fazer conta com uma string não numérica gera TypeError. No 7.4 era só um aviso.">
+  <div class="q">4. O que acontece com <code>"abc" + 1</code> no PHP 8?</div>
+  <button class="op">Resulta em 1, sem nenhum aviso na tela</button>
+  <button class="op">Resulta no texto "abc1", juntando os dois</button>
+  <button class="op">Gera um erro TypeError e o script para</button>
+  <button class="op">Resulta em null, pois o texto é ignorado</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="number_format(valor, casas, separador decimal, separador de milhar).">
+  <div class="q">5. Qual chamada mostra <code>1234.5</code> como <code>1.234,50</code>?</div>
+  <button class="op"><code>number_format(1234.5, 2)</code></button>
+  <button class="op"><code>number_format(1234.5, 2, ',', '.')</code></button>
+  <button class="op"><code>sprintf('%d', 1234.5)</code></button>
+  <button class="op"><code>str_replace('.', ',', 1234.5)</code></button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/php.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

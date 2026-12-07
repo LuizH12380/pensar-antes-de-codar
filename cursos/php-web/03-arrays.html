@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arrays: listas, chaves e arrays aninhados · PHP para sistemas web</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">PHP para sistemas web · Aula 3 de 15</p>
+  <h1>Arrays: listas, chaves e arrays aninhados</h1>
+  <p class="lead">O array é a estrutura mais usada em PHP: é nele que chegam os dados do formulário, as linhas do banco e as respostas JSON. Nesta aula você vai criar listas e registros, percorrer com <code>foreach</code>, usar as funções de array mais comuns e transformar tudo em JSON.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#indexado">Array indexado: uma lista</a></li>
+    <li><a href="#associativo">Array associativo: chaves com nome</a></li>
+    <li><a href="#aninhado">Arrays aninhados: uma lista de registros</a></li>
+    <li><a href="#foreach">Percorrendo com <code>foreach</code></a></li>
+    <li><a href="#existe">Essa chave existe? <code>isset</code>, <code>array_key_exists</code> e <code>??</code></a></li>
+    <li><a href="#funcoes">Funções de array que você vai usar sempre</a></li>
+    <li><a href="#json">De array para JSON</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="indexado">1. Array indexado: uma lista</h2>
+<p>Na aula 2, cada variável guardava um valor. Um <b>array</b> guarda <b>vários</b> valores numa variável só. O tipo mais simples é a lista, ou <b>array indexado</b>: cada item tem uma posição numérica, o <b>índice</b>, que começa em 0.</p>
+<pre><code>&lt;?php
+$produtos = ['Teclado', 'Mouse', 'Monitor'];
+echo $produtos[0];      // Teclado
+echo $produtos[2];      // Monitor
+$produtos[] = 'Webcam'; // [] vazio = acrescenta no fim (agora índice 3)
+echo count($produtos);  // 4</code></pre>
+<p>Em código antigo você vai ver <code>array('Teclado', 'Mouse')</code>: é exatamente o mesmo que <code>['Teclado', 'Mouse']</code>, só que com a sintaxe longa.</p>
+
+<h2 id="associativo">2. Array associativo: chaves com nome</h2>
+<p>Em vez de posições 0, 1, 2, você pode dar <b>nomes</b> às posições. Esses nomes são as <b>chaves</b>, e a seta <code>=&gt;</code> liga cada chave ao seu valor. Isso se chama <b>array associativo</b> e é o jeito PHP de representar um registro (um cliente, um produto, um chamado).</p>
+<pre><code>&lt;?php
+$cliente = [
+    'id'     =&gt; 7,
+    'nome'   =&gt; 'Ana Pereira',
+    'cidade' =&gt; 'Recife',
+    'ativo'  =&gt; true,
+];
+echo $cliente['nome'];          // Ana Pereira
+$cliente['cidade'] = 'Olinda';  // altera
+$cliente['email'] = 'ana@exemplo.com'; // cria uma chave nova
+unset($cliente['ativo']);       // remove a chave</code></pre>
+
+<div class="analogia"><b>Analogia</b>
+O array indexado é uma fila numerada: “quem é o terceiro da fila?”. O associativo é uma ficha de cadastro: “qual é o campo Nome desta ficha?”. Em PHP, os dois são o mesmo tipo (<code>array</code>); muda só o tipo de chave.</div>
+
+<h2 id="aninhado">3. Arrays aninhados: uma lista de registros</h2>
+<p>Um array pode conter outros arrays. O caso mais comum do dia a dia é uma <b>lista de registros</b>: é exatamente o formato que você recebe ao buscar várias linhas no banco de dados (aula 8).</p>
+<pre><code>&lt;?php
+$clientes = [
+    ['id' =&gt; 1, 'nome' =&gt; 'Ana',   'cidade' =&gt; 'Recife'],
+    ['id' =&gt; 2, 'nome' =&gt; 'Bruno', 'cidade' =&gt; 'Natal'],
+];
+echo $clientes[0]['nome'];   // Ana
+echo $clientes[1]['cidade']; // Natal</code></pre>
+<figure>
+  <img src="assets/03-array-de-registros.svg" alt="Diagrama: a variável $clientes é um array indexado com as posições 0 e 1. A posição 0 contém o array associativo id 1, nome Ana, cidade Recife; a posição 1 contém id 2, nome Bruno, cidade Natal. Uma seta indica que $clientes[0]['nome'] vale Ana.">
+  <figcaption>Primeiro colchete: qual registro (posição). Segundo colchete: qual campo (chave).</figcaption>
+</figure>
+
+<h2 id="foreach">4. Percorrendo com <code>foreach</code></h2>
+<p>Para fazer algo com <b>cada</b> item, use <code>foreach</code>. Ele repete o bloco entre chaves uma vez para cada item do array.</p>
+<pre><code>&lt;?php
+foreach ($produtos as $produto) {
+    echo "- $produto\n";
+}
+
+// com a chave também: $chave =&gt; $valor
+foreach ($cliente as $campo =&gt; $valor) {
+    echo "$campo: $valor\n";
+}
+
+// lista de registros: cada $c é um array associativo
+foreach ($clientes as $c) {
+    echo "{$c['nome']} mora em {$c['cidade']}\n";
+}</code></pre>
+<p>Repare no <code>{$c['nome']}</code>: dentro de aspas duplas, coloque chaves em volta quando acessar um item de array. Os laços em geral (<code>for</code>, <code>while</code>) ficam para a aula 4.</p>
+
+<div class="php" data-id="php-web/03-demo" data-titulo="Experimente">
+  <p class="php-enunciado">Rode, depois acrescente um terceiro cliente à lista e rode de novo. Por fim, troque o <code>foreach</code> por <code>print_r($clientes);</code> e veja outra forma de inspecionar arrays.</p>
+  <textarea class="php-codigo"><?php
+$clientes = [
+    ['id' => 1, 'nome' => 'Ana',   'cidade' => 'Recife'],
+    ['id' => 2, 'nome' => 'Bruno', 'cidade' => 'Natal'],
+];
+foreach ($clientes as $i => $c) {
+    echo "$i: {$c['nome']} mora em {$c['cidade']}\n";
+}</textarea>
+</div>
+
+<h2 id="existe">5. Essa chave existe? <code>isset</code>, <code>array_key_exists</code> e <code>??</code></h2>
+<p>Ler uma chave que não existe gera um aviso: <code>Warning: Undefined array key "email"</code> no PHP 8 (no 7.4 era um <code>Notice: Undefined index</code>, mais discreto, e por isso código legado cheio desse erro passava despercebido). Antes de ler, confira:</p>
+<ul>
+  <li><code>isset($cliente['email'])</code>: <code>true</code> se a chave existe <b>e</b> o valor não é <code>null</code>.</li>
+  <li><code>array_key_exists('email', $cliente)</code>: <code>true</code> se a chave existe, mesmo que o valor seja <code>null</code>.</li>
+  <li><code>$cliente['email'] ?? 'não informado'</code>: o operador <b><code>??</code></b> (coalescência nula) devolve o valor se ele existir e não for nulo; senão, devolve o padrão. Sem nenhum aviso.</li>
+</ul>
+<pre><code>&lt;?php
+$cliente = ['nome' =&gt; 'Ana', 'telefone' =&gt; null];
+var_dump(isset($cliente['telefone']));            // false (é null)
+var_dump(array_key_exists('telefone', $cliente)); // true  (a chave existe)
+echo $cliente['email'] ?? 'não informado';        // não informado</code></pre>
+
+<div class="ideia"><b>Ideia central</b>
+Dados de fora (formulário, URL, API) podem vir sem alguma chave. Use <code>??</code> para ler com valor padrão e <code>isset</code> para decidir. Você vai usar isso o tempo todo com <code>$_GET</code> e <code>$_POST</code> na aula 6.</div>
+
+<h2 id="funcoes">6. Funções de array que você vai usar sempre</h2>
+<table>
+  <tr><th>Função</th><th>O que faz</th><th>Exemplo</th></tr>
+  <tr><td><code>count</code></td><td>quantidade de itens</td><td><code>count($produtos)</code> → 4</td></tr>
+  <tr><td><code>in_array</code></td><td>o valor está na lista?</td><td><code>in_array('Mouse', $produtos, true)</code> → true</td></tr>
+  <tr><td><code>array_key_exists</code></td><td>a chave existe?</td><td><code>array_key_exists('id', $cliente)</code></td></tr>
+  <tr><td><code>array_column</code></td><td>pega um campo de cada registro</td><td><code>array_column($clientes, 'nome')</code> → <code>['Ana', 'Bruno']</code></td></tr>
+  <tr><td><code>array_map</code></td><td>transforma cada item</td><td><code>array_map('strtoupper', $produtos)</code></td></tr>
+  <tr><td><code>array_filter</code></td><td>mantém só os itens que passam num teste</td><td>ver abaixo</td></tr>
+  <tr><td><code>usort</code></td><td>ordena com uma regra sua</td><td>ver abaixo</td></tr>
+  <tr><td><code>array_merge</code></td><td>junta arrays</td><td><code>array_merge($padrao, $opcoes)</code></td></tr>
+</table>
+<p><code>array_filter</code>, <code>array_map</code> e <code>usort</code> recebem uma <b>função</b> que diz o que fazer com cada item. A forma mais curta é a <b>arrow function</b> <code>fn($x) =&gt; ...</code> (PHP 7.4+), que você vai estudar com calma na aula 5. Por enquanto, leia como “para cada <code>$x</code>, calcule isto”:</p>
+<pre><code>&lt;?php
+$chamados = [
+    ['id' =&gt; 10, 'titulo' =&gt; 'Sem internet', 'status' =&gt; 'aberto',  'prioridade' =&gt; 2],
+    ['id' =&gt; 11, 'titulo' =&gt; 'Troca de senha', 'status' =&gt; 'fechado', 'prioridade' =&gt; 1],
+    ['id' =&gt; 12, 'titulo' =&gt; 'Lentidão',      'status' =&gt; 'aberto',  'prioridade' =&gt; 3],
+];
+// só os abertos
+$abertos = array_filter($chamados, fn($c) =&gt; $c['status'] === 'aberto');
+// só os títulos
+$titulos = array_column($chamados, 'titulo');
+// títulos em maiúsculas
+$gritando = array_map(fn($t) =&gt; strtoupper($t), $titulos);
+// ordenar por prioridade, da maior para a menor
+usort($chamados, fn($a, $b) =&gt; $b['prioridade'] &lt;=&gt; $a['prioridade']);</code></pre>
+<p>O <code>&lt;=&gt;</code> (“nave espacial”) compara dois valores e devolve -1, 0 ou 1, exatamente o que <code>usort</code> precisa. Trocar <code>$a</code> e <code>$b</code> de lugar inverte a ordem.</p>
+<p>E <code>array_merge</code> é muito usado para aplicar valores padrão: as chaves do segundo array sobrescrevem as do primeiro.</p>
+<pre><code>&lt;?php
+$padrao = ['por_pagina' =&gt; 20, 'ordem' =&gt; 'nome'];
+$pedido = ['ordem' =&gt; 'cidade'];
+$final = array_merge($padrao, $pedido); // ['por_pagina' =&gt; 20, 'ordem' =&gt; 'cidade']</code></pre>
+
+<div class="armadilha"><b>Armadilhas com arrays</b>
+<ul style="margin:.3rem 0 0">
+  <li><b><code>array_filter</code> mantém as chaves originais.</b> Filtrar <code>[0 =&gt; A, 1 =&gt; B, 2 =&gt; C]</code> e ficar com A e C dá <code>[0 =&gt; A, 2 =&gt; C]</code>, com um “buraco” no índice 1. Use <code>array_values(...)</code> para renumerar (veja o efeito no JSON abaixo).</li>
+  <li><b><code>usort</code> altera o próprio array</b> e devolve só <code>true</code>. Escrever <code>$lista = usort($lista, ...)</code> apaga sua lista.</li>
+  <li><b><code>in_array</code> sem o terceiro argumento <code>true</code></b> compara de forma “frouxa”: <code>in_array('abc', [true])</code> é <code>true</code>, porque um texto não vazio “vale” <code>true</code>. Passe <code>true</code> para comparar tipo e valor (mais sobre isso na aula 4).</li>
+</ul></div>
+
+<h2 id="json">7. De array para JSON</h2>
+<p><code>json_encode</code> transforma arrays em texto JSON, o formato que APIs e JavaScript entendem. A regra é simples:</p>
+<ul>
+  <li>Array com índices <b>0, 1, 2… em sequência</b> vira <b>lista</b> JSON: <code>["Ana","Bruno"]</code>.</li>
+  <li>Array com chaves de texto (ou números fora de sequência) vira <b>objeto</b> JSON: <code>{"id":7,"nome":"Ana"}</code>.</li>
+</ul>
+<pre><code>&lt;?php
+echo json_encode(['Ana', 'Bruno']);              // ["Ana","Bruno"]
+echo json_encode(['id' =&gt; 7, 'nome' =&gt; 'Ana']);  // {"id":7,"nome":"Ana"}
+echo json_encode([0 =&gt; 'A', 2 =&gt; 'C']);          // {"0":"A","2":"C"}  (objeto!)
+echo json_encode(['cidade' =&gt; 'São Paulo']);      // {"cidade":"S\u00e3o Paulo"} (acentos viram códigos)
+echo json_encode(['cidade' =&gt; 'São Paulo'], JSON_UNESCAPED_UNICODE); // {"cidade":"São Paulo"}
+$dados = json_decode('{"id":7}', true);           // volta para array associativo</code></pre>
+<p>O caminho de volta é <code>json_decode($texto, true)</code>; o <code>true</code> pede um array associativo em vez de um objeto.</p>
+
+<h2 id="praticar">8. Pratique</h2>
+
+<div class="php" data-id="php-web/03-ex1" data-titulo="Exercício 1 · Lista de produtos">
+  <p class="php-enunciado">Acrescente <code>Webcam</code> ao fim de <code>$produtos</code> (sem reescrever a lista) e escreva exatamente:<br><code>4 produtos. Primeiro: Teclado. Último: Webcam.</code><br>Use <code>count</code> e os índices; para o último, use <code>$produtos[count($produtos) - 1]</code>.</p>
+  <textarea class="php-codigo"><?php
+$produtos = ['Teclado', 'Mouse', 'Monitor'];
+// acrescente Webcam
+// escreva a frase
+</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(count($produtos) === 4, '$produtos deveria ter 4 itens, tem ' . count($produtos) . '.');
+confere($produtos[3] === 'Webcam', 'Webcam deveria estar no fim da lista (índice 3). Use $produtos[] = ...');
+confere($produtos[0] === 'Teclado', 'Não mude a ordem dos produtos que já existiam.');
+confere(trim($saida) === '4 produtos. Primeiro: Teclado. Último: Webcam.', 'A frase deveria ser exatamente: 4 produtos. Primeiro: Teclado. Último: Webcam.');
+  </script>
+  <details><summary>Dica</summary><p><code>$produtos[] = 'Webcam';</code> acrescenta. Depois, guarde <code>count($produtos)</code> numa variável e monte a frase com aspas duplas e chaves: <code>"{$produtos[0]}"</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$produtos = ['Teclado', 'Mouse', 'Monitor'];
+$produtos[] = 'Webcam';
+$total = count($produtos);
+$ultimo = $produtos[$total - 1];
+echo "$total produtos. Primeiro: {$produtos[0]}. Último: $ultimo.";</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/03-ex2" data-titulo="Exercício 2 · Ficha do cliente">
+  <p class="php-enunciado">Percorra <code>$cliente</code> com <code>foreach ($cliente as $campo =&gt; $valor)</code> e escreva uma linha por campo, no formato <code>campo: valor</code>. Quando o valor for <code>null</code>, escreva <code>não informado</code> no lugar (use <code>??</code>). Saída esperada:<br><code>id: 7</code><br><code>nome: Ana Pereira</code><br><code>email: não informado</code><br><code>cidade: Recife</code></p>
+  <textarea class="php-codigo"><?php
+$cliente = ['id' => 7, 'nome' => 'Ana Pereira', 'email' => null, 'cidade' => 'Recife'];
+</textarea>
+  <script type="text/x-php" class="php-testes">
+$l = array_map('trim', explode("\n", trim($saida)));
+confere(count($l) === 4, 'Deveriam sair 4 linhas, uma por campo. Saíram ' . count($l) . '.');
+confere($l === ['id: 7', 'nome: Ana Pereira', 'email: não informado', 'cidade: Recife'], 'Confira o formato "campo: valor" de cada linha. Sua saída: ' . implode(' | ', $l));
+  </script>
+  <details><summary>Dica</summary><p>Dentro do <code>foreach</code>: <code>$texto = $valor ?? 'não informado';</code> e depois <code>echo "$campo: $texto\n";</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$cliente = ['id' =&gt; 7, 'nome' =&gt; 'Ana Pereira', 'email' =&gt; null, 'cidade' =&gt; 'Recife'];
+foreach ($cliente as $campo =&gt; $valor) {
+    $texto = $valor ?? 'não informado';
+    echo "$campo: $texto\n";
+}</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/03-ex3" data-titulo="Exercício 3 · Chamados abertos">
+  <p class="php-enunciado">A partir de <code>$chamados</code>, crie:<br>
+  <code>$abertos</code>: só os chamados com status <code>aberto</code> (use <code>array_filter</code>);<br>
+  <code>$titulos</code>: os títulos dos abertos (use <code>array_column</code> em <code>$abertos</code>).<br>
+  Depois escreva <code>Abertos (2): Sem internet, Lentidão</code> usando <code>count</code> e <code>implode</code>.</p>
+  <textarea class="php-codigo"><?php
+$chamados = [
+    ['id' => 10, 'titulo' => 'Sem internet',   'status' => 'aberto'],
+    ['id' => 11, 'titulo' => 'Troca de senha', 'status' => 'fechado'],
+    ['id' => 12, 'titulo' => 'Lentidão',       'status' => 'aberto'],
+];
+$abertos = [];
+$titulos = [];
+</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(count($abertos) === 2, '$abertos deveria ter 2 chamados, tem ' . count($abertos) . '.');
+confere(array_column($abertos, 'id') === [10, 12], '$abertos deveria ter os chamados 10 e 12.');
+confere(array_values($titulos) === ['Sem internet', 'Lentidão'], '$titulos deveria ser [Sem internet, Lentidão].');
+confere(trim($saida) === 'Abertos (2): Sem internet, Lentidão', 'A saída deveria ser exatamente: Abertos (2): Sem internet, Lentidão');
+  </script>
+  <details><summary>Dica</summary><p><code>array_filter($chamados, fn($c) =&gt; $c['status'] === 'aberto')</code>. Para a frase: <code>implode(', ', $titulos)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$chamados = [
+    ['id' =&gt; 10, 'titulo' =&gt; 'Sem internet',   'status' =&gt; 'aberto'],
+    ['id' =&gt; 11, 'titulo' =&gt; 'Troca de senha', 'status' =&gt; 'fechado'],
+    ['id' =&gt; 12, 'titulo' =&gt; 'Lentidão',       'status' =&gt; 'aberto'],
+];
+$abertos = array_filter($chamados, fn($c) =&gt; $c['status'] === 'aberto');
+$titulos = array_column($abertos, 'titulo');
+echo "Abertos (" . count($abertos) . "): " . implode(', ', $titulos);</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/03-ex4" data-titulo="Exercício 4 · Vitrine ordenada por preço">
+  <p class="php-enunciado">Ordene <code>$produtos</code> do <b>mais barato para o mais caro</b> com <code>usort</code> e <code>&lt;=&gt;</code>. Depois crie <code>$linhas</code> com <code>array_map</code>, transformando cada produto no texto <code>Nome - R$ 0,00</code> (preço com <code>number_format</code>, 2 casas, vírgula decimal e ponto de milhar). Por fim, escreva cada linha numa linha da saída.</p>
+  <textarea class="php-codigo"><?php
+$produtos = [
+    ['nome' => 'Monitor', 'preco' => 899.9],
+    ['nome' => 'Mouse',   'preco' => 49.5],
+    ['nome' => 'Notebook','preco' => 3500],
+    ['nome' => 'Teclado', 'preco' => 120],
+];
+$linhas = [];
+</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(array_column($produtos, 'nome') === ['Mouse', 'Teclado', 'Monitor', 'Notebook'], 'A ordem de $produtos deveria ser Mouse, Teclado, Monitor, Notebook. Está: ' . implode(', ', array_column($produtos, 'nome')));
+confere($linhas === ['Mouse - R$ 49,50', 'Teclado - R$ 120,00', 'Monitor - R$ 899,90', 'Notebook - R$ 3.500,00'], '$linhas não está no formato esperado. Ex.: Notebook - R$ 3.500,00');
+confere(array_map('trim', explode("\n", trim($saida))) === $linhas, 'Escreva cada item de $linhas numa linha.');
+  </script>
+  <details><summary>Dica</summary><p><code>usort($produtos, fn($a, $b) =&gt; $a['preco'] &lt;=&gt; $b['preco']);</code> (sem atribuir o resultado!). No <code>array_map</code>: <code>fn($p) =&gt; $p['nome'] . ' - R$ ' . number_format($p['preco'], 2, ',', '.')</code>. Para escrever: <code>echo implode("\n", $linhas);</code></p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$produtos = [
+    ['nome' =&gt; 'Monitor', 'preco' =&gt; 899.9],
+    ['nome' =&gt; 'Mouse',   'preco' =&gt; 49.5],
+    ['nome' =&gt; 'Notebook','preco' =&gt; 3500],
+    ['nome' =&gt; 'Teclado', 'preco' =&gt; 120],
+];
+usort($produtos, fn($a, $b) =&gt; $a['preco'] &lt;=&gt; $b['preco']);
+$linhas = array_map(
+    fn($p) =&gt; $p['nome'] . ' - R$ ' . number_format($p['preco'], 2, ',', '.'),
+    $produtos
+);
+echo implode("\n", $linhas);</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/03-ex5" data-titulo="Exercício 5 · Resposta JSON de uma API">
+  <p class="php-enunciado">Monte a resposta de uma API que lista os clientes <b>ativos</b>. Crie <code>$resposta</code> com duas chaves: <code>total</code> (quantos ativos) e <code>clientes</code> (a <b>lista</b> de ativos, só com <code>id</code> e <code>nome</code>). Escreva com <code>json_encode(..., JSON_UNESCAPED_UNICODE)</code>. O resultado deve ser exatamente:<br><code>{"total":2,"clientes":[{"id":1,"nome":"Ana"},{"id":3,"nome":"Cássia"}]}</code></p>
+  <textarea class="php-codigo"><?php
+$clientes = [
+    ['id' => 1, 'nome' => 'Ana',    'ativo' => true,  'senha_hash' => 'x1'],
+    ['id' => 2, 'nome' => 'Bruno',  'ativo' => false, 'senha_hash' => 'x2'],
+    ['id' => 3, 'nome' => 'Cássia', 'ativo' => true,  'senha_hash' => 'x3'],
+];
+$ativos = array_filter($clientes, fn($c) => $c['ativo']);
+$resposta = ['total' => count($ativos), 'clientes' => $ativos];
+echo json_encode($resposta, JSON_UNESCAPED_UNICODE);</textarea>
+  <script type="text/x-php" class="php-testes">
+$d = json_decode(trim($saida), true);
+confere($d !== null, 'A saída não é um JSON válido.');
+confere(!str_contains($saida, 'senha'), 'Nunca devolva campos sensíveis como senha_hash na API! Mantenha só id e nome.');
+confere(($d['total'] ?? null) === 2, 'total deveria ser 2.');
+confere(str_contains($saida, '"clientes":['), '"clientes" saiu como objeto {…} em vez de lista […]. O array_filter deixou um buraco nos índices: use array_values.');
+confere(trim($saida) === '{"total":2,"clientes":[{"id":1,"nome":"Ana"},{"id":3,"nome":"Cássia"}]}', 'O JSON não está exatamente como o pedido. Sua saída: ' . trim($saida));
+  </script>
+  <details><summary>Dica</summary><p>Há dois problemas no código inicial: ele devolve <code>senha_hash</code> e <code>ativo</code>, e a lista sai como objeto. Use <code>array_map(fn($c) =&gt; ['id' =&gt; $c['id'], 'nome' =&gt; $c['nome']], ...)</code> e envolva com <code>array_values(...)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$clientes = [
+    ['id' =&gt; 1, 'nome' =&gt; 'Ana',    'ativo' =&gt; true,  'senha_hash' =&gt; 'x1'],
+    ['id' =&gt; 2, 'nome' =&gt; 'Bruno',  'ativo' =&gt; false, 'senha_hash' =&gt; 'x2'],
+    ['id' =&gt; 3, 'nome' =&gt; 'Cássia', 'ativo' =&gt; true,  'senha_hash' =&gt; 'x3'],
+];
+$ativos = array_filter($clientes, fn($c) =&gt; $c['ativo']);
+$lista = array_values(array_map(
+    fn($c) =&gt; ['id' =&gt; $c['id'], 'nome' =&gt; $c['nome']],
+    $ativos
+));
+$resposta = ['total' =&gt; count($lista), 'clientes' =&gt; $lista];
+echo json_encode($resposta, JSON_UNESCAPED_UNICODE);</code></pre></details>
+</div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=g8Gr2NIMxQQ" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/g8Gr2NIMxQQ/hqdefault.jpg" alt="" loading="lazy"><span>Vetores e Matrizes - Parte 1<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=1f5H4mqCGHo" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/1f5H4mqCGHo/hqdefault.jpg" alt="" loading="lazy"><span>Vetores e Matrizes - Parte 2<small>Curso em Vídeo · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://www.php.net/manual/pt_BR/language.types.array.php" target="_blank" rel="noopener">Arrays (manual oficial do PHP, em português)</a></li>
+  <li><a href="https://www.php.net/manual/pt_BR/ref.array.php" target="_blank" rel="noopener">Lista de funções de array (manual oficial)</a></li>
+  <li><a href="https://www.php.net/manual/pt_BR/function.json-encode.php" target="_blank" rel="noopener">json_encode (manual oficial)</a></li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="O primeiro colchete escolhe o registro (posição 1 = segundo), o segundo escolhe o campo.">
+  <div class="q">1. Em uma lista de clientes, o que <code>$clientes[1]['nome']</code> devolve?</div>
+  <button class="op">O nome do primeiro cliente da lista</button>
+  <button class="op">A primeira letra do nome do cliente</button>
+  <button class="op">O nome do segundo cliente da lista</button>
+  <button class="op">Um erro, pois arrays não se aninham</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="?? devolve o valor se a chave existir e não for null; senão, o padrão. E não gera aviso.">
+  <div class="q">2. O que <code>$_GET['pagina'] ?? 1</code> faz se a chave não existir?</div>
+  <button class="op">Devolve 1, sem nenhum aviso</button>
+  <button class="op">Gera o aviso Undefined array key</button>
+  <button class="op">Devolve null e mostra um aviso</button>
+  <button class="op">Cria a chave pagina dentro de $_GET</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="isset dá false quando o valor é null; array_key_exists só verifica se a chave existe.">
+  <div class="q">3. Com <code>$c = ['tel' =&gt; null]</code>, qual é verdadeiro?</div>
+  <button class="op">isset e array_key_exists dão true</button>
+  <button class="op">isset e array_key_exists dão false</button>
+  <button class="op">isset dá true e array_key_exists dá false</button>
+  <button class="op">isset dá false e array_key_exists dá true</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="array_filter mantém as chaves; com buracos na sequência, json_encode gera objeto. array_values renumera.">
+  <div class="q">4. Depois de um <code>array_filter</code>, o JSON saiu como <code>{"0":…,"2":…}</code>. Como virar lista?</div>
+  <button class="op">Trocar json_encode por json_decode</button>
+  <button class="op">Envolver o resultado com array_values</button>
+  <button class="op">Passar JSON_UNESCAPED_UNICODE como opção</button>
+  <button class="op">Usar usort em vez de array_filter</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="usort ordena o próprio array e devolve só true; atribuir o retorno perde a lista.">
+  <div class="q">5. Qual o problema de <code>$lista = usort($lista, $regra);</code>?</div>
+  <button class="op">$lista passa a valer true, pois usort devolve bool</button>
+  <button class="op">A lista fica ordenada ao contrário do esperado</button>
+  <button class="op">usort só funciona com listas de números inteiros</button>
+  <button class="op">Nenhum, é o jeito correto de usar a função usort</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/php.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

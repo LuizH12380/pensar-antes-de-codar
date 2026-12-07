@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sessões e login com senha segura · PHP para sistemas web</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">PHP para sistemas web · Aula 7 de 15</p>
+  <h1>Sessões e login com senha segura</h1>
+  <p class="lead">Cada requisição começa do zero. Então como o sistema lembra quem está logado? Nesta aula você vai entender cookies e sessões, guardar senhas do jeito certo com <code>password_hash</code>, montar o fluxo de login e logout e proteger cada página que exige autenticação.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#memoria">O problema: o HTTP não tem memória</a></li>
+    <li><a href="#cookies">Cookies, em alto nível</a></li>
+    <li><a href="#sessao">Sessões: <code>session_start</code> e <code>$_SESSION</code></a></li>
+    <li><a href="#senhas">Guardando senhas: <code>password_hash</code> e <code>password_verify</code></a></li>
+    <li><a href="#login">O fluxo de login e logout</a></li>
+    <li><a href="#proteger">Protegendo cada página</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="memoria">1. O problema: o HTTP não tem memória</h2>
+<p>Na aula 1 você viu que cada requisição roda o PHP do zero: as variáveis de uma requisição não existem na próxima. Isso é ótimo para o servidor (cada pedido é independente), mas cria um problema: depois que a Ana faz login em <code>login.php</code>, como <code>painel.php</code> sabe que é ela?</p>
+<p>A resposta tem duas peças: um <b>cookie</b> no navegador e uma <b>sessão</b> no servidor.</p>
+
+<h2 id="cookies">2. Cookies, em alto nível</h2>
+<p>Um <b>cookie</b> é um pequeno texto (nome=valor) que o servidor pede para o navegador guardar. Daí em diante, o navegador o envia de volta, automaticamente, em toda requisição para aquele site.</p>
+<pre><code>&lt;?php
+setcookie('tema', 'escuro', [
+    'expires'  =&gt; time() + 60 * 60 * 24 * 30, // 30 dias
+    'path'     =&gt; '/',
+    'httponly' =&gt; true,   // o JavaScript da página não consegue ler
+    'secure'   =&gt; true,   // só viaja por HTTPS
+    'samesite' =&gt; 'Lax',  // não vai junto em pedidos vindos de outros sites (ajuda contra CSRF)
+]);
+// na próxima requisição:
+$tema = $_COOKIE['tema'] ?? 'claro';</code></pre>
+<p>A forma com array de opções existe desde o PHP 7.3. Em código mais antigo você verá <code>setcookie('tema', 'escuro', time() + 3600, '/')</code>, com os parâmetros em sequência.</p>
+<div class="armadilha"><b>Cookie é do usuário, não seu</b>
+O usuário pode ver e <b>editar</b> qualquer cookie no DevTools. Nunca guarde em cookie algo como <code>usuario_id=7</code> ou <code>admin=1</code> e confie nisso: basta trocar o valor para virar outra pessoa. Cookie serve para preferências simples ou para carregar um identificador aleatório, como o da sessão.</div>
+
+<h2 id="sessao">3. Sessões: <code>session_start</code> e <code>$_SESSION</code></h2>
+<p>A <b>sessão</b> guarda os dados <b>no servidor</b>. O navegador recebe só um cookie com um identificador aleatório e difícil de adivinhar (por padrão chamado <code>PHPSESSID</code>). A cada requisição, o PHP usa esse identificador para achar os dados certos.</p>
+<pre><code>&lt;?php
+session_start();                    // inicia ou retoma a sessão (antes de qualquer saída!)
+$_SESSION['usuario_id'] = 7;        // grava
+echo $_SESSION['usuario_id'] ?? ''; // lê (em qualquer página, depois de session_start)
+unset($_SESSION['carrinho']);       // apaga uma chave</code></pre>
+<figure>
+  <img src="assets/07-sessao-login.svg" alt="Diagrama de sequência: o navegador envia POST login.php com e-mail e senha. O PHP busca o usuário, roda password_verify, chama session_regenerate_id e guarda $_SESSION['usuario_id']. Responde com Set-Cookie PHPSESSID=abc123. Depois o navegador pede GET painel.php enviando o Cookie PHPSESSID=abc123; o PHP, com session_start, acha a sessão abc123 e devolve a página do painel.">
+  <figcaption>O navegador só guarda o identificador; os dados da sessão ficam no servidor.</figcaption>
+</figure>
+
+<div class="analogia"><b>Analogia</b>
+É o guarda-volumes de um museu. Você entrega a mochila (os dados) e recebe uma fichinha numerada (o cookie de sessão). Ao voltar, mostra a ficha e recebe a mochila certa. A ficha sozinha não tem nada dentro, e por isso precisa ser difícil de falsificar. Se alguém roubar sua ficha, leva sua mochila: é por isso que o identificador da sessão precisa ser protegido.</div>
+
+<h2 id="senhas">4. Guardando senhas: <code>password_hash</code> e <code>password_verify</code></h2>
+<p>A regra de ouro: <b>o sistema nunca guarda a senha</b>. Guarda um <b>hash</b>: o resultado de uma conta de mão única, fácil de calcular e praticamente impossível de desfazer. No login, você calcula de novo e compara.</p>
+<pre><code>&lt;?php
+// no cadastro
+$hash = password_hash($senhaDigitada, PASSWORD_DEFAULT);
+// guarda $hash no banco. Ex.: $2y$10$Rm7pD1VPvX78g1vDCn9kmOq3n5F8qIsUE5W...
+
+// no login
+if (password_verify($senhaDigitada, $hashDoBanco)) {
+    // senha certa
+}</code></pre>
+<ul>
+  <li><code>password_hash</code> usa o algoritmo <b>bcrypt</b> (por padrão), que é <b>lento de propósito</b> e mistura um <b>sal</b> (valor aleatório) em cada hash. A mesma senha gera hashes diferentes a cada vez, e o sal fica guardado dentro do próprio hash.</li>
+  <li>A coluna no banco deve ter espaço de sobra: <code>VARCHAR(255)</code>.</li>
+  <li><code>password_needs_rehash($hash, PASSWORD_DEFAULT)</code> diz se vale refazer o hash (por exemplo, depois de aumentar o custo). O momento certo é logo após um login com sucesso, quando você tem a senha em mãos.</li>
+</ul>
+
+<div class="armadilha"><b>Nunca use md5 ou sha1 para senha</b>
+Você vai achar <code>md5($senha)</code> ou <code>sha1($senha)</code> em sistemas legados. Eles são <b>rápidos demais</b>: uma placa de vídeo testa bilhões por segundo, e há tabelas prontas com os hashes de senhas comuns (o md5 de <code>123456</code> é famoso: <code>e10adc39…</code>). Migrar é comum: no login, se o hash antigo bater, gere um <code>password_hash</code> novo e substitua no banco. Também não “invente” criptografia própria nem guarde senha com criptografia reversível.</div>
+
+<h2 id="login">5. O fluxo de login e logout</h2>
+<pre><code>&lt;?php
+// login.php (recebe POST com email e senha)
+session_start();
+$email = strtolower(trim($_POST['email'] ?? ''));
+$senha = $_POST['senha'] ?? '';
+$usuario = buscarUsuarioPorEmail($email);   // vem do banco (aula 8)
+
+if ($usuario === null || !password_verify($senha, $usuario['senha_hash'])) {
+    http_response_code(401);
+    echo json_encode(['erro' =&gt; 'E-mail ou senha inválidos']); // mesma mensagem nos dois casos
+    exit;
+}
+session_regenerate_id(true);               // troca o identificador da sessão
+$_SESSION['usuario_id'] = $usuario['id'];
+$_SESSION['perfil'] = $usuario['perfil'];
+echo json_encode(['ok' =&gt; true]);</code></pre>
+<pre><code>&lt;?php
+// logout.php
+session_start();
+$_SESSION = [];       // apaga os dados
+session_destroy();    // destrói a sessão no servidor
+header('Location: login.php');  // redireciona para a tela de login
+exit;</code></pre>
+<p>Três detalhes de segurança nesse código:</p>
+<ol>
+  <li><b><code>session_regenerate_id(true)</code> logo após o login.</b> Se alguém conseguiu plantar um identificador de sessão no navegador da vítima antes do login (ataque chamado <b>fixação de sessão</b>), esse identificador deixa de valer.</li>
+  <li><b>A mesma mensagem</b> para e-mail inexistente e senha errada. Mensagens diferentes contam a um atacante quais e-mails têm conta.</li>
+  <li><b>Guardar o mínimo na sessão:</b> o id e o perfil bastam. Nada de senha ou hash.</li>
+</ol>
+
+<h2 id="proteger">6. Protegendo cada página</h2>
+<p>Cada script que exige login precisa conferir a sessão <b>logo no início</b>, antes de fazer qualquer coisa. Esconder o link do menu não protege nada: quem souber o endereço acessa direto.</p>
+<pre><code>&lt;?php
+// auth.php: incluído no topo de cada página protegida
+session_start();
+if (empty($_SESSION['usuario_id'])) {
+    http_response_code(401);
+    echo json_encode(['erro' =&gt; 'Faça login']);   // numa tela HTML: header('Location: login.php');
+    exit;
+}</code></pre>
+<pre><code>&lt;?php
+// chamados.php
+require_once __DIR__ . '/auth.php';   // primeira linha útil do arquivo
+// daqui para baixo, só usuário logado</code></pre>
+<p>Em telas legadas, esse <code>require_once 'auth.php'</code> (ou um nome parecido) no topo de cada arquivo é o padrão. Em projetos modernos, a mesma checagem costuma ficar num <b>middleware</b>: um código que roda antes de todos os controllers. A ideia é igual: <b>ninguém passa sem conferir</b>. E estar logado não basta: confira também a <b>permissão</b> (perfil) e responda <code>403</code> quando faltar.</p>
+
+<div class="ideia"><b>Ideia central</b>
+Senha: só <code>password_hash</code> e <code>password_verify</code>. Login: verifique, <code>session_regenerate_id(true)</code>, guarde o id na sessão. Toda página protegida: confira a sessão no início e pare com 401/403 (ou redirecione) se faltar. O cookie de sessão deve ser <code>HttpOnly</code>, <code>Secure</code> e <code>SameSite</code> (configurável com <code>session_set_cookie_params</code> ou no <code>php.ini</code>).</div>
+
+<h2 id="praticar">7. Pratique</h2>
+<p>Nestes exercícios a sessão é real: o PHP desta página consegue usar <code>session_start()</code>. Os hashes de exemplo foram gerados com custo baixo (<code>$2y$04$</code>) só para rodar rápido no navegador; em produção, use o padrão.</p>
+
+<div class="php" data-id="php-web/07-ex1" data-titulo="Exercício 1 · Troque o md5 por password_hash">
+  <p class="php-enunciado">Este código legado guarda senhas com <code>md5</code>. Corrija: <code>$hash</code> deve vir de <code>password_hash</code> com <code>PASSWORD_DEFAULT</code>, e as duas verificações devem usar <code>password_verify</code>. A saída deve continuar <code>certa: sim</code> e <code>errada: não</code>.</p>
+  <textarea class="php-codigo"><?php
+$senha = 'segredo123';
+$hash = md5($senha);
+
+$certa = md5('segredo123') === $hash;
+$errada = md5('segredo124') === $hash;
+
+echo 'certa: ' . ($certa ? 'sim' : 'não') . "\n";
+echo 'errada: ' . ($errada ? 'sim' : 'não') . "\n";</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(!preg_match('/\b(md5|sha1)\s*\(/', $__codigo), 'Ainda há md5 ou sha1 no código.');
+confere(is_string($hash) && password_get_info($hash)['algoName'] !== 'unknown', '$hash deveria vir de password_hash.');
+confere(password_verify('segredo123', $hash), '$hash não confere com a senha segredo123.');
+confere(substr_count($__codigo, 'password_verify') >= 2, 'Use password_verify nas duas verificações.');
+$l = array_map('trim', explode("\n", trim($saida)));
+confere($l === ['certa: sim', 'errada: não'], 'A saída deveria ser "certa: sim" e "errada: não".');
+  </script>
+  <details><summary>Dica</summary><p><code>password_verify('segredo123', $hash)</code> devolve <code>true</code> ou <code>false</code>. Não compare hashes com <code>===</code>: como o sal é aleatório, dois <code>password_hash</code> da mesma senha nunca são iguais.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$senha = 'segredo123';
+$hash = password_hash($senha, PASSWORD_DEFAULT);
+
+$certa = password_verify('segredo123', $hash);
+$errada = password_verify('segredo124', $hash);
+
+echo 'certa: ' . ($certa ? 'sim' : 'não') . "\n";
+echo 'errada: ' . ($errada ? 'sim' : 'não') . "\n";</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/07-ex2" data-titulo="Exercício 2 · A função de autenticação">
+  <p class="php-enunciado">Implemente <code>autenticar(array $usuarios, string $email, string $senha): ?array</code>:<br>
+  o e-mail deve ser comparado sem espaços nas pontas e sem diferença de maiúsculas;<br>
+  se o usuário não existir, estiver inativo ou a senha não conferir, devolva <code>null</code>;<br>
+  se der certo, devolva o usuário <b>sem</b> a chave <code>senha_hash</code> (use <code>unset</code>).<br>
+  Senhas de teste: Ana = <code>Ana@2024</code>, Bruno = <code>bruno#99</code> (Bruno está inativo).</p>
+  <textarea class="php-codigo"><?php
+$usuarios = [
+    ['id' => 1, 'email' => 'ana@exemplo.com', 'perfil' => 'admin', 'ativo' => true,
+     'senha_hash' => '$2y$04$ItHGlw9FYhlZ79WJB3OdaOhCN7CulTksMIy9JcxrphaM9gxZwSB5a'],
+    ['id' => 2, 'email' => 'bruno@exemplo.com', 'perfil' => 'tecnico', 'ativo' => false,
+     'senha_hash' => '$2y$04$Yr7IZHPsTFg3usmM9vpLce.7Ksx4N0YBDr/ePxwg.F0b/2sGU3ePy'],
+];
+
+function autenticar(array $usuarios, string $email, string $senha): ?array {
+    foreach ($usuarios as $u) {
+        if ($u['email'] === $email) {
+            return $u;
+        }
+    }
+    return null;
+}
+
+var_dump(autenticar($usuarios, ' Ana@Exemplo.com ', 'Ana@2024'));</textarea>
+  <script type="text/x-php" class="php-testes">
+$r = autenticar($usuarios, ' Ana@Exemplo.com ', 'Ana@2024');
+confere(is_array($r), 'Ana com a senha certa (e o e-mail com espaços/maiúsculas) deveria entrar. Use strtolower(trim($email)).');
+confere(!array_key_exists('senha_hash', $r), 'Não devolva senha_hash: tire a chave com unset antes de retornar.');
+confere($r['id'] === 1 && $r['perfil'] === 'admin', 'Devolva os outros dados do usuário (id, email, perfil, ativo).');
+confere(autenticar($usuarios, 'ana@exemplo.com', 'ana@2024') === null, 'Senha errada deveria devolver null. Use password_verify.');
+confere(autenticar($usuarios, 'bruno@exemplo.com', 'bruno#99') === null, 'Bruno está inativo: deveria devolver null mesmo com a senha certa.');
+confere(autenticar($usuarios, 'carla@exemplo.com', 'qualquer') === null, 'E-mail inexistente deveria devolver null.');
+  </script>
+  <details><summary>Dica</summary><p>Normalize primeiro: <code>$email = strtolower(trim($email));</code>. Ao achar o e-mail: <code>if (!$u['ativo'] || !password_verify($senha, $u['senha_hash'])) { return null; }</code>. Depois <code>unset($u['senha_hash']); return $u;</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$usuarios = [
+    ['id' =&gt; 1, 'email' =&gt; 'ana@exemplo.com', 'perfil' =&gt; 'admin', 'ativo' =&gt; true,
+     'senha_hash' =&gt; '$2y$04$ItHGlw9FYhlZ79WJB3OdaOhCN7CulTksMIy9JcxrphaM9gxZwSB5a'],
+    ['id' =&gt; 2, 'email' =&gt; 'bruno@exemplo.com', 'perfil' =&gt; 'tecnico', 'ativo' =&gt; false,
+     'senha_hash' =&gt; '$2y$04$Yr7IZHPsTFg3usmM9vpLce.7Ksx4N0YBDr/ePxwg.F0b/2sGU3ePy'],
+];
+
+function autenticar(array $usuarios, string $email, string $senha): ?array {
+    $email = strtolower(trim($email));
+    foreach ($usuarios as $u) {
+        if ($u['email'] === $email) {
+            if (!$u['ativo'] || !password_verify($senha, $u['senha_hash'])) {
+                return null;
+            }
+            unset($u['senha_hash']);
+            return $u;
+        }
+    }
+    return null;
+}
+
+var_dump(autenticar($usuarios, ' Ana@Exemplo.com ', 'Ana@2024'));</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/07-ex3" data-titulo="Exercício 3 · Login e logout com sessão de verdade">
+  <p class="php-enunciado">Complete as funções:<br>
+  <code>fazerLogin(array $usuario): void</code>: troca o id da sessão com <code>session_regenerate_id(true)</code> e guarda <code>usuario_id</code> e <code>perfil</code> em <code>$_SESSION</code>;<br>
+  <code>usuarioLogado(): ?int</code>: devolve o <code>usuario_id</code> da sessão, ou <code>null</code>;<br>
+  <code>fazerLogout(): void</code>: esvazia <code>$_SESSION</code> e destrói a sessão com <code>session_destroy()</code>.</p>
+  <textarea class="php-codigo"><?php
+session_start();
+
+function fazerLogin(array $usuario): void {
+    $_SESSION['usuario_id'] = $usuario['id'];
+}
+
+function usuarioLogado(): ?int {
+    return null;
+}
+
+function fazerLogout(): void {
+}
+
+fazerLogin(['id' => 1, 'perfil' => 'admin']);
+echo 'Logado: ' . usuarioLogado();</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(trim($saida) === 'Logado: 1', 'Depois do login, deveria escrever "Logado: 1".');
+$antes = session_id();
+fazerLogin(['id' => 2, 'perfil' => 'tecnico']);
+confere(session_id() !== $antes, 'O id da sessão deveria mudar no login: chame session_regenerate_id(true).');
+confere(($_SESSION['usuario_id'] ?? null) === 2 && ($_SESSION['perfil'] ?? null) === 'tecnico', 'fazerLogin deveria guardar usuario_id e perfil na sessão.');
+confere(usuarioLogado() === 2, 'usuarioLogado() deveria devolver 2.');
+fazerLogout();
+confere($_SESSION === [], 'Depois do logout, $_SESSION deveria estar vazio.');
+confere(session_status() === PHP_SESSION_NONE, 'Depois do logout, a sessão deveria estar destruída (session_destroy).');
+confere(usuarioLogado() === null, 'Depois do logout, usuarioLogado() deveria devolver null (sem avisos).');
+  </script>
+  <details><summary>Dica</summary><p><code>usuarioLogado</code> pode ser uma linha: <code>return $_SESSION['usuario_id'] ?? null;</code>. No logout: <code>$_SESSION = []; session_destroy();</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+session_start();
+
+function fazerLogin(array $usuario): void {
+    session_regenerate_id(true);
+    $_SESSION['usuario_id'] = $usuario['id'];
+    $_SESSION['perfil'] = $usuario['perfil'];
+}
+
+function usuarioLogado(): ?int {
+    return $_SESSION['usuario_id'] ?? null;
+}
+
+function fazerLogout(): void {
+    $_SESSION = [];
+    session_destroy();
+}
+
+fazerLogin(['id' =&gt; 1, 'perfil' =&gt; 'admin']);
+echo 'Logado: ' . usuarioLogado();</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/07-ex4" data-titulo="Exercício 4 · O guarda no topo da página">
+  <p class="php-enunciado">Implemente duas checagens para o topo de um endpoint:<br>
+  <code>exigirLogin(): bool</code>: se não houver <code>usuario_id</code> na sessão, define status <code>401</code>, escreve <code>{"erro":"Faça login"}</code> e devolve <code>false</code>; senão devolve <code>true</code> sem escrever nada;<br>
+  <code>exigirPerfil(string $perfil): bool</code>: primeiro chama <code>exigirLogin()</code> (se falhar, devolve <code>false</code>); depois, se o perfil da sessão for diferente do pedido, define <code>403</code>, escreve <code>{"erro":"Sem permissão"}</code> e devolve <code>false</code>.<br>
+  O código simula um técnico logado tentando acessar uma área de admin.</p>
+  <textarea class="php-codigo"><?php
+session_start();
+header('Content-Type: application/json; charset=utf-8');
+
+function responderErro(int $status, string $mensagem): void {
+    http_response_code($status);
+    echo json_encode(['erro' => $mensagem], JSON_UNESCAPED_UNICODE);
+}
+
+function exigirLogin(): bool {
+    return true;
+}
+
+function exigirPerfil(string $perfil): bool {
+    return true;
+}
+
+// simula: técnico logado
+$_SESSION['usuario_id'] = 2;
+$_SESSION['perfil'] = 'tecnico';
+
+if (exigirPerfil('admin')) {
+    echo json_encode(['dados' => 'relatório financeiro']);
+}</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(!str_contains($saida, 'financeiro'), 'Um técnico não deveria ver o relatório de admin!');
+confere(http_response_code() === 403 && json_decode($saida, true) === ['erro' => 'Sem permissão'], 'O técnico deveria receber 403 e {"erro":"Sem permissão"}.');
+$_SESSION = [];
+ob_start(); $ok = exigirLogin(); $s = ob_get_clean();
+confere($ok === false && http_response_code() === 401 && json_decode($s, true) === ['erro' => 'Faça login'], 'Sem sessão, exigirLogin() deveria responder 401 com {"erro":"Faça login"} e devolver false.');
+ob_start(); $ok = exigirPerfil('admin'); $s = ob_get_clean();
+confere($ok === false && http_response_code() === 401 && substr_count($s, 'erro') === 1, 'Sem sessão, exigirPerfil deveria parar no 401 (uma única mensagem de erro).');
+$_SESSION = ['usuario_id' => 1, 'perfil' => 'admin'];
+http_response_code(200);
+ob_start(); $ok = exigirPerfil('admin'); $s = ob_get_clean();
+confere($ok === true && $s === '' && http_response_code() === 200, 'Um admin logado deveria passar: devolve true e não escreve nada.');
+  </script>
+  <details><summary>Dica</summary><p>Em <code>exigirLogin</code>: <code>if (empty($_SESSION['usuario_id'])) { responderErro(401, 'Faça login'); return false; }</code>. Em <code>exigirPerfil</code>: <code>if (!exigirLogin()) { return false; }</code> e depois compare <code>($_SESSION['perfil'] ?? '') !== $perfil</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+session_start();
+header('Content-Type: application/json; charset=utf-8');
+
+function responderErro(int $status, string $mensagem): void {
+    http_response_code($status);
+    echo json_encode(['erro' =&gt; $mensagem], JSON_UNESCAPED_UNICODE);
+}
+
+function exigirLogin(): bool {
+    if (empty($_SESSION['usuario_id'])) {
+        responderErro(401, 'Faça login');
+        return false;
+    }
+    return true;
+}
+
+function exigirPerfil(string $perfil): bool {
+    if (!exigirLogin()) {
+        return false;
+    }
+    if (($_SESSION['perfil'] ?? '') !== $perfil) {
+        responderErro(403, 'Sem permissão');
+        return false;
+    }
+    return true;
+}
+
+// simula: técnico logado
+$_SESSION['usuario_id'] = 2;
+$_SESSION['perfil'] = 'tecnico';
+
+if (exigirPerfil('admin')) {
+    echo json_encode(['dados' =&gt; 'relatório financeiro']);
+}</code></pre></details>
+</div>
+
+<div class="atividade" data-id="php-web/07-at1"><b>Atividade no computador · Veja o cookie de sessão nascer e mudar</b>
+<p>Numa pasta nova, crie <code>contador.php</code>:</p>
+<pre><code>&lt;?php
+session_start();
+$_SESSION['visitas'] = ($_SESSION['visitas'] ?? 0) + 1;
+if (isset($_GET['regenerar'])) {
+    session_regenerate_id(true);
+}
+if (isset($_GET['sair'])) {
+    $_SESSION = [];
+    session_destroy();
+    echo 'Sessão encerrada.';
+    exit;
+}
+echo "Visitas nesta sessão: {$_SESSION['visitas']}&lt;br&gt;Id: " . session_id();</code></pre>
+<ol>
+  <li>Rode <code>php -S localhost:8000</code> e abra <code>http://localhost:8000/contador.php</code>. Recarregue algumas vezes. <b>Você deve ver</b> o contador subir e o id ficar igual.</li>
+  <li>DevTools (<kbd>F12</kbd>) → <b>Aplicativo</b> (Chrome) ou <b>Armazenamento</b> (Firefox) → <b>Cookies</b>. <b>Você deve ver</b> o cookie <code>PHPSESSID</code> com o mesmo id da página.</li>
+  <li>Abra <code>?regenerar=1</code>. <b>Você deve ver</b> o id mudar, mas o contador continuar: os dados seguem, só a “ficha” é trocada.</li>
+  <li>Abra a mesma página numa janela anônima. <b>Você deve ver</b> o contador começar do 1: é outra sessão.</li>
+  <li>Abra <code>?sair=1</code> e depois a página normal: o contador recomeça.</li>
+  <li>Extra: apague o cookie no DevTools e recarregue. O servidor não sabe mais quem você é.</li>
+</ol></div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=iOsAfD-Oh7Q" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/iOsAfD-Oh7Q/hqdefault.jpg" alt="" loading="lazy"><span>Sessões em PHP - Tutorial simples<small>lucheol · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=WuIRMjwUYxo" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/WuIRMjwUYxo/hqdefault.jpg" alt="" loading="lazy"><span>Cookies no PHP - Aprenda de uma vez<small>Clube Full-Stack · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=b6MpUm8CbZo" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/b6MpUm8CbZo/hqdefault.jpg" alt="" loading="lazy"><span>PHP password hashing explained<small>Bro Code · EN</small></span></a>
+</div>
+<ul>
+  <li><a href="https://www.php.net/manual/pt_BR/book.session.php" target="_blank" rel="noopener">Sessões (manual oficial do PHP, em português)</a></li>
+  <li><a href="https://www.php.net/manual/pt_BR/faq.passwords.php" target="_blank" rel="noopener">Hashing seguro de senhas (FAQ do manual oficial)</a></li>
+  <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html" target="_blank" rel="noopener">Session Management Cheat Sheet (OWASP, em inglês)</a></li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="Os dados da sessão ficam no servidor; o navegador guarda só o identificador no cookie.">
+  <div class="q">1. Onde ficam os dados de <code>$_SESSION</code>?</div>
+  <button class="op">No cookie do navegador, em texto aberto</button>
+  <button class="op">No servidor; o navegador só guarda o id</button>
+  <button class="op">Na URL, depois do ponto de interrogação</button>
+  <button class="op">No localStorage do navegador do usuário</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="md5 e sha1 são rápidos demais e sem custo ajustável; password_hash usa bcrypt com sal e é lento de propósito.">
+  <div class="q">2. Por que não usar <code>md5($senha)</code>?</div>
+  <button class="op">Porque md5 foi removido no PHP 8</button>
+  <button class="op">Porque o md5 gera textos longos demais</button>
+  <button class="op">Porque md5 não funciona com acentos</button>
+  <button class="op">Porque é rápido demais de testar em massa</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Regenerar o id no login invalida um identificador que um atacante possa ter plantado antes (fixação de sessão).">
+  <div class="q">3. Para que serve <code>session_regenerate_id(true)</code> logo após o login?</div>
+  <button class="op">Evitar que um id de sessão plantado antes continue valendo</button>
+  <button class="op">Apagar os dados da sessão anterior do usuário</button>
+  <button class="op">Fazer o cookie de sessão durar mais tempo</button>
+  <button class="op">Criptografar os dados guardados em $_SESSION</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Quem souber a URL acessa direto. A checagem precisa estar no servidor, no início de cada script.">
+  <div class="q">4. O link para <code>relatorio.php</code> só aparece para admins. Basta isso?</div>
+  <button class="op">Sim, sem o link ninguém encontra a página</button>
+  <button class="op">Sim, desde que o site use HTTPS</button>
+  <button class="op">Não, o próprio script precisa checar sessão e perfil</button>
+  <button class="op">Não, é preciso também esconder o link com CSS</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Mensagens diferentes revelam quais e-mails têm conta no sistema.">
+  <div class="q">5. Por que responder “E-mail ou senha inválidos” nos dois casos?</div>
+  <button class="op">Para economizar uma consulta ao banco</button>
+  <button class="op">Para não revelar quais e-mails têm conta</button>
+  <button class="op">Porque o PHP não sabe qual dos dois errou</button>
+  <button class="op">Porque é exigência do password_verify</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/php.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

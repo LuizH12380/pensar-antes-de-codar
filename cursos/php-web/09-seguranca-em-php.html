@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segurança em PHP · PHP para sistemas web</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">PHP para sistemas web · Aula 9 de 15</p>
+  <h1>Segurança em PHP</h1>
+  <p class="lead">Nesta aula você vai ver, num banco de testes dentro do navegador, como um ataque de SQL injection funciona e como fechar a porta. Depois vai proteger a saída HTML contra XSS, criar um token contra CSRF, validar uploads, esconder erros em produção e lidar com acentos em sistemas antigos.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#mentalidade">Nunca confie na entrada</a></li>
+    <li><a href="#sqli">SQL injection</a></li>
+    <li><a href="#xss">XSS e escape de saída</a></li>
+    <li><a href="#csrf">CSRF e token de formulário</a></li>
+    <li><a href="#upload">Upload seguro</a></li>
+    <li><a href="#erros">Não mostre erros em produção</a></li>
+    <li><a href="#encoding">Encoding: UTF-8 e ISO-8859-1</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<div class="armadilha"><b>Antes de tudo: ética e lei</b>
+Os ataques desta aula aparecem <b>só para você entender a defesa</b>, sempre num banco criado por você, dentro do navegador ou no seu computador. Testar sistemas de outras pessoas ou empresas sem autorização por escrito é crime no Brasil (Lei 12.737/2012). Na dúvida, não teste.</div>
+
+<h2 id="mentalidade">1. Nunca confie na entrada</h2>
+<p>Nas aulas anteriores você leu dados de <code>$_GET</code>, <code>$_POST</code>, JSON e sessões. Tudo o que vem do navegador pode ter sido digitado ou alterado por qualquer pessoa: campos de formulário, parâmetros da URL, cookies, cabeçalhos e nomes de arquivo. Um campo “idade” pode chegar com um texto gigante; um campo “nome” pode chegar com um pedaço de SQL ou de HTML.</p>
+<div class="analogia"><b>Analogia</b>
+Pense na portaria de um prédio. O porteiro não deixa entrar quem diz “sou morador”: ele confere o crachá (validação), não entrega a chave mestra para visitantes (permissões) e anota quem passou (log). Segurança em PHP é a mesma ideia: conferir na entrada, cuidar no meio e proteger na saída.</div>
+
+<figure>
+  <img src="assets/09-camadas-de-defesa.svg" alt="Fluxo da esquerda para a direita: o usuário envia formulário, URL ou arquivo; o sistema confere o token CSRF (se não confere, recusa com 403); valida a entrada; consulta o banco com prepared statements; e escreve a saída HTML com htmlspecialchars. Em caso de erro, registra no log do servidor e mostra uma mensagem genérica." style="max-width:760px;margin:0 auto">
+  <figcaption>Cada defesa desta aula tem seu lugar no caminho de uma requisição.</figcaption>
+</figure>
+
+<div class="ideia"><b>Ideia central</b>
+Não existe uma função mágica que “limpa” um texto para todos os usos. Cada destino tem sua proteção: <b>SQL</b> usa prepared statements, <b>HTML</b> usa <code>htmlspecialchars</code>, <b>formulário</b> usa token CSRF, <b>arquivo</b> usa lista do que é permitido.</div>
+
+<h2 id="sqli">2. SQL injection</h2>
+<p><b>SQL injection</b> (injeção de SQL) acontece quando o texto digitado pelo usuário é colado dentro de um comando SQL. O banco não tem como saber onde termina o seu comando e começa o dado. Veja um login vulnerável, comum em telas antigas:</p>
+<pre><code>$sql = "SELECT * FROM usuarios WHERE login = '$login' AND senha = '$senha'";</code></pre>
+<p>Se alguém digitar no campo login o texto <code>' OR '1'='1' --</code>, o comando vira:</p>
+<pre><code>SELECT * FROM usuarios WHERE login = '' OR '1'='1' --' AND senha = '...'</code></pre>
+<p>O <code>'1'='1'</code> é sempre verdade e o <code>--</code> transforma o resto em comentário. Resultado: o banco devolve todos os usuários e o sistema acha que o login deu certo. Rode a demonstração abaixo: o banco existe só dentro do seu navegador.</p>
+
+<div class="php" data-id="php-web/09-seguranca-em-php-demo1" data-titulo="Demonstração · Login vulnerável" data-sqlite>
+  <p class="php-enunciado">Rode e veja o “login” passar sem senha. Depois troque o login por <code>ana</code> e a senha por <code>errada</code> e rode de novo.</p>
+  <textarea class="php-codigo"><?php
+$pdo = new PDO('sqlite::memory:');
+$pdo->exec("CREATE TABLE usuarios (id INTEGER PRIMARY KEY, login TEXT, senha TEXT)");
+$pdo->exec("INSERT INTO usuarios (login, senha) VALUES ('ana', 'segredo1'), ('bruno', 'segredo2')");
+
+// Dados que vieram do formulário (digitados por qualquer pessoa)
+$login = "' OR '1'='1' --";
+$senha = "qualquer coisa";
+
+// ERRADO: texto do usuário colado dentro do SQL
+$sql = "SELECT login FROM usuarios WHERE login = '$login' AND senha = '$senha'";
+echo "SQL montado: $sql\n\n";
+
+$linhas = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+echo count($linhas) > 0 ? "Login aceito! Entrou como: " . $linhas[0]['login'] : "Login recusado";</textarea>
+</div>
+
+<p>A correção é a mesma que você viu na aula de PDO: <b>prepared statements</b> (consultas preparadas). O SQL vai para o banco com marcadores (<code>?</code> ou <code>:nome</code>) e os dados vão separados. O banco nunca interpreta o dado como comando.</p>
+<pre><code>$stmt = $pdo-&gt;prepare('SELECT login FROM usuarios WHERE login = ? AND senha = ?');
+$stmt-&gt;execute([$login, $senha]);
+$linhas = $stmt-&gt;fetchAll(PDO::FETCH_ASSOC); // com o ataque acima: nenhuma linha</code></pre>
+<p>(Num sistema de verdade a senha nem estaria no SQL: você busca pelo login e confere com <code>password_verify</code>, como na aula 7.)</p>
+
+<h3>Por que <code>addslashes</code> e “lista negra” não bastam</h3>
+<p>Em código antigo é comum ver tentativas de “limpar” o texto antes de colar no SQL:</p>
+<ul>
+  <li><b><code>addslashes</code></b> coloca uma barra antes de aspas (<code>D'Ávila</code> vira <code>D\'Ávila</code>). Só que ela não conhece as regras do seu banco nem a codificação da conexão. Em certas codificações de vários bytes houve ataques que “engoliam” a barra. E ela não ajuda nada quando o valor entra sem aspas, como em <code>WHERE id = $id</code>: o ataque <code>0 OR 1=1</code> não tem nenhuma aspa.</li>
+  <li><b>Lista negra de palavras</b> (apagar <code>OR</code>, <code>DROP</code>, <code>--</code>…) sempre esquece alguma variação: <code>oR</code>, <code>||</code>, comentários <code>/**/</code> no meio da palavra. E ainda quebra dados legítimos: o sobrenome “Ortiz” e o produto “Cabo OR-45” deixam de funcionar.</li>
+</ul>
+<div class="armadilha"><b>Armadilha</b>
+Prepared statements protegem <b>valores</b>. Nomes de tabela, de coluna e a direção do <code>ORDER BY</code> não podem ser marcadores. Se o usuário escolhe a ordenação, compare com uma <b>lista do que é permitido</b>: <code>$coluna = in_array($_GET['ordem'], ['nome', 'email'], true) ? $_GET['ordem'] : 'nome';</code></div>
+
+<h2 id="xss">3. XSS e escape de saída</h2>
+<p><b>XSS</b> (<i>cross-site scripting</i>) é o mesmo problema da injeção de SQL, só que no HTML. Se um cliente cadastra o nome <code>&lt;script&gt;...&lt;/script&gt;</code> e a sua tela faz <code>echo $cliente['nome']</code>, o navegador de quem abrir a lista vai <b>executar</b> esse script. Ele pode ler dados da página, fazer pedidos em nome da pessoa logada ou trocar o conteúdo da tela.</p>
+<p>A defesa é <b>escapar na saída</b>: trocar os caracteres especiais do HTML por códigos que o navegador mostra como texto. Em PHP:</p>
+<pre><code>echo htmlspecialchars($cliente['nome'], ENT_QUOTES, 'UTF-8');</code></pre>
+<table>
+  <thead><tr><th>Caractere</th><th>Vira</th><th>Por quê</th></tr></thead>
+  <tbody>
+    <tr><td><code>&lt;</code> e <code>&gt;</code></td><td><code>&amp;lt;</code> e <code>&amp;gt;</code></td><td>não abre nem fecha tags</td></tr>
+    <tr><td><code>&amp;</code></td><td><code>&amp;amp;</code></td><td>não forma outros códigos</td></tr>
+    <tr><td><code>"</code></td><td><code>&amp;quot;</code></td><td>não fecha atributos com aspas duplas</td></tr>
+    <tr><td><code>'</code></td><td><code>&amp;#039;</code></td><td>só com <code>ENT_QUOTES</code>: não fecha atributos com aspas simples</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><b><code>ENT_QUOTES</code></b>: escapa as aspas simples também. Antes do PHP 8.1 o padrão <b>não</b> escapava a aspa simples, e muito código legado roda nessas versões. Escreva sempre.</li>
+  <li><b><code>'UTF-8'</code></b>: diz a codificação do texto. Deixe explícito para o código funcionar igual em servidores com configurações diferentes.</li>
+</ul>
+<p>Como você vai escrever isso muitas vezes, é comum criar uma função curta, por exemplo <code>e()</code>, e usar em todo <code>echo</code> de dado dentro de HTML.</p>
+<div class="armadilha"><b>Armadilhas comuns</b>
+<ul style="margin:.3rem 0 0">
+  <li>Escapar <b>na entrada</b> e gravar no banco já escapado: o dado fica estragado (aparece <code>&amp;amp;</code> no relatório, no JSON, no e-mail) e você ainda pode escapar duas vezes. Grave o texto original; escape no momento de mostrar em HTML.</li>
+  <li>Achar que <code>strip_tags</code> resolve: ele apaga partes do texto e não protege atributos.</li>
+  <li>Respostas JSON não usam <code>htmlspecialchars</code>: use <code>json_encode</code> e o cabeçalho <code>Content-Type: application/json</code>. Quem vai mostrar o dado em HTML no navegador é que escapa.</li>
+</ul></div>
+
+<h2 id="csrf">4. CSRF e token de formulário</h2>
+<p><b>CSRF</b> (<i>cross-site request forgery</i>, falsificação de requisição entre sites) é quando outro site faz o navegador da vítima enviar um formulário para o <b>seu</b> sistema. Como o navegador manda o cookie de sessão junto, o seu PHP acha que foi a própria pessoa logada que clicou em “excluir cliente”.</p>
+<div class="analogia"><b>Analogia</b>
+É como um cheque já assinado que alguém deixa na sua mesa para você entregar no banco sem ler. O token CSRF é um número que só o seu sistema sabe e que precisa estar no cheque: sem ele, o banco recusa.</div>
+<p>A defesa clássica:</p>
+<ol>
+  <li>Ao abrir a sessão, gere um <b>token</b> aleatório e imprevisível: <code>bin2hex(random_bytes(32))</code>. Guarde em <code>$_SESSION['csrf']</code>.</li>
+  <li>Coloque o token num campo escondido de cada formulário: <code>&lt;input type="hidden" name="csrf" value="..."&gt;</code>.</li>
+  <li>Em toda ação que <b>muda dados</b> (POST que cria, altera ou exclui), compare o token enviado com o da sessão usando <code>hash_equals</code>. Se não bater, responda <code>403</code> e não faça nada.</li>
+</ol>
+<p><code>hash_equals</code> compara em tempo constante, sem “parar no primeiro caractere diferente”, o que evita que alguém descubra o token medindo o tempo da resposta. Complementos: cookie de sessão com <code>SameSite=Lax</code> e nunca alterar dados em requisições GET.</p>
+
+<h2 id="upload">5. Upload seguro</h2>
+<p>Um formulário de upload preenche <code>$_FILES</code> com: <code>name</code> (nome original, vem do usuário), <code>type</code> (tipo informado pelo navegador, também vem do usuário), <code>tmp_name</code> (arquivo temporário no servidor), <code>error</code> e <code>size</code>. Regras de ouro:</p>
+<ul>
+  <li>Confira <code>error === UPLOAD_ERR_OK</code> e um <b>tamanho máximo</b>.</li>
+  <li>Aceite só uma <b>lista de extensões permitidas</b> (<code>jpg</code>, <code>png</code>, <code>pdf</code>…). Nunca aceite <code>.php</code>, nem por engano: um <code>foto.jpg.php</code> termina em <code>.php</code>.</li>
+  <li>Não confie em <code>type</code>. No servidor, confira o conteúdo real com <code>finfo_file</code> (extensão fileinfo): <code>(new finfo(FILEINFO_MIME_TYPE))-&gt;file($tmp)</code>.</li>
+  <li><b>Gere um nome novo</b> (ex.: <code>bin2hex(random_bytes(16)) . '.png'</code>). O nome original pode ter <code>../</code> para escapar da pasta, acentos que quebram o sistema de arquivos ou sobrescrever o arquivo de outra pessoa.</li>
+  <li>Mova com <code>move_uploaded_file</code> para uma pasta <b>fora</b> da raiz pública, ou numa pasta onde o servidor não executa PHP.</li>
+</ul>
+
+<h2 id="erros">6. Não mostre erros em produção</h2>
+<p>Durante o desenvolvimento, ver o erro completo na tela ajuda muito. Em <b>produção</b> (o sistema que os clientes usam), a mesma mensagem entrega para qualquer visitante o caminho dos arquivos, nomes de tabelas, trechos de SQL e às vezes até usuário do banco.</p>
+<pre><code>; php.ini de produção
+display_errors = Off
+log_errors = On
+error_log = /var/log/php/erros.log</code></pre>
+<p>No código, capture a exceção, registre o detalhe no log e devolva uma mensagem genérica:</p>
+<pre><code>try {
+    $repo-&gt;salvar($cliente);
+} catch (PDOException $e) {
+    error_log('Falha ao salvar cliente: ' . $e-&gt;getMessage());
+    http_response_code(500);
+    echo json_encode(['erro' =&gt; 'Não foi possível salvar agora. Tente de novo.']);
+}</code></pre>
+
+<h2 id="encoding">7. Encoding: UTF-8 e ISO-8859-1</h2>
+<p><b>Encoding</b> (codificação) é a regra que transforma letras em bytes. Hoje o padrão é <b>UTF-8</b>, em que letras acentuadas ocupam 2 bytes. Muitos sistemas antigos usam <b>ISO-8859-1</b> (também chamado Latin-1), em que cada letra ocupa 1 byte. Misturar os dois dá os famosos <code>aÃ§Ã£o</code> (UTF-8 lido como Latin-1) ou <code>a�o</code> (Latin-1 lido como UTF-8).</p>
+<ul>
+  <li><code>strlen("ação")</code> devolve <b>6</b>: conta <b>bytes</b>. Para contar letras, use as funções <b>mb_*</b> (extensão mbstring): <code>mb_strlen("ação")</code> devolve 4. O mesmo vale para <code>mb_substr</code>, <code>mb_strtoupper</code> etc.</li>
+  <li>Para converter dados vindos de um banco ou arquivo antigo: <code>mb_convert_encoding($texto, 'UTF-8', 'ISO-8859-1')</code> ou <code>iconv('ISO-8859-1', 'UTF-8', $texto)</code>.</li>
+  <li>Para saber se um texto já é UTF-8 válido: <code>mb_check_encoding($texto, 'UTF-8')</code>.</li>
+  <li>Combine tudo de ponta a ponta: arquivos salvos em UTF-8, <code>&lt;meta charset="utf-8"&gt;</code>, <code>charset=utf8mb4</code> na conexão PDO com MySQL e <code>'UTF-8'</code> no <code>htmlspecialchars</code>.</li>
+</ul>
+<div class="armadilha"><b>No exercício deste navegador</b>
+O PHP que roda aqui não tem mbstring nem iconv. Por isso, nos exercícios usamos <code>preg_match('//u', $texto)</code> (verifica se é UTF-8 válido), <code>preg_match_all('/./u', ...)</code> (conta letras) e <code>utf8_encode</code> (converte Latin-1 para UTF-8). <code>utf8_encode</code> e <code>utf8_decode</code> foram <b>depreciadas no PHP 8.2</b>: no servidor, prefira <code>mb_convert_encoding</code>.</div>
+
+<h2 id="praticar">8. Pratique</h2>
+
+<div class="php" data-id="php-web/09-seguranca-em-php-ex1" data-titulo="Exercício 1 · Feche a porta do SQL injection" data-sqlite>
+  <p class="php-enunciado">A função <code>buscarCliente</code> cola o nome direto no SQL. Reescreva usando <code>prepare</code> e <code>execute</code> com marcador. Ela deve continuar devolvendo um array de linhas, achar <code>Carla D'Ávila</code> (com aspa no nome!) e devolver <b>nenhuma</b> linha para o ataque <code>x' OR '1'='1</code>.</p>
+  <textarea class="php-codigo"><?php
+$pdo = new PDO('sqlite::memory:');
+$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$pdo->exec("CREATE TABLE clientes (id INTEGER PRIMARY KEY, nome TEXT, email TEXT)");
+$pdo->exec("INSERT INTO clientes (nome, email) VALUES
+    ('Ana Souza', 'ana@exemplo.com'),
+    ('Bruno Lima', 'bruno@exemplo.com'),
+    ('Carla D''Ávila', 'carla@exemplo.com')");
+
+function buscarCliente(PDO $pdo, string $nome): array
+{
+    // PERIGO: o texto do usuário entra direto no SQL
+    $sql = "SELECT id, nome FROM clientes WHERE nome = '$nome'";
+    return $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+}
+
+print_r(buscarCliente($pdo, 'Ana Souza'));
+print_r(buscarCliente($pdo, "x' OR '1'='1"));</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(isset($pdo) && $pdo instanceof PDO, 'Mantenha a variável $pdo com a conexão.');
+confere(function_exists('buscarCliente'), 'A função buscarCliente precisa existir.');
+$r = buscarCliente($pdo, 'Ana Souza');
+confere(is_array($r) && count($r) === 1 && $r[0]['nome'] === 'Ana Souza', 'buscarCliente($pdo, "Ana Souza") deveria devolver 1 linha com o nome Ana Souza.');
+$ataque = buscarCliente($pdo, "x' OR '1'='1");
+confere(count($ataque) === 0, 'O ataque x\' OR \'1\'=\'1 ainda devolve ' . count($ataque) . ' linha(s). Use prepare() com um marcador ? e passe o nome no execute().');
+try { $c = buscarCliente($pdo, "Carla D'Ávila"); } catch (Throwable $t) { $c = null; }
+confere(is_array($c) && count($c) === 1, 'Um nome com aspa (Carla D\'Ávila) deveria funcionar e devolver 1 linha.');
+  </script>
+  <details><summary>Dica</summary><p>Troque <code>'$nome'</code> por <code>?</code> (sem aspas em volta), use <code>$stmt = $pdo-&gt;prepare($sql)</code>, depois <code>$stmt-&gt;execute([$nome])</code> e <code>return $stmt-&gt;fetchAll(PDO::FETCH_ASSOC)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$pdo = new PDO('sqlite::memory:');
+$pdo-&gt;setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$pdo-&gt;exec("CREATE TABLE clientes (id INTEGER PRIMARY KEY, nome TEXT, email TEXT)");
+$pdo-&gt;exec("INSERT INTO clientes (nome, email) VALUES
+    ('Ana Souza', 'ana@exemplo.com'),
+    ('Bruno Lima', 'bruno@exemplo.com'),
+    ('Carla D''Ávila', 'carla@exemplo.com')");
+
+function buscarCliente(PDO $pdo, string $nome): array
+{
+    $stmt = $pdo-&gt;prepare('SELECT id, nome FROM clientes WHERE nome = ?');
+    $stmt-&gt;execute([$nome]);
+    return $stmt-&gt;fetchAll(PDO::FETCH_ASSOC);
+}
+
+print_r(buscarCliente($pdo, 'Ana Souza'));
+print_r(buscarCliente($pdo, "x' OR '1'='1"));</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/09-seguranca-em-php-ex2" data-titulo="Exercício 2 · Escape a saída (XSS)">
+  <p class="php-enunciado">Complete a função <code>e($texto)</code> para devolver o texto escapado com <code>htmlspecialchars</code>, usando <code>ENT_QUOTES</code> e <code>'UTF-8'</code>. Depois use <code>e()</code> nos dois lugares em que o nome do cliente é impresso (dentro da tag e dentro do atributo <code>title</code>).</p>
+  <textarea class="php-codigo"><?php
+function e(string $texto): string
+{
+    return $texto; // ainda não escapa nada
+}
+
+$clientes = [
+    ['nome' => 'Ana Souza'],
+    ['nome' => "<script>alert('oi')</script>"],
+    ['nome' => "O'Neil & Filhos"],
+];
+
+foreach ($clientes as $c) {
+    echo '<li title="' . $c['nome'] . '">' . $c['nome'] . "</li>\n";
+}</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(function_exists('e'), 'A função e() precisa existir.');
+confere(e('<b>') === '&lt;b&gt;', 'e("<b>") deveria devolver &lt;b&gt;');
+confere(e("O'Neil") === 'O&#039;Neil', "A aspa simples também precisa ser escapada: use ENT_QUOTES.");
+confere(e('a & b "c"') === 'a &amp; b &quot;c&quot;', 'O & e as aspas duplas também precisam ser escapados.');
+confere(e('ação') === 'ação', 'Letras acentuadas devem continuar iguais: passe UTF-8 como terceiro argumento.');
+confere(strpos($saida, '<script>') === false, 'A saída ainda tem <script> de verdade: use e() ao imprimir o nome.');
+confere(substr_count($saida, '&lt;script&gt;') === 2, 'O nome com script deveria aparecer escapado duas vezes (no title e no texto do li).');
+confere(substr_count($saida, '<li title="') === 3, 'Continue imprimindo um <li title="..."> por cliente.');
+  </script>
+  <details><summary>Dica</summary><p><code>return htmlspecialchars($texto, ENT_QUOTES, 'UTF-8');</code> e, no laço, troque cada <code>$c['nome']</code> por <code>e($c['nome'])</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+function e(string $texto): string
+{
+    return htmlspecialchars($texto, ENT_QUOTES, 'UTF-8');
+}
+
+$clientes = [
+    ['nome' =&gt; 'Ana Souza'],
+    ['nome' =&gt; "&lt;script&gt;alert('oi')&lt;/script&gt;"],
+    ['nome' =&gt; "O'Neil &amp; Filhos"],
+];
+
+foreach ($clientes as $c) {
+    echo '&lt;li title="' . e($c['nome']) . '"&gt;' . e($c['nome']) . "&lt;/li&gt;\n";
+}</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/09-seguranca-em-php-ex3" data-titulo="Exercício 3 · Token CSRF">
+  <p class="php-enunciado">A sessão está simulada num array. Complete:<br>
+  • <code>gerarToken(array &amp;$sessao)</code>: se <code>$sessao['csrf']</code> ainda não existe, cria com <code>bin2hex(random_bytes(32))</code>; devolve o token (o mesmo nas chamadas seguintes).<br>
+  • <code>tokenValido(array $sessao, ?string $enviado)</code>: devolve <code>false</code> se a sessão não tem token ou se o enviado é vazio/nulo; senão compara com <code>hash_equals</code>.</p>
+  <textarea class="php-codigo"><?php
+$sessao = [];   // simula $_SESSION
+
+function gerarToken(array &$sessao): string
+{
+    return '';
+}
+
+function tokenValido(array $sessao, ?string $enviado): bool
+{
+    return true; // inseguro: aceita qualquer coisa
+}
+
+$token = gerarToken($sessao);
+echo '<input type="hidden" name="csrf" value="' . $token . '">', "\n";
+var_dump(tokenValido($sessao, $token));   // deve ser true
+var_dump(tokenValido($sessao, 'chute'));  // deve ser false</textarea>
+  <script type="text/x-php" class="php-testes">
+$s = [];
+$t1 = gerarToken($s);
+confere(is_string($t1) && strlen($t1) === 64 && ctype_xdigit($t1), 'O token deveria ter 64 caracteres hexadecimais (bin2hex de 32 bytes).');
+confere(($s['csrf'] ?? null) === $t1, 'O token precisa ficar guardado em $sessao[\'csrf\'].');
+confere(gerarToken($s) === $t1, 'Chamar gerarToken de novo com a mesma sessão deve devolver o mesmo token.');
+$s2 = [];
+confere(gerarToken($s2) !== $t1, 'Sessões diferentes devem ter tokens diferentes (use random_bytes).');
+confere(tokenValido($s, $t1) === true, 'O token certo deveria ser aceito.');
+confere(tokenValido($s, 'chute') === false, 'Um token errado deveria ser recusado.');
+confere(tokenValido($s, null) === false && tokenValido($s, '') === false, 'Token nulo ou vazio deveria ser recusado.');
+confere(tokenValido([], '') === false, 'Sessão sem token e token vazio deveria ser recusado (cuidado: hash_equals("", "") é true).');
+  </script>
+  <details><summary>Dica</summary><p>Em <code>gerarToken</code>: <code>if (empty($sessao['csrf'])) { $sessao['csrf'] = bin2hex(random_bytes(32)); }</code>. Em <code>tokenValido</code>: primeiro saia com <code>false</code> se <code>empty($sessao['csrf'])</code> ou <code>empty($enviado)</code>; depois <code>return hash_equals($sessao['csrf'], $enviado);</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$sessao = [];   // simula $_SESSION
+
+function gerarToken(array &amp;$sessao): string
+{
+    if (empty($sessao['csrf'])) {
+        $sessao['csrf'] = bin2hex(random_bytes(32));
+    }
+    return $sessao['csrf'];
+}
+
+function tokenValido(array $sessao, ?string $enviado): bool
+{
+    if (empty($sessao['csrf']) || empty($enviado)) {
+        return false;
+    }
+    return hash_equals($sessao['csrf'], $enviado);
+}
+
+$token = gerarToken($sessao);
+echo '&lt;input type="hidden" name="csrf" value="' . $token . '"&gt;', "\n";
+var_dump(tokenValido($sessao, $token));
+var_dump(tokenValido($sessao, 'chute'));</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/09-seguranca-em-php-ex4" data-titulo="Exercício 4 · Validar um upload">
+  <p class="php-enunciado">O array <code>$arquivo</code> imita um item de <code>$_FILES</code>. Complete:<br>
+  • <code>validarUpload(array $f): ?string</code> devolve uma mensagem de erro ou <code>null</code> se estiver tudo certo. Na ordem: se <code>error</code> não for <code>UPLOAD_ERR_OK</code> → <code>"erro no envio"</code>; se <code>size</code> passar de 2 MB (<code>2 * 1024 * 1024</code>) → <code>"arquivo grande demais"</code>; se a extensão (em minúsculas) não estiver em <code>jpg, jpeg, png, pdf</code> → <code>"tipo não permitido"</code>.<br>
+  • <code>nomeSeguro(string $original): string</code> devolve 16 caracteres hexadecimais aleatórios + ponto + extensão em minúsculas (ex.: <code>3f9a0c1d2b4e5f60.png</code>).</p>
+  <textarea class="php-codigo"><?php
+$arquivo = [
+    'name' => 'Foto Perfil.JPG',
+    'type' => 'image/jpeg',          // vem do navegador: não confie
+    'tmp_name' => '/tmp/phpA1b2C3',
+    'error' => UPLOAD_ERR_OK,
+    'size' => 350000,
+];
+
+function validarUpload(array $f): ?string
+{
+    return null; // aceita tudo
+}
+
+function nomeSeguro(string $original): string
+{
+    return $original;
+}
+
+$erro = validarUpload($arquivo);
+echo $erro ?? 'ok', "\n";
+echo nomeSeguro($arquivo['name']), "\n";</textarea>
+  <script type="text/x-php" class="php-testes">
+$base = ['name' => 'a.png', 'type' => 'image/png', 'tmp_name' => '/tmp/x', 'error' => UPLOAD_ERR_OK, 'size' => 1000];
+confere(validarUpload($base) === null, 'Um a.png pequeno e sem erro deveria passar (devolver null).');
+confere(validarUpload(['name' => 'Foto.JPG'] + $base) === null, 'A extensão em maiúsculas (Foto.JPG) também deve ser aceita.');
+confere(validarUpload(['error' => UPLOAD_ERR_PARTIAL] + $base) === 'erro no envio', 'Com error diferente de UPLOAD_ERR_OK, devolva "erro no envio".');
+confere(validarUpload(['size' => 3 * 1024 * 1024] + $base) === 'arquivo grande demais', 'Com 3 MB, devolva "arquivo grande demais".');
+confere(validarUpload(['size' => 2 * 1024 * 1024] + $base) === null, 'Exatamente 2 MB ainda é permitido.');
+confere(validarUpload(['name' => 'virus.php'] + $base) === 'tipo não permitido', 'virus.php deveria dar "tipo não permitido".');
+confere(validarUpload(['name' => 'foto.jpg.php', 'type' => 'image/jpeg'] + $base) === 'tipo não permitido', 'foto.jpg.php termina em .php: deveria dar "tipo não permitido".');
+confere(validarUpload(['name' => 'semextensao'] + $base) === 'tipo não permitido', 'Arquivo sem extensão deveria dar "tipo não permitido".');
+$n1 = nomeSeguro('../../config/Foto Perfil.PNG');
+confere(preg_match('/^[a-f0-9]{16}\.png$/', $n1) === 1, 'nomeSeguro deveria devolver 16 hexadecimais + ".png" (recebeu: ' . $n1 . ').');
+confere(nomeSeguro('a.png') !== nomeSeguro('a.png'), 'Cada chamada de nomeSeguro deve gerar um nome diferente (use random_bytes).');
+  </script>
+  <details><summary>Dica</summary><p>Pegue a extensão com <code>strtolower(pathinfo($f['name'], PATHINFO_EXTENSION))</code> e confira com <code>in_array($ext, [...], true)</code>. Para o nome: <code>bin2hex(random_bytes(8))</code> dá 16 caracteres.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$arquivo = [
+    'name' =&gt; 'Foto Perfil.JPG',
+    'type' =&gt; 'image/jpeg',
+    'tmp_name' =&gt; '/tmp/phpA1b2C3',
+    'error' =&gt; UPLOAD_ERR_OK,
+    'size' =&gt; 350000,
+];
+
+function validarUpload(array $f): ?string
+{
+    if ($f['error'] !== UPLOAD_ERR_OK) {
+        return 'erro no envio';
+    }
+    if ($f['size'] &gt; 2 * 1024 * 1024) {
+        return 'arquivo grande demais';
+    }
+    $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
+    if (!in_array($ext, ['jpg', 'jpeg', 'png', 'pdf'], true)) {
+        return 'tipo não permitido';
+    }
+    return null;
+}
+
+function nomeSeguro(string $original): string
+{
+    $ext = strtolower(pathinfo($original, PATHINFO_EXTENSION));
+    return bin2hex(random_bytes(8)) . '.' . $ext;
+}
+
+$erro = validarUpload($arquivo);
+echo $erro ?? 'ok', "\n";
+echo nomeSeguro($arquivo['name']), "\n";</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/09-seguranca-em-php-ex5" data-titulo="Exercício 5 · Acentos de um sistema antigo">
+  <p class="php-enunciado">Um sistema antigo exporta nomes em ISO-8859-1. Complete:<br>
+  • <code>paraUtf8(string $s): string</code>: se <code>$s</code> já for UTF-8 válido (<code>preg_match('//u', $s)</code> devolve 1), devolva igual; senão converta com <code>utf8_encode</code>.<br>
+  • <code>contarLetras(string $s): int</code>: conte <b>letras</b>, não bytes, com <code>preg_match_all('/./u', $s)</code>.</p>
+  <textarea class="php-codigo"><?php
+$doSistemaAntigo = "Jo\xE3o Concei\xE7\xE3o";   // bytes em ISO-8859-1
+$jaEmUtf8 = "Maria Antônia";
+
+function paraUtf8(string $s): string
+{
+    return $s;
+}
+
+function contarLetras(string $s): int
+{
+    return strlen($s); // conta bytes, não letras
+}
+
+echo paraUtf8($doSistemaAntigo), "\n";
+echo paraUtf8($jaEmUtf8), "\n";
+echo contarLetras("ação"), "\n";</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(paraUtf8("Jo\xE3o") === "João", 'paraUtf8 deveria converter os bytes Latin-1 de "João" para UTF-8.');
+confere(paraUtf8("Maria Antônia") === "Maria Antônia", 'Um texto que já é UTF-8 não pode ser convertido de novo (senão vira MarÃ­a...).');
+confere(paraUtf8("abc") === "abc", 'Texto sem acento deve ficar igual.');
+confere(contarLetras("ação") === 4, 'contarLetras("ação") deveria ser 4 (strlen dá 6, porque conta bytes).');
+confere(contarLetras("") === 0, 'contarLetras("") deveria ser 0.');
+confere(strpos($saida, "João Conceição") !== false, 'A saída deveria mostrar João Conceição corretamente.');
+  </script>
+  <details><summary>Dica</summary><p><code>return preg_match('//u', $s) === 1 ? $s : utf8_encode($s);</code>. <code>preg_match_all</code> devolve o número de ocorrências encontradas.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$doSistemaAntigo = "Jo\xE3o Concei\xE7\xE3o";
+$jaEmUtf8 = "Maria Antônia";
+
+function paraUtf8(string $s): string
+{
+    // No servidor (com mbstring): mb_check_encoding + mb_convert_encoding($s, 'UTF-8', 'ISO-8859-1')
+    return preg_match('//u', $s) === 1 ? $s : utf8_encode($s);
+}
+
+function contarLetras(string $s): int
+{
+    // No servidor: mb_strlen($s)
+    return preg_match_all('/./u', $s);
+}
+
+echo paraUtf8($doSistemaAntigo), "\n";
+echo paraUtf8($jaEmUtf8), "\n";
+echo contarLetras("ação"), "\n";</code></pre></details>
+</div>
+
+<div class="atividade" data-id="php-web/09-seguranca-em-php-at1"><b>Atividade 1 · Veja o XSS e a correção no seu computador</b>
+Precisa do PHP instalado (veja a aula 1). Numa pasta vazia, crie dois arquivos:
+<pre><code>// ola.php (vulnerável)
+&lt;?php
+$nome = $_GET['nome'] ?? 'visitante';
+echo "&lt;h1&gt;Olá, $nome!&lt;/h1&gt;";
+
+// ola-seguro.php
+&lt;?php
+$nome = $_GET['nome'] ?? 'visitante';
+echo '&lt;h1&gt;Olá, ' . htmlspecialchars($nome, ENT_QUOTES, 'UTF-8') . '!&lt;/h1&gt;';</code></pre>
+<pre><code>$ php -S localhost:8000</code></pre>
+Abra no navegador <code>http://localhost:8000/ola.php?nome=&lt;i&gt;Ana&lt;/i&gt;</code> e depois o mesmo endereço com <code>ola-seguro.php</code>.<br>
+<b>Resultado esperado:</b> na primeira página “Ana” aparece em <i>itálico</i> (o navegador obedeceu à tag que veio da URL). Na segunda aparece o texto <code>&lt;i&gt;Ana&lt;/i&gt;</code> literal. Use <b>Exibir código-fonte</b> (Ctrl+U) para ver <code>&amp;lt;i&amp;gt;Ana&amp;lt;/i&amp;gt;</code>. Faça isso só no seu próprio servidor local.</div>
+
+<div class="atividade" data-id="php-web/09-seguranca-em-php-at2"><b>Atividade 2 · Erro na tela x erro no log</b>
+Na mesma pasta, crie <code>erro.php</code> com uma conexão que falha:
+<pre><code>&lt;?php
+$pdo = new PDO('sqlite:/caminho/que/nao/existe/banco.db');</code></pre>
+Rode <code>php -S localhost:8000</code> e abra <code>http://localhost:8000/erro.php</code>. Se o seu PHP mostra erros na tela (o padrão quando não há <code>php.ini</code>), você verá <code>Fatal error: Uncaught PDOException ... unable to open database file in /sua/pasta/erro.php</code>: caminho do arquivo exposto. Pare o servidor (Ctrl+C) e rode como em produção:
+<pre><code>$ php -d display_errors=0 -d log_errors=1 -S localhost:8000</code></pre>
+<b>Resultado esperado:</b> a página fica em branco com status 500 (veja na aba Rede do DevTools) e o detalhe <code>PHP Fatal error: Uncaught PDOException...</code> aparece só no terminal do servidor, que faz o papel do log.</div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=4e3Vxcj8rj8" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/4e3Vxcj8rj8/hqdefault.jpg" alt="" loading="lazy"><span>Desenvolvimento Web - #41 - PHP MySQL - Evitar SQL Injection com Prepared SQL (PDO)<small>Bruno Santos · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=ELH-N5S3PJk" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/ELH-N5S3PJk/hqdefault.jpg" alt="" loading="lazy"><span>Token contra csrf | Proteção contra CSRF - PHP Profissional Orientado a Objetos #24<small>Clube Full-Stack · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://www.php.net/manual/pt_BR/security.database.sql-injection.php" target="_blank" rel="noopener">Manual do PHP: Injeção de SQL</a> (em português).</li>
+  <li><a href="https://www.php.net/manual/pt_BR/function.htmlspecialchars.php" target="_blank" rel="noopener">Manual do PHP: htmlspecialchars</a> e <a href="https://www.php.net/manual/pt_BR/features.file-upload.php" target="_blank" rel="noopener">upload de arquivos</a>.</li>
+  <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener">OWASP: guia de prevenção de CSRF</a> (em inglês) e o <a href="https://owasp.org/www-project-top-ten/" target="_blank" rel="noopener">OWASP Top 10</a>.</li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="Com prepared statements o SQL e os dados viajam separados; o banco nunca interpreta o dado como parte do comando.">
+  <div class="q">1. Qual é a defesa correta contra SQL injection em PHP?</div>
+  <button class="op">Passar o texto em addslashes antes de montar o SQL</button>
+  <button class="op">Apagar palavras como OR, DROP e -- do texto digitado</button>
+  <button class="op">Usar prepare e execute com marcadores para os valores</button>
+  <button class="op">Limitar o campo do formulário a no máximo 20 caracteres</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="Sem ENT_QUOTES, versões antigas do PHP não escapam a aspa simples, e ela pode fechar um atributo escrito com aspas simples.">
+  <div class="q">2. Por que escrever <code>ENT_QUOTES</code> no <code>htmlspecialchars</code>?</div>
+  <button class="op">Para escapar também a aspa simples em qualquer versão</button>
+  <button class="op">Para o texto ser gravado no banco já em formato seguro</button>
+  <button class="op">Para converter os acentos do texto para ISO-8859-1</button>
+  <button class="op">Para remover do texto todas as tags HTML encontradas</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="O token aleatório guardado na sessão e enviado no formulário prova que o pedido saiu de uma tela do próprio sistema.">
+  <div class="q">3. O que o token CSRF garante?</div>
+  <button class="op">Que a senha do usuário foi guardada com password_hash</button>
+  <button class="op">Que a conexão entre navegador e servidor está cifrada</button>
+  <button class="op">Que o texto digitado no formulário não contém HTML</button>
+  <button class="op">Que o formulário enviado saiu de uma página do sistema</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="O nome e o tipo vêm do navegador e podem ser forjados. Use lista de extensões, confira o conteúdo com finfo e gere um nome novo.">
+  <div class="q">4. Num upload, qual destas atitudes é segura?</div>
+  <button class="op">Confiar no campo type que o navegador enviou em $_FILES</button>
+  <button class="op">Gerar um nome novo e aceitar só extensões de uma lista</button>
+  <button class="op">Salvar o arquivo com o nome original na pasta pública</button>
+  <button class="op">Recusar apenas os arquivos que terminam com .exe</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="strlen conta bytes. Em UTF-8, ç e ã ocupam 2 bytes cada; mb_strlen conta caracteres.">
+  <div class="q">5. Por que <code>strlen("ação")</code> devolve 6 em UTF-8?</div>
+  <button class="op">Porque o PHP conta o caractere invisível do fim da string</button>
+  <button class="op">Porque strlen conta as letras e também os acentos à parte</button>
+  <button class="op">Porque strlen conta bytes e ç e ã ocupam 2 bytes cada</button>
+  <button class="op">Porque o arquivo foi salvo em ISO-8859-1 por engano</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/php.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

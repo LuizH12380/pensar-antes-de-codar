@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banco de dados com PDO · PHP para sistemas web</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">PHP para sistemas web · Aula 8 de 15</p>
+  <h1>Banco de dados com PDO</h1>
+  <p class="lead">Até aqui os dados viviam em arrays e sumiam no fim da requisição. Nesta aula você vai guardá-los num banco de dados de verdade usando PDO: conectar, criar tabelas, inserir, consultar com parâmetros (o jeito seguro), ler os resultados como arrays e agrupar operações numa transação. No fim, comparamos com o <code>mysqli</code>, que você vai encontrar em código legado.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#banco">Banco de dados e SQL em 2 minutos</a></li>
+    <li><a href="#conectar">Conectando com PDO</a></li>
+    <li><a href="#exec-query">exec e query: SQL sem dados de fora</a></li>
+    <li><a href="#prepare">prepare e execute: o jeito seguro</a></li>
+    <li><a href="#fetch">Lendo resultados: fetch e fetchAll</a></li>
+    <li><a href="#transacao">Transações: tudo ou nada</a></li>
+    <li><a href="#vida-real">Na vida real: MySQL e mysqli</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="banco">1. Banco de dados e SQL em 2 minutos</h2>
+<p>Um <b>banco de dados relacional</b> guarda os dados em <b>tabelas</b>, como planilhas: cada <b>linha</b> é um registro (um cliente) e cada <b>coluna</b> é um campo (nome, e-mail). Para conversar com ele, usa-se a linguagem <b>SQL</b>:</p>
+<pre><code>CREATE TABLE clientes (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, cidade TEXT);
+INSERT INTO clientes (nome, cidade) VALUES ('Ana', 'Recife');
+SELECT id, nome FROM clientes WHERE cidade = 'Recife' ORDER BY nome;
+UPDATE clientes SET cidade = 'Olinda' WHERE id = 1;
+DELETE FROM clientes WHERE id = 1;</code></pre>
+<p>A <b>chave primária</b> (<code>id</code>) identifica cada linha; com <code>AUTOINCREMENT</code> o banco gera o número sozinho. Os sistemas PHP do mercado usam principalmente <b>MySQL/MariaDB</b> e <b>PostgreSQL</b>. Nos exercícios desta página usamos o <b>SQLite</b>, um banco que cabe num arquivo (ou só na memória), perfeito para estudar. O SQL básico é quase igual nos três.</p>
+
+<div class="analogia"><b>Analogia</b>
+O banco é um arquivo de pastas bem organizado num cartório. O SQL é o formulário de pedido. O <b>PDO</b> é o balcão de atendimento: o mesmo balcão funciona para vários cartórios (MySQL, PostgreSQL, SQLite), e você só troca o endereço.</div>
+
+<h2 id="conectar">2. Conectando com PDO</h2>
+<p><b>PDO</b> (PHP Data Objects) é a forma padrão de acessar bancos em PHP. Ele é uma <b>classe</b>: você cria um objeto com <code>new PDO(...)</code> e chama os métodos dele com a setinha <code>-&gt;</code>. Objetos e classes são assunto da aula 10; por enquanto, leia <code>$pdo-&gt;query(...)</code> como “peça ao PDO para fazer uma consulta”.</p>
+<pre><code>&lt;?php
+// SQLite em memória (o que os exercícios usam)
+$pdo = new PDO('sqlite::memory:');
+
+// MySQL (vida real): DSN, usuário, senha, opções
+$pdo = new PDO(
+    'mysql:host=localhost;dbname=loja;charset=utf8mb4',
+    'usuario_app',
+    getenv('DB_SENHA'),             // senha fora do código (aula 5)
+    [
+        PDO::ATTR_ERRMODE            =&gt; PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE =&gt; PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES   =&gt; false,
+    ]
+);</code></pre>
+<p>O primeiro texto é o <b>DSN</b> (Data Source Name): diz qual banco, onde está e qual o nome. O <code>charset=utf8mb4</code> garante acentos e emojis corretos no MySQL.</p>
+
+<div class="armadilha"><b>ERRMODE_EXCEPTION: no PHP 7.4 o padrão era o silêncio</b>
+Com <code>PDO::ERRMODE_EXCEPTION</code>, qualquer erro de SQL lança uma <code>PDOException</code> e você fica sabendo na hora. No <b>PHP 7.4</b>, o padrão era <code>ERRMODE_SILENT</code>: um SQL errado só devolvia <code>false</code>, e o código seguia como se nada tivesse acontecido. No <b>PHP 8.0</b> o padrão passou a ser <code>ERRMODE_EXCEPTION</code>. Configure sempre de forma explícita: assim o código se comporta igual nas duas versões. E nunca mostre a mensagem da exceção para o usuário (ela pode revelar nomes de tabelas): registre no log e responda um erro genérico.</div>
+
+<h2 id="exec-query">3. exec e query: SQL sem dados de fora</h2>
+<pre><code>&lt;?php
+$pdo-&gt;exec('CREATE TABLE produtos (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT, preco REAL)');
+$pdo-&gt;exec("INSERT INTO produtos (nome, preco) VALUES ('Teclado', 120)");
+$linhas = $pdo-&gt;query('SELECT id, nome, preco FROM produtos')-&gt;fetchAll(PDO::FETCH_ASSOC);</code></pre>
+<ul>
+  <li><code>exec</code> roda um comando e devolve quantas linhas foram afetadas. Bom para <code>CREATE</code>, e <code>UPDATE</code>/<code>DELETE</code> fixos.</li>
+  <li><code>query</code> roda um <code>SELECT</code> e devolve um <b>statement</b> (o resultado), de onde você lê as linhas.</li>
+</ul>
+<p>Os dois só são seguros quando o SQL é <b>todo fixo</b>, escrito por você. Se algum pedaço vem de fora (formulário, URL, API), use <code>prepare</code>.</p>
+
+<h2 id="prepare">4. prepare e execute: o jeito seguro</h2>
+<p>O erro mais perigoso com banco é montar o SQL colando o que o usuário digitou:</p>
+<pre><code>&lt;?php
+// NUNCA faça isto
+$cidade = $_GET['cidade'];
+$sql = "SELECT * FROM clientes WHERE cidade = '$cidade'";
+// se cidade for:  x' OR '1'='1   → o SQL vira ... WHERE cidade = 'x' OR '1'='1'  (traz TODOS)</code></pre>
+<p>Isso é <b>SQL injection</b>: o texto do usuário vira parte do comando. Pode vazar dados, apagar tabelas ou burlar login. E mesmo sem ataque, um nome como <code>D'Ávila</code> já quebra o SQL por causa do apóstrofo.</p>
+<p>A solução é a <b>consulta preparada</b> (prepared statement): você manda o SQL com <b>marcadores</b> no lugar dos valores e, separadamente, os valores.</p>
+<pre><code>&lt;?php
+// marcadores nomeados (:nome)
+$stmt = $pdo-&gt;prepare('SELECT id, nome FROM clientes WHERE cidade = :cidade AND ativo = :ativo');
+$stmt-&gt;execute(['cidade' =&gt; $cidade, 'ativo' =&gt; 1]);
+
+// marcadores posicionais (?), na ordem
+$stmt = $pdo-&gt;prepare('INSERT INTO clientes (nome, cidade) VALUES (?, ?)');
+$stmt-&gt;execute([$nome, $cidade]);
+$novoId = (int) $pdo-&gt;lastInsertId();   // id gerado pelo AUTOINCREMENT (vem como string)
+
+// quando o tipo importa (ex.: LIMIT no MySQL), use bindValue
+$stmt = $pdo-&gt;prepare('SELECT * FROM clientes ORDER BY nome LIMIT :limite');
+$stmt-&gt;bindValue('limite', $limite, PDO::PARAM_INT);
+$stmt-&gt;execute();</code></pre>
+<figure>
+  <img src="assets/08-prepare-execute.svg" alt="Fluxo em quatro passos: 1, prepare com SELECT * FROM produtos WHERE id = :id; 2, execute passando o id; 3, o banco recebe o SQL e o valor separados, e o valor nunca vira parte do comando; 4, fetch com FETCH_ASSOC devolve um array com id 3, nome Teclado, preço 120.0." style="max-width:420px">
+  <figcaption>Com prepare/execute, o valor viaja separado do comando: não há como ele “virar SQL”.</figcaption>
+</figure>
+
+<div class="ideia"><b>Ideia central</b>
+Dado de fora <b>nunca</b> entra no texto do SQL. Use <code>prepare</code> com marcadores (<code>:nome</code> ou <code>?</code>) e passe os valores no <code>execute</code>. Marcadores servem para <b>valores</b>; nomes de tabela, de coluna ou a direção do <code>ORDER BY</code> não podem ser marcadores: escolha-os de uma lista fixa (ex.: com <code>match</code>). Você vai ver o ataque em detalhe, num banco seu, na aula 9.</div>
+
+<h2 id="fetch">5. Lendo resultados: fetch e fetchAll</h2>
+<pre><code>&lt;?php
+$stmt = $pdo-&gt;prepare('SELECT id, nome FROM clientes WHERE id = ?');
+$stmt-&gt;execute([7]);
+$cliente = $stmt-&gt;fetch(PDO::FETCH_ASSOC);  // UMA linha: ['id' =&gt; 7, 'nome' =&gt; 'Ana'], ou false se não achou
+
+$stmt = $pdo-&gt;query('SELECT id, nome FROM clientes ORDER BY nome');
+$todos = $stmt-&gt;fetchAll(PDO::FETCH_ASSOC); // TODAS: lista de arrays associativos (aula 3!)
+
+$total = $pdo-&gt;query('SELECT COUNT(*) FROM clientes')-&gt;fetchColumn(); // um valor só</code></pre>
+<p><code>FETCH_ASSOC</code> pede cada linha como array associativo (chave = nome da coluna). Sem ele, o padrão do PDO traz cada valor duas vezes (por nome e por número). E repare: <code>fetchAll</code> devolve exatamente a “lista de registros” da aula 3, pronta para <code>foreach</code>, <code>array_column</code> ou <code>json_encode</code>.</p>
+<div class="armadilha"><b>Armadilhas da leitura</b>
+<ul style="margin:.3rem 0 0">
+  <li><code>fetch</code> devolve <b><code>false</code></b> quando não há linha. Confira antes de usar: <code>if ($cliente === false) { /* 404 */ }</code>.</li>
+  <li>Dependendo do banco e da configuração, números podem chegar como <b>string</b> (<code>"7"</code> em vez de <code>7</code>). Converta quando o tipo importar, por exemplo antes de comparar com <code>===</code>.</li>
+  <li><code>rowCount()</code> é confiável para <code>UPDATE</code>/<code>DELETE</code> (linhas afetadas), mas não para contar linhas de um <code>SELECT</code>. Para contar, use <code>COUNT(*)</code>.</li>
+</ul></div>
+
+<h2 id="transacao">6. Transações: tudo ou nada</h2>
+<p>Às vezes uma operação envolve vários comandos que só fazem sentido <b>juntos</b>: registrar um pedido e baixar o estoque, por exemplo. Se o segundo falhar, o primeiro precisa ser desfeito. Isso é uma <b>transação</b>.</p>
+<pre><code>&lt;?php
+try {
+    $pdo-&gt;beginTransaction();
+    $pdo-&gt;prepare('INSERT INTO pedidos (produto_id, quantidade) VALUES (?, ?)')-&gt;execute([$produtoId, $qtd]);
+    $pdo-&gt;prepare('UPDATE produtos SET estoque = estoque - ? WHERE id = ?')-&gt;execute([$qtd, $produtoId]);
+    $pdo-&gt;commit();       // confirma as duas
+} catch (Throwable $e) {
+    $pdo-&gt;rollBack();     // desfaz tudo desde o beginTransaction
+    throw $e;             // repassa o erro para quem chamou tratar
+}</code></pre>
+<p>O bloco <code>try { } catch (Throwable $e) { }</code> “tenta” rodar o código e, se acontecer um erro (uma <b>exceção</b>), pula para o <code>catch</code>. Exceções terão aula própria (aula 11). Com <code>ERRMODE_EXCEPTION</code>, qualquer SQL que falhar cai no <code>catch</code> e a transação é desfeita.</p>
+<div class="analogia"><b>Analogia</b>
+Uma transferência bancária: tirar de uma conta e pôr na outra. Se o sistema cair no meio, o dinheiro não pode sumir. Ou acontecem os dois passos (<code>commit</code>), ou nenhum (<code>rollBack</code>).</div>
+
+<h2 id="vida-real">7. Na vida real: MySQL e mysqli</h2>
+<p>Em sistemas legados você vai encontrar a extensão <b>mysqli</b>, que só fala com MySQL/MariaDB. Ela também tem consultas preparadas, com uma sintaxe diferente:</p>
+<pre><code>&lt;?php
+// mysqli (estilo orientado a objetos)
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);  // erros viram exceções
+$db = new mysqli('localhost', 'usuario_app', getenv('DB_SENHA'), 'loja');
+$db-&gt;set_charset('utf8mb4');
+$stmt = $db-&gt;prepare('SELECT id, nome FROM clientes WHERE cidade = ? AND ativo = ?');
+$stmt-&gt;bind_param('si', $cidade, $ativo);   // "s" = string, "i" = inteiro, um por "?"
+$stmt-&gt;execute();
+$clientes = $stmt-&gt;get_result()-&gt;fetch_all(MYSQLI_ASSOC);
+
+// estilo procedural, comum em telas antigas
+$con = mysqli_connect('localhost', 'usuario_app', $senha, 'loja');
+$res = mysqli_query($con, 'SELECT id, nome FROM clientes');
+while ($linha = mysqli_fetch_assoc($res)) { /* ... */ }</code></pre>
+<table>
+  <tr><th></th><th>PDO</th><th>mysqli</th></tr>
+  <tr><td>Bancos</td><td>vários (MySQL, PostgreSQL, SQLite…)</td><td>só MySQL/MariaDB</td></tr>
+  <tr><td>Marcadores</td><td><code>:nome</code> e <code>?</code></td><td>só <code>?</code>, com tipos em <code>bind_param</code></td></tr>
+  <tr><td>Erros</td><td><code>ERRMODE_EXCEPTION</code></td><td><code>mysqli_report(...)</code>; padrão de exceções só a partir do PHP 8.1</td></tr>
+  <tr><td>Onde aparece</td><td>código novo, frameworks, pacotes</td><td>muito código legado</td></tr>
+</table>
+<div class="armadilha"><b>O que ainda existe por aí</b>
+Se você vir <code>mysql_query(...)</code> (sem o “i”), é código muito antigo: essa extensão foi <b>removida no PHP 7.0</b> e o código nem roda em versões atuais. E se vir <code>mysqli_query($con, "... WHERE id = $id")</code> com variável dentro do SQL, é um candidato a SQL injection: ao mexer nesse trecho, troque por consulta preparada. Funções de “escape” como <code>mysqli_real_escape_string</code> também aparecem em legado; elas ajudam, mas são fáceis de esquecer ou usar errado. Prefira prepare.</div>
+<p>Este curso usa PDO daqui para a frente. Os exercícios abaixo rodam em SQLite, mas o mesmo código PHP funciona em MySQL trocando só o DSN (e alguns detalhes de SQL, como <code>AUTO_INCREMENT</code> no lugar de <code>AUTOINCREMENT</code>).</p>
+
+<h2 id="praticar">8. Pratique</h2>
+
+<div class="php" data-id="php-web/08-ex1" data-titulo="Exercício 1 · Conectar, criar e listar" data-sqlite>
+  <p class="php-enunciado">Complete o código: ligue o modo de erro com exceções, insira os três produtos com <code>exec</code> e liste com <code>query</code> + <code>fetchAll(PDO::FETCH_ASSOC)</code>, ordenados por nome, guardando em <code>$produtos</code>. Escreva uma linha por produto no formato <code>Mouse: R$ 49,50</code>. Atenção: dependendo do banco e da versão, o preço pode chegar como texto (<code>"49.5"</code>); converta com <code>(float)</code> antes de formatar com <code>number_format</code>.</p>
+  <textarea class="php-codigo"><?php
+$pdo = new PDO('sqlite::memory:');
+// 1. ligue PDO::ERRMODE_EXCEPTION com setAttribute
+
+$pdo->exec('CREATE TABLE produtos (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, preco REAL NOT NULL)');
+// 2. insira: Teclado 120, Mouse 49.5, Monitor 899.9
+
+// 3. busque todos ordenados por nome em $produtos e escreva
+$produtos = [];
+</textarea>
+  <script type="text/x-php" class="php-testes">
+confere($pdo->getAttribute(PDO::ATTR_ERRMODE) === PDO::ERRMODE_EXCEPTION, 'Ligue o modo de exceções: $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);');
+confere((int) $pdo->query('SELECT COUNT(*) FROM produtos')->fetchColumn() === 3, 'A tabela deveria ter 3 produtos.');
+confere(count($produtos) === 3 && isset($produtos[0]['nome']) && !isset($produtos[0][0]), '$produtos deveria ter 3 linhas como arrays associativos (FETCH_ASSOC).');
+confere(array_column($produtos, 'nome') === ['Monitor', 'Mouse', 'Teclado'], 'Os produtos deveriam vir ordenados por nome (ORDER BY nome).');
+$l = array_map('trim', explode("\n", trim($saida)));
+confere($l === ['Monitor: R$ 899,90', 'Mouse: R$ 49,50', 'Teclado: R$ 120,00'], 'A saída deveria ter as linhas Monitor: R$ 899,90, Mouse: R$ 49,50 e Teclado: R$ 120,00.');
+  </script>
+  <details><summary>Dica</summary><p>Um <code>exec</code> pode inserir várias linhas: <code>INSERT INTO produtos (nome, preco) VALUES ('Teclado', 120), ('Mouse', 49.5), ('Monitor', 899.9)</code>. Depois: <code>$produtos = $pdo-&gt;query('SELECT nome, preco FROM produtos ORDER BY nome')-&gt;fetchAll(PDO::FETCH_ASSOC);</code> e um <code>foreach</code> com <code>number_format((float) $p['preco'], 2, ',', '.')</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$pdo = new PDO('sqlite::memory:');
+$pdo-&gt;setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+$pdo-&gt;exec('CREATE TABLE produtos (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, preco REAL NOT NULL)');
+$pdo-&gt;exec("INSERT INTO produtos (nome, preco) VALUES ('Teclado', 120), ('Mouse', 49.5), ('Monitor', 899.9)");
+
+$produtos = $pdo-&gt;query('SELECT nome, preco FROM produtos ORDER BY nome')-&gt;fetchAll(PDO::FETCH_ASSOC);
+foreach ($produtos as $p) {
+    echo $p['nome'] . ': R$ ' . number_format((float) $p['preco'], 2, ',', '.') . "\n";
+}</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/08-ex2" data-titulo="Exercício 2 · Inserir com parâmetros nomeados" data-sqlite>
+  <p class="php-enunciado">A função <code>criarCliente</code> monta o SQL colando os valores e quebra com o nome <code>Joana D'Ávila</code> (rode para ver). Reescreva com <code>prepare</code> e marcadores <b>nomeados</b> (<code>:nome</code>, <code>:email</code>) e devolva o id gerado como <code>int</code> (use <code>lastInsertId</code>).</p>
+  <textarea class="php-codigo"><?php
+$pdo = new PDO('sqlite::memory:');
+$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$pdo->exec('CREATE TABLE clientes (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, email TEXT NOT NULL UNIQUE)');
+
+function criarCliente(PDO $pdo, string $nome, string $email): int {
+    $pdo->exec("INSERT INTO clientes (nome, email) VALUES ('$nome', '$email')");
+    return 0;
+}
+
+echo criarCliente($pdo, 'Ana Pereira', 'ana@exemplo.com'), "\n";
+echo criarCliente($pdo, "Joana D'Ávila", 'joana@exemplo.com'), "\n";</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(!preg_match('/VALUES\s*\(\s*\'\$/', $__codigo), 'O SQL ainda cola as variáveis no texto. Use marcadores :nome e :email.');
+confere(str_contains($__codigo, ':nome') && str_contains($__codigo, ':email'), 'Use marcadores nomeados :nome e :email.');
+$l = array_map('trim', explode("\n", trim($saida)));
+confere($l === ['1', '2'], 'Deveria escrever os ids 1 e 2.');
+$id = criarCliente($pdo, "x'); DROP TABLE clientes; --", 'malicioso@exemplo.com');
+confere($id === 3, 'O terceiro cliente deveria ter id 3 (int).');
+$st = $pdo->prepare('SELECT nome FROM clientes WHERE id = ?'); $st->execute([2]);
+confere($st->fetchColumn() === "Joana D'Ávila", "O nome Joana D'Ávila deveria ser gravado exatamente assim.");
+confere((int) $pdo->query('SELECT COUNT(*) FROM clientes')->fetchColumn() === 3, 'A tabela deveria ter 3 clientes (e continuar existindo!).');
+  </script>
+  <details><summary>Dica</summary><p><code>$stmt = $pdo-&gt;prepare('INSERT INTO clientes (nome, email) VALUES (:nome, :email)');</code>, depois <code>$stmt-&gt;execute(['nome' =&gt; $nome, 'email' =&gt; $email]);</code> e <code>return (int) $pdo-&gt;lastInsertId();</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$pdo = new PDO('sqlite::memory:');
+$pdo-&gt;setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$pdo-&gt;exec('CREATE TABLE clientes (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, email TEXT NOT NULL UNIQUE)');
+
+function criarCliente(PDO $pdo, string $nome, string $email): int {
+    $stmt = $pdo-&gt;prepare('INSERT INTO clientes (nome, email) VALUES (:nome, :email)');
+    $stmt-&gt;execute(['nome' =&gt; $nome, 'email' =&gt; $email]);
+    return (int) $pdo-&gt;lastInsertId();
+}
+
+echo criarCliente($pdo, 'Ana Pereira', 'ana@exemplo.com'), "\n";
+echo criarCliente($pdo, "Joana D'Ávila", 'joana@exemplo.com'), "\n";</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/08-ex3" data-titulo="Exercício 3 · Buscar um e buscar vários" data-sqlite>
+  <p class="php-enunciado">Implemente as duas funções de leitura:<br>
+  <code>buscarPorId(PDO $pdo, int $id): ?array</code>: devolve o cliente (<code>id</code>, <code>nome</code>, <code>cidade</code>) como array associativo, ou <code>null</code> se não existir (lembre que <code>fetch</code> devolve <code>false</code>);<br>
+  <code>buscarPorCidade(PDO $pdo, string $cidade, int $limite): array</code>: devolve os nomes dos clientes da cidade, em ordem alfabética, no máximo <code>$limite</code> (use marcadores <b>posicionais</b> <code>?</code> e <code>bindValue</code> com <code>PDO::PARAM_INT</code> para o limite).</p>
+  <textarea class="php-codigo"><?php
+$pdo = new PDO('sqlite::memory:');
+$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$pdo->exec('CREATE TABLE clientes (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT, cidade TEXT)');
+$pdo->exec("INSERT INTO clientes (nome, cidade) VALUES
+    ('Ana', 'Recife'), ('Bruno', 'Natal'), ('Cássia', 'Recife'), ('Davi', 'Recife'), ('Elisa', 'Natal')");
+
+function buscarPorId(PDO $pdo, int $id): ?array {
+    return null;
+}
+
+function buscarPorCidade(PDO $pdo, string $cidade, int $limite): array {
+    return [];
+}
+
+print_r(buscarPorId($pdo, 3));
+print_r(buscarPorCidade($pdo, 'Recife', 2));</textarea>
+  <script type="text/x-php" class="php-testes">
+$c = buscarPorId($pdo, 3);
+confere(is_array($c) && $c['nome'] === 'Cássia' && $c['cidade'] === 'Recife', 'buscarPorId($pdo, 3) deveria devolver a Cássia, de Recife.');
+confere(!isset($c[0]), 'Use PDO::FETCH_ASSOC (só chaves com nome).');
+confere(buscarPorId($pdo, 99) === null, 'buscarPorId com id inexistente deveria devolver null, não false.');
+confere(buscarPorCidade($pdo, 'Recife', 2) === ['Ana', 'Cássia'], "buscarPorCidade('Recife', 2) deveria devolver ['Ana', 'Cássia'].");
+confere(buscarPorCidade($pdo, 'Natal', 10) === ['Bruno', 'Elisa'], "buscarPorCidade('Natal', 10) deveria devolver ['Bruno', 'Elisa'].");
+confere(buscarPorCidade($pdo, "x' OR '1'='1", 10) === [], 'Uma tentativa de SQL injection deveria devolver lista vazia. Use prepare com ?.');
+confere(str_contains($__codigo, 'PARAM_INT'), 'Use bindValue(..., PDO::PARAM_INT) para o limite.');
+  </script>
+  <details><summary>Dica</summary><p>Para os nomes, <code>array_column($stmt-&gt;fetchAll(PDO::FETCH_ASSOC), 'nome')</code> (ou <code>fetchAll(PDO::FETCH_COLUMN)</code>). Com <code>bindValue</code>, os marcadores <code>?</code> são numerados a partir de 1: <code>$stmt-&gt;bindValue(1, $cidade); $stmt-&gt;bindValue(2, $limite, PDO::PARAM_INT); $stmt-&gt;execute();</code>. No <code>buscarPorId</code>: <code>$linha = $stmt-&gt;fetch(PDO::FETCH_ASSOC); return $linha === false ? null : $linha;</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$pdo = new PDO('sqlite::memory:');
+$pdo-&gt;setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$pdo-&gt;exec('CREATE TABLE clientes (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT, cidade TEXT)');
+$pdo-&gt;exec("INSERT INTO clientes (nome, cidade) VALUES
+    ('Ana', 'Recife'), ('Bruno', 'Natal'), ('Cássia', 'Recife'), ('Davi', 'Recife'), ('Elisa', 'Natal')");
+
+function buscarPorId(PDO $pdo, int $id): ?array {
+    $stmt = $pdo-&gt;prepare('SELECT id, nome, cidade FROM clientes WHERE id = ?');
+    $stmt-&gt;execute([$id]);
+    $linha = $stmt-&gt;fetch(PDO::FETCH_ASSOC);
+    return $linha === false ? null : $linha;
+}
+
+function buscarPorCidade(PDO $pdo, string $cidade, int $limite): array {
+    $stmt = $pdo-&gt;prepare('SELECT nome FROM clientes WHERE cidade = ? ORDER BY nome LIMIT ?');
+    $stmt-&gt;bindValue(1, $cidade);
+    $stmt-&gt;bindValue(2, $limite, PDO::PARAM_INT);
+    $stmt-&gt;execute();
+    return array_column($stmt-&gt;fetchAll(PDO::FETCH_ASSOC), 'nome');
+}
+
+print_r(buscarPorId($pdo, 3));
+print_r(buscarPorCidade($pdo, 'Recife', 2));</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/08-ex4" data-titulo="Exercício 4 · Pedido com transação" data-sqlite>
+  <p class="php-enunciado">Implemente <code>registrarPedido(PDO $pdo, int $produtoId, int $qtd): int</code> numa transação:<br>
+  1. <code>beginTransaction</code>;<br>
+  2. baixe o estoque com <code>UPDATE produtos SET estoque = estoque - ? WHERE id = ? AND estoque &gt;= ?</code>;<br>
+  3. se <code>rowCount()</code> for 0 (produto inexistente ou estoque insuficiente), lance <code>throw new RuntimeException('Estoque insuficiente');</code>;<br>
+  4. insira o pedido em <code>pedidos</code> e guarde o id;<br>
+  5. <code>commit</code> e devolva o id do pedido.<br>
+  Qualquer erro deve fazer <code>rollBack</code> e repassar a exceção (<code>throw $e;</code>). O código de teste no fim tenta um pedido grande demais.</p>
+  <textarea class="php-codigo"><?php
+$pdo = new PDO('sqlite::memory:');
+$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$pdo->exec('CREATE TABLE produtos (id INTEGER PRIMARY KEY, nome TEXT, estoque INTEGER NOT NULL)');
+$pdo->exec('CREATE TABLE pedidos (id INTEGER PRIMARY KEY AUTOINCREMENT, produto_id INTEGER, quantidade INTEGER)');
+$pdo->exec("INSERT INTO produtos (id, nome, estoque) VALUES (1, 'Teclado', 10), (2, 'Mouse', 2)");
+
+function registrarPedido(PDO $pdo, int $produtoId, int $qtd): int {
+    $pdo->prepare('INSERT INTO pedidos (produto_id, quantidade) VALUES (?, ?)')->execute([$produtoId, $qtd]);
+    $id = (int) $pdo->lastInsertId();
+    $pdo->prepare('UPDATE produtos SET estoque = estoque - ? WHERE id = ? AND estoque >= ?')->execute([$qtd, $produtoId, $qtd]);
+    return $id;
+}
+
+echo 'Pedido ' . registrarPedido($pdo, 1, 3) . " criado\n";
+try {
+    registrarPedido($pdo, 2, 5);
+} catch (RuntimeException $e) {
+    echo 'Recusado: ' . $e->getMessage() . "\n";
+}</textarea>
+  <script type="text/x-php" class="php-testes">
+$est = fn($id) => (int) $pdo->query("SELECT estoque FROM produtos WHERE id = $id")->fetchColumn();
+$nPed = fn() => (int) $pdo->query('SELECT COUNT(*) FROM pedidos')->fetchColumn();
+$l = array_map('trim', explode("\n", trim($saida)));
+confere(($l[0] ?? '') === 'Pedido 1 criado', 'O primeiro pedido deveria ser criado com id 1.');
+confere(($l[1] ?? '') === 'Recusado: Estoque insuficiente', 'O pedido de 5 mouses (estoque 2) deveria ser recusado com a mensagem Estoque insuficiente.');
+confere($nPed() === 1, 'Só 1 pedido deveria existir: o recusado não pode ficar gravado. Use a transação e rollBack.');
+confere($est(1) === 7 && $est(2) === 2, 'Estoques deveriam ser Teclado 7 e Mouse 2.');
+confere(!$pdo->inTransaction(), 'Nenhuma transação deveria ficar aberta (faltou commit ou rollBack?).');
+$id = registrarPedido($pdo, 2, 2);
+confere($id === 2 && $est(2) === 0 && $nPed() === 2, 'Um pedido de 2 mouses deveria funcionar, zerar o estoque e devolver o id 2.');
+$erro = null; try { registrarPedido($pdo, 99, 1); } catch (RuntimeException $e) { $erro = $e->getMessage(); }
+confere($erro === 'Estoque insuficiente' && $nPed() === 2 && !$pdo->inTransaction(), 'Produto inexistente também deveria ser recusado, sem gravar pedido e sem deixar transação aberta.');
+  </script>
+  <details><summary>Dica</summary><p>Estrutura: <code>$pdo-&gt;beginTransaction(); try { ...; $pdo-&gt;commit(); return $id; } catch (Throwable $e) { $pdo-&gt;rollBack(); throw $e; }</code>. Guarde o statement do UPDATE numa variável para chamar <code>$stmt-&gt;rowCount()</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$pdo = new PDO('sqlite::memory:');
+$pdo-&gt;setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$pdo-&gt;exec('CREATE TABLE produtos (id INTEGER PRIMARY KEY, nome TEXT, estoque INTEGER NOT NULL)');
+$pdo-&gt;exec('CREATE TABLE pedidos (id INTEGER PRIMARY KEY AUTOINCREMENT, produto_id INTEGER, quantidade INTEGER)');
+$pdo-&gt;exec("INSERT INTO produtos (id, nome, estoque) VALUES (1, 'Teclado', 10), (2, 'Mouse', 2)");
+
+function registrarPedido(PDO $pdo, int $produtoId, int $qtd): int {
+    $pdo-&gt;beginTransaction();
+    try {
+        $stmt = $pdo-&gt;prepare('UPDATE produtos SET estoque = estoque - ? WHERE id = ? AND estoque &gt;= ?');
+        $stmt-&gt;execute([$qtd, $produtoId, $qtd]);
+        if ($stmt-&gt;rowCount() === 0) {
+            throw new RuntimeException('Estoque insuficiente');
+        }
+        $pdo-&gt;prepare('INSERT INTO pedidos (produto_id, quantidade) VALUES (?, ?)')-&gt;execute([$produtoId, $qtd]);
+        $id = (int) $pdo-&gt;lastInsertId();
+        $pdo-&gt;commit();
+        return $id;
+    } catch (Throwable $e) {
+        $pdo-&gt;rollBack();
+        throw $e;
+    }
+}
+
+echo 'Pedido ' . registrarPedido($pdo, 1, 3) . " criado\n";
+try {
+    registrarPedido($pdo, 2, 5);
+} catch (RuntimeException $e) {
+    echo 'Recusado: ' . $e-&gt;getMessage() . "\n";
+}</code></pre></details>
+</div>
+
+<div class="atividade" data-id="php-web/08-at1"><b>Atividade no computador · Um banco SQLite em arquivo</b>
+<p>Confira se o seu PHP tem o driver: <code>php -m</code> deve listar <code>pdo_sqlite</code> (no Linux, instale <code>php-sqlite3</code>; no Windows, tire o <code>;</code> da linha <code>extension=pdo_sqlite</code> no <code>php.ini</code>). Numa pasta nova, crie <code>clientes.php</code>:</p>
+<pre><code>&lt;?php
+header('Content-Type: application/json; charset=utf-8');
+$pdo = new PDO('sqlite:' . __DIR__ . '/banco.sqlite', null, null, [
+    PDO::ATTR_ERRMODE =&gt; PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE =&gt; PDO::FETCH_ASSOC,
+]);
+$pdo-&gt;exec('CREATE TABLE IF NOT EXISTS clientes (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL)');
+
+if (isset($_GET['nome'])) {
+    $stmt = $pdo-&gt;prepare('INSERT INTO clientes (nome) VALUES (:nome)');
+    $stmt-&gt;execute(['nome' =&gt; trim($_GET['nome'])]);
+}
+echo json_encode($pdo-&gt;query('SELECT id, nome FROM clientes ORDER BY id')-&gt;fetchAll(), JSON_UNESCAPED_UNICODE);</code></pre>
+<ol>
+  <li>Rode <code>php -S localhost:8000</code> e abra <code>http://localhost:8000/clientes.php?nome=Ana</code>, depois <code>?nome=Bruno</code>. <b>Você deve ver</b> a lista JSON crescer e um arquivo <code>banco.sqlite</code> aparecer na pasta.</li>
+  <li>Pare o servidor (<kbd>Ctrl</kbd>+<kbd>C</kbd>), ligue de novo e abra <code>clientes.php</code> sem parâmetro. <b>Os dados continuam lá</b>: diferente dos arrays, o banco guarda entre requisições.</li>
+  <li>Teste <code>?nome=Joana D'Ávila</code> e <code>?nome=x'); DROP TABLE clientes; --</code>. <b>Você deve ver</b> os dois gravados como texto comum, e a tabela intacta. Isso é o prepare protegendo você.</li>
+  <li>(Usar GET para gravar é só para simplificar o estudo. Num sistema real, gravação é POST, como na aula 6.)</li>
+</ol></div>
+
+<h2 id="videos">9. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=Ar9l3t_wVGE" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/Ar9l3t_wVGE/hqdefault.jpg" alt="" loading="lazy"><span>PDO (PHP Data Object): o que é e como se usa<small>Platzi Brasil · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=wcD5HlEHrnc" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/wcD5HlEHrnc/hqdefault.jpg" alt="" loading="lazy"><span>PHP PDO Tutorial Part 1 - Prepared Statements - SQL Injection<small>Program With Gio · EN</small></span></a>
+</div>
+<ul>
+  <li><a href="https://www.php.net/manual/pt_BR/pdo.prepared-statements.php" target="_blank" rel="noopener">Instruções preparadas e procedimentos armazenados (manual oficial do PHP, em português)</a></li>
+  <li><a href="https://www.php.net/manual/pt_BR/pdo.transactions.php" target="_blank" rel="noopener">Transações e auto-commit (manual oficial)</a></li>
+  <li><a href="https://www.php.net/manual/pt_BR/mysqli.quickstart.php" target="_blank" rel="noopener">Guia rápido do mysqli (manual oficial)</a></li>
+</ul>
+
+<h2 id="quiz">10. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="Com prepare, o SQL e os valores vão separados; o valor nunca é interpretado como parte do comando.">
+  <div class="q">1. Por que <code>prepare</code> + <code>execute</code> evita SQL injection?</div>
+  <button class="op">Porque criptografa o SQL antes de enviar</button>
+  <button class="op">Porque remove as aspas do texto digitado</button>
+  <button class="op">Porque o valor vai separado do comando SQL</button>
+  <button class="op">Porque só aceita números como parâmetro</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="fetch devolve false quando não há mais linhas (ou nenhuma). Confira antes de usar.">
+  <div class="q">2. O que <code>$stmt-&gt;fetch()</code> devolve quando o SELECT não encontra nada?</div>
+  <button class="op">false</button>
+  <button class="op">null</button>
+  <button class="op">um array vazio</button>
+  <button class="op">uma PDOException</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="No PHP 7.4 o padrão era ERRMODE_SILENT; a partir do 8.0, ERRMODE_EXCEPTION. Configure explicitamente.">
+  <div class="q">3. Num sistema em PHP 7.4 sem configurar o modo de erro, um SQL errado…</div>
+  <button class="op">lança PDOException e para o script</button>
+  <button class="op">é corrigido automaticamente pelo PDO</button>
+  <button class="op">mostra a mensagem do banco para o usuário</button>
+  <button class="op">só devolve false e o código segue em silêncio</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="rollBack desfaz tudo o que foi feito desde o beginTransaction.">
+  <div class="q">4. Numa transação, o INSERT deu certo e o UPDATE falhou. O que o <code>rollBack</code> faz?</div>
+  <button class="op">Desfaz só o UPDATE e mantém o INSERT</button>
+  <button class="op">Desfaz o INSERT e o UPDATE, tudo desde o início</button>
+  <button class="op">Tenta executar o UPDATE de novo</button>
+  <button class="op">Confirma o INSERT e registra o erro no log</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="Marcadores substituem valores. Nomes de colunas e tabelas devem vir de uma lista fixa definida no código.">
+  <div class="q">5. O usuário escolhe a coluna de ordenação. Como montar o <code>ORDER BY</code> com segurança?</div>
+  <button class="op">Com um marcador :coluna no prepare</button>
+  <button class="op">Concatenando o valor depois de um trim</button>
+  <button class="op">Escolhendo a coluna de uma lista fixa no código</button>
+  <button class="op">Passando o valor por json_encode antes</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/php.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

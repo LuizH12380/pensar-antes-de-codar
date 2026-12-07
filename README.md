@@ -14,6 +14,7 @@ Plataforma de estudos gratuita, em português, para quem quer **começar na prog
 | Terminal, Git e GitHub | 9 | Atividades no seu computador e um repositório publicado |
 | Web e redes | 8 | Editor de HTML e CSS com resultado ao vivo e uma página publicada |
 | Segurança básica | 8 | Ataque e defesa simulados no navegador e uma auditoria de segurança |
+| PHP para sistemas web | 15 | Exercícios de PHP 8 no navegador (com banco SQLite) e um CRUD completo |
 
 ### Avançado: Pensar antes de codar
 

@@ -1,0 +1,2876 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projeto: cadastro completo (CRUD) com API JSON · PHP para sistemas web</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+<style>
+  .tabela-api { width: 100%; border-collapse: collapse; font-size: .92rem; margin: 1rem 0; }
+  .tabela-api th, .tabela-api td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  .tabela-api th { background: var(--accent-soft); }
+  .arquivos details { margin: .4rem 0; }
+  .checklist li { margin: .25rem 0; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">PHP para sistemas web · Aula 15 de 15</p>
+  <h1>Projeto: cadastro completo (CRUD) com API JSON</h1>
+  <p class="lead">Hora de juntar tudo. Você vai construir, em seis etapas corrigidas automaticamente, uma API de cadastro de clientes com PDO, camadas, validação, tratamento de erros e testes. No fim, vai rodar o projeto no seu computador com <code>php -S</code> e publicá-lo no GitHub.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#projeto">O projeto</a></li>
+    <li><a href="#requisitos">Requisitos: o que precisa funcionar</a></li>
+    <li><a href="#arquitetura">Arquitetura e pastas</a></li>
+    <li><a href="#etapa1">Etapa 1 · Validação</a></li>
+    <li><a href="#etapa2">Etapa 2 · Repository com PDO</a></li>
+    <li><a href="#etapa3">Etapa 3 · Service com as regras</a></li>
+    <li><a href="#etapa4">Etapa 4 · Controller e JSON</a></li>
+    <li><a href="#etapa5">Etapa 5 · Testes que pegam defeitos</a></li>
+    <li><a href="#etapa6">Etapa 6 · A porta de entrada e os erros</a></li>
+    <li><a href="#local">Rodando no seu computador</a></li>
+    <li><a href="#github">Publicando no GitHub</a></li>
+    <li><a href="#pronto">Critérios de pronto</a></li>
+    <li><a href="#alem">Ideias para ir além</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="projeto">1. O projeto</h2>
+<p>Uma loja fictícia precisa de um <b>cadastro de clientes</b>. Outra equipe vai fazer as telas; a sua parte é a <b>API</b>: um endereço que recebe pedidos e responde em JSON, para que qualquer tela (site, aplicativo, outro sistema) consiga <b>criar, ler, atualizar e excluir</b> clientes. Essas quatro operações têm um apelido famoso: <b>CRUD</b> (do inglês <i>Create, Read, Update, Delete</i>).</p>
+<p>Nada aqui é novo: você vai usar o endpoint por ação com <code>switch</code> (aula 6), PDO com prepared statements (aulas 8 e 9), classes e exceções (aulas 10 e 11), namespaces e Composer (aula 12), as camadas da aula 13 e os testes da aula 14. A novidade é fazer tudo conversar, como num sistema de verdade.</p>
+
+<div class="analogia"><b>Analogia</b>
+Pense numa agência dos correios. No <b>balcão</b>, alguém confere se o pacote está bem embalado e se você está no guichê certo (a <code>ApiJson</code>). O <b>atendente</b> entende o que você quer e dá a resposta certa: “enviado”, “endereço inválido”, “não achei sua encomenda” (o <code>Controller</code>). As <b>regras de envio</b> dizem o que pode e o que não pode (o <code>Service</code>). E o <b>depósito</b> guarda e encontra os pacotes (o <code>Repository</code>). Cada um faz uma coisa só, e por isso dá para trocar o depósito sem mudar o atendente.</div>
+
+<h2 id="requisitos">2. Requisitos: o que precisa funcionar</h2>
+<p>A API fica em <code>api.php</code> e a ação vem na URL: <code>api.php?acao=listar</code>. As ações que <b>mudam dados</b> só aceitam o método <code>POST</code> e recebem os dados no corpo, em JSON.</p>
+<table class="tabela-api">
+  <thead><tr><th>Ação</th><th>Método</th><th>Dados</th><th>Sucesso</th><th>Erros possíveis</th></tr></thead>
+  <tbody>
+    <tr><td><code>listar</code></td><td>GET</td><td>nenhum</td><td>200 + lista de clientes</td><td>500</td></tr>
+    <tr><td><code>buscar</code></td><td>GET</td><td><code>id</code> na URL</td><td>200 + o cliente</td><td>404</td></tr>
+    <tr><td><code>criar</code></td><td>POST</td><td>JSON com <code>nome</code>, <code>email</code> e, se quiser, <code>telefone</code></td><td>201 + o cliente criado</td><td>400, 405, 422</td></tr>
+    <tr><td><code>atualizar</code></td><td>POST</td><td><code>id</code> na URL + JSON</td><td>200 + o cliente atualizado</td><td>400, 404, 405, 422</td></tr>
+    <tr><td><code>excluir</code></td><td>POST</td><td><code>id</code> na URL</td><td>200</td><td>404, 405</td></tr>
+  </tbody>
+</table>
+<p><b>Regras de validação</b> (as mensagens são exatamente estas):</p>
+<ul>
+  <li><b>nome</b>: obrigatório, depois de tirar os espaços das pontas → <code>O nome é obrigatório.</code></li>
+  <li><b>email</b>: precisa ser um e-mail válido → <code>E-mail inválido.</code>; e não pode ser de outro cliente, sem diferenciar maiúsculas → <code>E-mail já cadastrado.</code></li>
+  <li><b>telefone</b>: opcional. Guardamos só os dígitos (<code>(11) 98765-4321</code> vira <code>11987654321</code>) e precisam ser 10 ou 11 → <code>O telefone deve ter 10 ou 11 dígitos.</code></li>
+</ul>
+<p><b>Formato das respostas</b>, sempre JSON e sempre com a chave <code>ok</code>:</p>
+<pre><code>// sucesso (201)
+{"ok":true,"dados":{"id":1,"nome":"Ana Souza","email":"ana@exemplo.com","telefone":"11987654321"}}
+
+// dados inválidos (422): uma mensagem geral e o erro de cada campo
+{"ok":false,"erro":"Dados inválidos.","campos":{"nome":"O nome é obrigatório.","email":"E-mail inválido."}}
+
+// não encontrado (404)
+{"ok":false,"erro":"Cliente 99 não encontrado."}</code></pre>
+<p>Relembrando os códigos HTTP: <b>200</b> deu certo, <b>201</b> criou algo, <b>400</b> pedido malformado (JSON quebrado, ação desconhecida), <b>404</b> não encontrado, <b>405</b> método não permitido, <b>422</b> dados com formato certo mas que não passam nas regras, <b>500</b> erro do servidor.</p>
+
+<div class="ideia"><b>Ideia central</b>
+Primeiro combine o <b>contrato</b> (quais ações, quais dados, quais respostas); depois escreva o código. Com o contrato claro, a equipe das telas pode trabalhar ao mesmo tempo que você, e os testes ficam óbvios: cada linha da tabela vira pelo menos um teste.</div>
+
+<h2 id="arquitetura">3. Arquitetura e pastas</h2>
+<figure>
+  <img src="assets/15-arquitetura-projeto.svg" alt="Fluxo de uma requisição: a requisição HTTP chega em public/api.php, que carrega o autoload e o bootstrap; passa para ApiJson, que confere método e JSON e transforma erro inesperado em 500 com log; depois para ClienteController, que escolhe a ação e traduz exceções em 404 ou 422; depois para ClienteService, que usa o ValidadorCliente e a interface ClienteRepository. A interface é implementada por PdoClienteRepository, que fala com o banco SQLite, e por EmMemoriaClienteRepository, usado nos testes. A resposta volta da ApiJson com status e JSON." style="max-width:560px;margin:0 auto">
+  <figcaption>O caminho de um pedido pela API. Cada caixa é uma classe com uma responsabilidade só.</figcaption>
+</figure>
+<p>No computador, o projeto fica assim (é o PSR-4 da aula 12: <code>App\</code> aponta para <code>src/</code>):</p>
+<pre><code>cadastro-clientes/
+├── composer.json          ← autoload PSR-4 e dependências
+├── bootstrap.php          ← monta o container (quem cria quem)
+├── public/
+│   └── api.php            ← o único arquivo que o navegador acessa
+├── src/
+│   ├── Container.php
+│   ├── Controller/ClienteController.php
+│   ├── Entity/Cliente.php
+│   ├── Exception/ClienteNaoEncontradoException.php
+│   ├── Exception/ValidacaoException.php
+│   ├── Http/ApiJson.php
+│   ├── Repository/ClienteRepository.php          (interface)
+│   ├── Repository/EmMemoriaClienteRepository.php (para testes)
+│   ├── Repository/PdoClienteRepository.php
+│   ├── Service/ClienteService.php
+│   └── Service/ValidadorCliente.php
+├── tests/                 ← testes do PHPUnit
+├── dados/                 ← o arquivo do SQLite (fora do Git)
+└── vendor/                ← criado pelo Composer (fora do Git)</code></pre>
+<p>Repare que só a pasta <code>public/</code> fica exposta ao navegador. O código em <code>src/</code> e o banco em <code>dados/</code> ficam fora do alcance de quem acessa o site, o que é uma proteção a mais.</p>
+<p>Nas etapas abaixo, como o navegador roda um arquivo só, todas as classes ficam juntas em blocos <code>namespace X { }</code> (como na aula 12). Cada etapa já traz <b>prontas</b> as peças das etapas anteriores, e você escreve só a parte marcada com <code>TODO</code>. As peças entregues prontas (a <code>Cliente</code>, as exceções, a interface, o repositório em memória e o container) são as mesmas das aulas 11 a 13, com um campo novo: <code>telefone</code>.</p>
+
+<h2 id="etapa1">4. Etapa 1 · Validação</h2>
+<p>Começamos pela regra mais simples de testar: olhar os dados e dizer o que está errado. O <code>ValidadorCliente</code> não sabe nada de banco nem de HTTP; recebe um array e devolve outro array com os erros, no formato <code>campo =&gt; mensagem</code>. Devolver <b>todos</b> os erros de uma vez (em vez de parar no primeiro) é mais gentil com quem preenche o formulário.</p>
+<p>Para o telefone, primeiro <b>normalizamos</b> (tiramos espaço, parênteses, ponto e traço) e só depois conferimos se sobraram 10 ou 11 dígitos. Duas ferramentas que você já conhece: <code>preg_replace('/[\s().-]/', '', $texto)</code> apaga esses caracteres e <code>preg_match('/^\d{10,11}$/', $texto)</code> devolve <code>1</code> quando o texto é só de 10 ou 11 dígitos.</p>
+
+<div class="php" data-id="php-web/15-projeto-cadastro-crud-ex1" data-titulo="Etapa 1 · O ValidadorCliente">
+  <p class="php-enunciado">Complete os dois métodos seguindo as regras da seção 2. Campos que nem vierem no array contam como vazios (use <code>??</code> para não gerar aviso).</p>
+  <textarea class="php-codigo">&lt;?php
+namespace App\Service {
+    // ===== SUA PARTE: complete os TODOs =====
+    class ValidadorCliente
+    {
+        // Devolve os erros no formato campo =&gt; mensagem. Array vazio = tudo certo.
+        public function validar(array $dados): array
+        {
+            $erros = [];
+            // TODO 1: nome obrigatório (depois do trim)      -&gt; 'O nome é obrigatório.'
+            // TODO 2: e-mail válido (use filter_var)         -&gt; 'E-mail inválido.'
+            // TODO 3: telefone é opcional; se vier, depois de normalizado
+            //         precisa ter 10 ou 11 dígitos          -&gt; 'O telefone deve ter 10 ou 11 dígitos.'
+            return $erros;
+        }
+
+        // "(11) 98765-4321" vira "11987654321"; vazio ou null vira null
+        public function normalizarTelefone($telefone): ?string
+        {
+            // TODO 4: devolva null se vier vazio; senão, tire espaços, parênteses, pontos e traços
+            return $telefone;
+        }
+    }
+}
+
+namespace {
+    // ===== Teste rápido =====
+    use App\Service\ValidadorCliente;
+
+    $validador = new ValidadorCliente();
+    print_r($validador-&gt;validar(['nome' =&gt; ' ', 'email' =&gt; 'ana@', 'telefone' =&gt; '(11) 1234']));
+    var_dump($validador-&gt;normalizarTelefone('(11) 98765-4321'));
+}</textarea>
+  <script type="text/x-php" class="php-testes">
+$v = new \App\Service\ValidadorCliente();
+confere($v->normalizarTelefone('(11) 98765-4321') === '11987654321', 'normalizarTelefone("(11) 98765-4321") deveria devolver "11987654321".');
+confere($v->normalizarTelefone('11 3456.7890') === '1134567890', 'normalizarTelefone deve tirar espaços e pontos também.');
+confere($v->normalizarTelefone('') === null && $v->normalizarTelefone('   ') === null && $v->normalizarTelefone(null) === null, 'Telefone vazio ou null deve virar null.');
+confere($v->validar(['nome' => 'Ana', 'email' => 'ana@exemplo.com']) === [], 'Nome e e-mail corretos (sem telefone) não devem gerar erros.');
+$e = $v->validar(['nome' => '   ', 'email' => 'ana@']);
+confere(($e['nome'] ?? null) === 'O nome é obrigatório.', 'Nome só com espaços deve dar o erro "O nome é obrigatório." na chave nome.');
+confere(($e['email'] ?? null) === 'E-mail inválido.', 'O e-mail "ana@" deve dar o erro "E-mail inválido." na chave email.');
+$e = $v->validar([]);
+confere(isset($e['nome'], $e['email']), 'Se nome e e-mail nem vierem no array, os dois erros devem aparecer (use ?? para não dar aviso).');
+confere(!isset($v->validar(['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'telefone' => '(11) 3456-7890'])['telefone']), 'Telefone com 10 dígitos é válido.');
+confere(($v->validar(['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'telefone' => '1234'])['telefone'] ?? null) === 'O telefone deve ter 10 ou 11 dígitos.', 'Telefone "1234" deve dar o erro "O telefone deve ter 10 ou 11 dígitos.".');
+confere(isset($v->validar(['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'telefone' => '(11) 9876-ABCD'])['telefone']), 'Telefone com letras deve dar erro.');
+confere(isset($v->validar(['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'telefone' => '119876543210'])['telefone']), 'Telefone com 12 dígitos deve dar erro.');
+  </script>
+  <details><summary>Dica</summary><p>Comece por <code>normalizarTelefone</code>: se <code>$telefone === null</code> ou <code>trim((string) $telefone) === ''</code>, devolva <code>null</code>; senão, devolva o <code>preg_replace</code>. No <code>validar</code>, pegue cada campo com <code>trim((string) ($dados['nome'] ?? ''))</code>. Para o e-mail, <code>filter_var($email, FILTER_VALIDATE_EMAIL) === false</code> quer dizer inválido.</p></details>
+  <details><summary>Ver uma solução</summary><p>O bloco completo (troque o seu por este):</p><pre><code>namespace App\Service {
+    // ===== SUA PARTE: complete os TODOs =====
+    class ValidadorCliente
+    {
+        // Devolve os erros no formato campo =&gt; mensagem. Array vazio = tudo certo.
+        public function validar(array $dados): array
+        {
+            $erros = [];
+            $nome = trim((string) ($dados['nome'] ?? ''));
+            $email = trim((string) ($dados['email'] ?? ''));
+            $telefone = $this-&gt;normalizarTelefone($dados['telefone'] ?? null);
+
+            if ($nome === '') {
+                $erros['nome'] = 'O nome é obrigatório.';
+            }
+            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                $erros['email'] = 'E-mail inválido.';
+            }
+            if ($telefone !== null &amp;&amp; preg_match('/^\d{10,11}$/', $telefone) !== 1) {
+                $erros['telefone'] = 'O telefone deve ter 10 ou 11 dígitos.';
+            }
+            return $erros;
+        }
+
+        // "(11) 98765-4321" vira "11987654321"; vazio vira null
+        public function normalizarTelefone($telefone): ?string
+        {
+            if ($telefone === null || trim((string) $telefone) === '') {
+                return null;
+            }
+            return preg_replace('/[\s().-]/', '', (string) $telefone);
+        }
+    }
+}</code></pre></details>
+</div>
+
+<h2 id="etapa2">5. Etapa 2 · Repository com PDO</h2>
+<p>O repositório é a <b>única</b> classe que escreve SQL. Ele segue a interface <code>ClienteRepository</code> (que vem pronta no código) e transforma cada linha do banco num objeto <code>Cliente</code>. O método <code>buscarPorId</code> já está feito: use-o como modelo.</p>
+<p>Um detalhe do <code>salvar</code>: se o cliente <b>não tem id</b>, ele é novo e precisa de <code>INSERT</code>; depois, pegamos o id gerado com <code>$this-&gt;pdo-&gt;lastInsertId()</code> (que devolve texto, por isso o <code>(int)</code>). Se <b>tem id</b>, ele já existe e precisa de <code>UPDATE</code>.</p>
+
+<div class="armadilha"><b>Armadilha: o apóstrofo que derruba o SQL</b>
+Nomes como <code>Bruno D'Ávila</code> e e-mails como <code>bruno.d'avila@exemplo.com</code> são válidos. Se você montar o SQL juntando textos (<code>"... WHERE email = '$email'"</code>), o apóstrofo fecha a string antes da hora: no melhor caso dá erro de sintaxe, no pior é a porta para SQL injection (aula 9). Os testes desta etapa usam esses nomes de propósito. Sempre <code>prepare</code> + <code>?</code>.</div>
+
+<div class="php" data-id="php-web/15-projeto-cadastro-crud-ex2" data-titulo="Etapa 2 · O PdoClienteRepository" data-sqlite>
+  <p class="php-enunciado">Complete <code>buscarPorEmail</code>, <code>listar</code>, <code>salvar</code> e <code>excluir</code>. A busca por e-mail não deve diferenciar maiúsculas: compare <code>lower(email) = lower(?)</code>.</p>
+  <textarea class="php-codigo">&lt;?php
+namespace App\Entity {
+    // ===== Pronto (etapas anteriores): não precisa mexer =====
+    class Cliente
+    {
+        public function __construct(
+            public ?int $id,
+            public string $nome,
+            public string $email,
+            public ?string $telefone = null
+        ) {
+        }
+
+        public function paraArray(): array
+        {
+            return [
+                'id' =&gt; $this-&gt;id,
+                'nome' =&gt; $this-&gt;nome,
+                'email' =&gt; $this-&gt;email,
+                'telefone' =&gt; $this-&gt;telefone,
+            ];
+        }
+    }
+}
+
+namespace App\Repository {
+    use App\Entity\Cliente;
+
+    interface ClienteRepository
+    {
+        public function buscarPorId(int $id): ?Cliente;
+
+        public function buscarPorEmail(string $email): ?Cliente;
+
+        /** @return Cliente[] */
+        public function listar(): array;
+
+        // Sem id: insere e preenche o id. Com id: atualiza.
+        public function salvar(Cliente $cliente): Cliente;
+
+        // true se apagou, false se o id não existia
+        public function excluir(int $id): bool;
+    }
+}
+
+namespace App\Repository {
+    // ===== SUA PARTE: complete os TODOs =====
+    use App\Entity\Cliente;
+    use PDO;
+
+    class PdoClienteRepository implements ClienteRepository
+    {
+        public function __construct(private PDO $pdo)
+        {
+        }
+
+        public static function criarTabela(PDO $pdo): void
+        {
+            $pdo-&gt;exec('CREATE TABLE IF NOT EXISTS clientes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                telefone TEXT NULL
+            )');
+        }
+
+        // Pronto: use como modelo para os outros métodos
+        public function buscarPorId(int $id): ?Cliente
+        {
+            $st = $this-&gt;pdo-&gt;prepare('SELECT id, nome, email, telefone FROM clientes WHERE id = ?');
+            $st-&gt;execute([$id]);
+            $linha = $st-&gt;fetch(PDO::FETCH_ASSOC);
+            return $linha ? $this-&gt;paraEntidade($linha) : null;
+        }
+
+        public function buscarPorEmail(string $email): ?Cliente
+        {
+            // TODO: igual ao buscarPorId, mas comparando lower(email) = lower(?)
+            return null;
+        }
+
+        public function listar(): array
+        {
+            // TODO: SELECT ... ORDER BY id e transforme cada linha em Cliente
+            return [];
+        }
+
+        public function salvar(Cliente $cliente): Cliente
+        {
+            // TODO: sem id -&gt; INSERT e preencha $cliente-&gt;id com lastInsertId()
+            //       com id -&gt; UPDATE ... WHERE id = ?
+            return $cliente;
+        }
+
+        public function excluir(int $id): bool
+        {
+            // TODO: DELETE ... WHERE id = ?; devolva true se apagou alguma linha (rowCount)
+            return false;
+        }
+
+        private function paraEntidade(array $linha): Cliente
+        {
+            return new Cliente((int) $linha['id'], $linha['nome'], $linha['email'], $linha['telefone']);
+        }
+    }
+}
+
+namespace {
+    // ===== Teste rápido =====
+    use App\Entity\Cliente;
+    use App\Repository\PdoClienteRepository;
+
+    $pdo = new PDO('sqlite::memory:');
+    $pdo-&gt;setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    PdoClienteRepository::criarTabela($pdo);
+
+    $repositorio = new PdoClienteRepository($pdo);
+    $repositorio-&gt;salvar(new Cliente(null, 'Ana Souza', 'ana@exemplo.com', '11987654321'));
+    $repositorio-&gt;salvar(new Cliente(null, "Bruno D'Ávila", "bruno.d'avila@exemplo.com"));
+    foreach ($repositorio-&gt;listar() as $cliente) {
+        echo $cliente-&gt;id, ' - ', $cliente-&gt;nome, ' - ', $cliente-&gt;email, "\n";
+    }
+}</textarea>
+  <script type="text/x-php" class="php-testes">
+$pdo = new PDO('sqlite::memory:');
+$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+\App\Repository\PdoClienteRepository::criarTabela($pdo);
+$repo = new \App\Repository\PdoClienteRepository($pdo);
+try {
+    $a = $repo->salvar(new \App\Entity\Cliente(null, 'Ana Souza', 'ana@exemplo.com', '11987654321'));
+    $b = $repo->salvar(new \App\Entity\Cliente(null, "Bruno D'Ávila", "bruno.d'avila@exemplo.com"));
+} catch (\PDOException $e) {
+    confere(false, 'salvar() deu erro de SQL: ' . $e->getMessage() . ' (um apóstrofo no nome quebra SQL montado com concatenação: use prepare com ?).');
+}
+confere($a->id === 1 && $b->id === 2, 'salvar() de um cliente novo deve inserir e preencher o id (1, depois 2) com (int) lastInsertId().');
+confere((int) $pdo->query('SELECT COUNT(*) FROM clientes')->fetchColumn() === 2, 'Depois de salvar 2 clientes novos, a tabela deveria ter 2 linhas.');
+$lista = $repo->listar();
+confere(count($lista) === 2, 'listar() deveria devolver os 2 clientes.');
+confere($lista[0] instanceof \App\Entity\Cliente && $lista[0]->nome === 'Ana Souza' && $lista[1]->nome === "Bruno D'Ávila", 'listar() deve devolver objetos Cliente, em ordem de id.');
+try {
+    $achado = $repo->buscarPorEmail("BRUNO.D'AVILA@exemplo.com");
+} catch (\PDOException $e) {
+    confere(false, 'buscarPorEmail() deu erro de SQL com um apóstrofo no e-mail: use prepare com ?.');
+}
+confere($achado !== null && $achado->id === 2, 'buscarPorEmail() deve achar o cliente sem diferenciar maiúsculas (lower(email) = lower(?)).');
+confere($repo->buscarPorEmail('ninguem@exemplo.com') === null, 'buscarPorEmail() deve devolver null quando não acha.');
+$b->nome = 'Bruno Lima';
+$repo->salvar($b);
+confere($repo->buscarPorId(2)->nome === 'Bruno Lima' && count($repo->listar()) === 2, 'salvar() de um cliente com id deve fazer UPDATE (e não inserir outro).');
+confere($repo->excluir(1) === true, 'excluir(1) deveria devolver true.');
+confere($repo->excluir(1) === false, 'excluir() de um id que não existe mais deveria devolver false.');
+confere(count($repo->listar()) === 1, 'Depois de excluir, deveria sobrar 1 cliente.');
+  </script>
+  <details><summary>Dica</summary><p><code>listar</code>: <code>$st = $this-&gt;pdo-&gt;query('SELECT id, nome, email, telefone FROM clientes ORDER BY id')</code> e depois <code>array_map(fn($linha) =&gt; $this-&gt;paraEntidade($linha), $st-&gt;fetchAll(PDO::FETCH_ASSOC))</code>. <code>excluir</code>: depois do <code>execute</code>, <code>$st-&gt;rowCount() &gt; 0</code> diz se alguma linha foi apagada.</p></details>
+  <details><summary>Ver uma solução</summary><p>Troque o bloco da classe <code>PdoClienteRepository</code> por este:</p><pre><code>namespace App\Repository {
+    // ===== SUA PARTE: complete os TODOs =====
+    use App\Entity\Cliente;
+    use PDO;
+
+    class PdoClienteRepository implements ClienteRepository
+    {
+        public function __construct(private PDO $pdo)
+        {
+        }
+
+        public static function criarTabela(PDO $pdo): void
+        {
+            $pdo-&gt;exec('CREATE TABLE IF NOT EXISTS clientes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                telefone TEXT NULL
+            )');
+        }
+
+        public function buscarPorId(int $id): ?Cliente
+        {
+            $st = $this-&gt;pdo-&gt;prepare('SELECT id, nome, email, telefone FROM clientes WHERE id = ?');
+            $st-&gt;execute([$id]);
+            $linha = $st-&gt;fetch(PDO::FETCH_ASSOC);
+            return $linha ? $this-&gt;paraEntidade($linha) : null;
+        }
+
+        public function buscarPorEmail(string $email): ?Cliente
+        {
+            $st = $this-&gt;pdo-&gt;prepare('SELECT id, nome, email, telefone FROM clientes WHERE lower(email) = lower(?)');
+            $st-&gt;execute([$email]);
+            $linha = $st-&gt;fetch(PDO::FETCH_ASSOC);
+            return $linha ? $this-&gt;paraEntidade($linha) : null;
+        }
+
+        public function listar(): array
+        {
+            $st = $this-&gt;pdo-&gt;query('SELECT id, nome, email, telefone FROM clientes ORDER BY id');
+            return array_map(fn($linha) =&gt; $this-&gt;paraEntidade($linha), $st-&gt;fetchAll(PDO::FETCH_ASSOC));
+        }
+
+        public function salvar(Cliente $cliente): Cliente
+        {
+            if ($cliente-&gt;id === null) {
+                $st = $this-&gt;pdo-&gt;prepare('INSERT INTO clientes (nome, email, telefone) VALUES (?, ?, ?)');
+                $st-&gt;execute([$cliente-&gt;nome, $cliente-&gt;email, $cliente-&gt;telefone]);
+                $cliente-&gt;id = (int) $this-&gt;pdo-&gt;lastInsertId();
+            } else {
+                $st = $this-&gt;pdo-&gt;prepare('UPDATE clientes SET nome = ?, email = ?, telefone = ? WHERE id = ?');
+                $st-&gt;execute([$cliente-&gt;nome, $cliente-&gt;email, $cliente-&gt;telefone, $cliente-&gt;id]);
+            }
+            return $cliente;
+        }
+
+        public function excluir(int $id): bool
+        {
+            $st = $this-&gt;pdo-&gt;prepare('DELETE FROM clientes WHERE id = ?');
+            $st-&gt;execute([$id]);
+            return $st-&gt;rowCount() &gt; 0;
+        }
+
+        private function paraEntidade(array $linha): Cliente
+        {
+            return new Cliente((int) $linha['id'], $linha['nome'], $linha['email'], $linha['telefone']);
+        }
+    }
+}</code></pre></details>
+</div>
+
+<h2 id="etapa3">6. Etapa 3 · Service com as regras</h2>
+<p>O <code>ClienteService</code> é onde mora a regra do negócio. Ele recebe <b>pelo construtor</b> (injeção de dependência, aula 13) um repositório e um validador. Como ele conhece só a <b>interface</b> <code>ClienteRepository</code>, aqui usamos o <code>EmMemoriaClienteRepository</code>, que guarda tudo num array: o Service nem percebe a diferença, e os testes ficam rápidos.</p>
+<p>Por que a regra “e-mail único” fica no Service e não no validador? Porque ela precisa <b>consultar os dados já salvos</b>. O validador só olha o formato; o Service junta as duas coisas e, se houver qualquer erro, lança uma <code>ValidacaoException</code> com todos eles. Quando o cliente não existe, lança <code>ClienteNaoEncontradoException</code>. O Service não sabe nada de HTTP: quem transforma essas exceções em 422 e 404 é o Controller, na próxima etapa.</p>
+
+<div class="armadilha"><b>Armadilha: mudar antes de validar</b>
+No <code>atualizar</code>, valide <b>antes</b> de alterar o objeto. O repositório em memória guarda o próprio objeto; se você mudar o e-mail e só depois descobrir que ele é repetido, o cliente já ficou alterado mesmo com o erro. E lembre: atualizar um cliente mantendo o <b>próprio</b> e-mail é permitido; por isso o <code>validar</code> recebe o <code>$idAtual</code>.</div>
+
+<div class="php" data-id="php-web/15-projeto-cadastro-crud-ex3" data-titulo="Etapa 3 · O ClienteService">
+  <p class="php-enunciado">Complete <code>buscar</code>, <code>criar</code>, <code>atualizar</code>, <code>excluir</code> e a regra de e-mail único em <code>validar</code>. O código do fim mostra o serviço em uso.</p>
+  <textarea class="php-codigo">&lt;?php
+namespace App\Entity {
+    // ===== Pronto (etapas anteriores): não precisa mexer =====
+    class Cliente
+    {
+        public function __construct(
+            public ?int $id,
+            public string $nome,
+            public string $email,
+            public ?string $telefone = null
+        ) {
+        }
+
+        public function paraArray(): array
+        {
+            return [
+                'id' =&gt; $this-&gt;id,
+                'nome' =&gt; $this-&gt;nome,
+                'email' =&gt; $this-&gt;email,
+                'telefone' =&gt; $this-&gt;telefone,
+            ];
+        }
+    }
+}
+
+namespace App\Exception {
+    class ValidacaoException extends \Exception
+    {
+        // $erros: campo =&gt; mensagem, por exemplo ['email' =&gt; 'E-mail inválido.']
+        public function __construct(private array $erros)
+        {
+            parent::__construct('Dados inválidos.');
+        }
+
+        public function getErros(): array
+        {
+            return $this-&gt;erros;
+        }
+    }
+}
+
+namespace App\Exception {
+    class ClienteNaoEncontradoException extends \Exception
+    {
+        public function __construct(int $id)
+        {
+            parent::__construct("Cliente $id não encontrado.");
+        }
+    }
+}
+
+namespace App\Service {
+    class ValidadorCliente
+    {
+        // Devolve os erros no formato campo =&gt; mensagem. Array vazio = tudo certo.
+        public function validar(array $dados): array
+        {
+            $erros = [];
+            $nome = trim((string) ($dados['nome'] ?? ''));
+            $email = trim((string) ($dados['email'] ?? ''));
+            $telefone = $this-&gt;normalizarTelefone($dados['telefone'] ?? null);
+
+            if ($nome === '') {
+                $erros['nome'] = 'O nome é obrigatório.';
+            }
+            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                $erros['email'] = 'E-mail inválido.';
+            }
+            if ($telefone !== null &amp;&amp; preg_match('/^\d{10,11}$/', $telefone) !== 1) {
+                $erros['telefone'] = 'O telefone deve ter 10 ou 11 dígitos.';
+            }
+            return $erros;
+        }
+
+        // "(11) 98765-4321" vira "11987654321"; vazio vira null
+        public function normalizarTelefone($telefone): ?string
+        {
+            if ($telefone === null || trim((string) $telefone) === '') {
+                return null;
+            }
+            return preg_replace('/[\s().-]/', '', (string) $telefone);
+        }
+    }
+}
+
+namespace App\Repository {
+    use App\Entity\Cliente;
+
+    interface ClienteRepository
+    {
+        public function buscarPorId(int $id): ?Cliente;
+
+        public function buscarPorEmail(string $email): ?Cliente;
+
+        /** @return Cliente[] */
+        public function listar(): array;
+
+        // Sem id: insere e preenche o id. Com id: atualiza.
+        public function salvar(Cliente $cliente): Cliente;
+
+        // true se apagou, false se o id não existia
+        public function excluir(int $id): bool;
+    }
+}
+
+namespace App\Repository {
+    use App\Entity\Cliente;
+
+    // Guarda os clientes num array. Serve para testes: não precisa de banco.
+    class EmMemoriaClienteRepository implements ClienteRepository
+    {
+        private array $clientes = [];
+        private int $proximoId = 1;
+
+        public function buscarPorId(int $id): ?Cliente
+        {
+            return $this-&gt;clientes[$id] ?? null;
+        }
+
+        public function buscarPorEmail(string $email): ?Cliente
+        {
+            foreach ($this-&gt;clientes as $cliente) {
+                if (strtolower($cliente-&gt;email) === strtolower($email)) {
+                    return $cliente;
+                }
+            }
+            return null;
+        }
+
+        public function listar(): array
+        {
+            return array_values($this-&gt;clientes);
+        }
+
+        public function salvar(Cliente $cliente): Cliente
+        {
+            if ($cliente-&gt;id === null) {
+                $cliente-&gt;id = $this-&gt;proximoId++;
+            }
+            $this-&gt;clientes[$cliente-&gt;id] = $cliente;
+            return $cliente;
+        }
+
+        public function excluir(int $id): bool
+        {
+            if (!isset($this-&gt;clientes[$id])) {
+                return false;
+            }
+            unset($this-&gt;clientes[$id]);
+            return true;
+        }
+    }
+}
+
+namespace App\Service {
+    // ===== SUA PARTE: complete os TODOs =====
+    use App\Entity\Cliente;
+    use App\Exception\ClienteNaoEncontradoException;
+    use App\Exception\ValidacaoException;
+    use App\Repository\ClienteRepository;
+
+    class ClienteService
+    {
+        public function __construct(
+            private ClienteRepository $repositorio,
+            private ValidadorCliente $validador
+        ) {
+        }
+
+        public function listar(): array
+        {
+            return $this-&gt;repositorio-&gt;listar();
+        }
+
+        public function buscar(int $id): Cliente
+        {
+            // TODO: busque no repositório; se vier null, lance ClienteNaoEncontradoException
+            throw new \LogicException('falta fazer buscar()');
+        }
+
+        public function criar(array $dados): Cliente
+        {
+            // TODO: valide ($this-&gt;validar), monte um Cliente novo (id null, nome e e-mail
+            // com trim, telefone normalizado) e salve no repositório
+            throw new \LogicException('falta fazer criar()');
+        }
+
+        public function atualizar(int $id, array $dados): Cliente
+        {
+            // TODO: busque (404 se não existir), valide passando o $id, altere e salve
+            throw new \LogicException('falta fazer atualizar()');
+        }
+
+        public function excluir(int $id): void
+        {
+            // TODO: se o repositório devolver false, lance ClienteNaoEncontradoException
+            throw new \LogicException('falta fazer excluir()');
+        }
+
+        private function validar(array $dados, ?int $idAtual): void
+        {
+            $erros = $this-&gt;validador-&gt;validar($dados);
+            // TODO: se o e-mail estiver bem escrito, veja se outro cliente (id diferente de
+            // $idAtual) já usa esse e-mail: erro 'E-mail já cadastrado.' na chave email
+            if ($erros !== []) {
+                throw new ValidacaoException($erros);
+            }
+        }
+    }
+}
+
+namespace {
+    // ===== Teste rápido =====
+    use App\Exception\ValidacaoException;
+    use App\Repository\EmMemoriaClienteRepository;
+    use App\Service\ClienteService;
+    use App\Service\ValidadorCliente;
+
+    $servico = new ClienteService(new EmMemoriaClienteRepository(), new ValidadorCliente());
+    try {
+        $ana = $servico-&gt;criar(['nome' =&gt; ' Ana Souza ', 'email' =&gt; 'ana@exemplo.com', 'telefone' =&gt; '(11) 98765-4321']);
+        echo "Criado: {$ana-&gt;id} - {$ana-&gt;nome} - {$ana-&gt;telefone}\n";
+        $servico-&gt;criar(['nome' =&gt; 'Outra Ana', 'email' =&gt; 'ANA@exemplo.com']);
+    } catch (ValidacaoException $e) {
+        print_r($e-&gt;getErros());
+    } catch (\Throwable $e) {
+        echo get_class($e), ': ', $e-&gt;getMessage(), "\n";
+    }
+}</textarea>
+  <script type="text/x-php" class="php-testes">
+$repo = new \App\Repository\EmMemoriaClienteRepository();
+$s = new \App\Service\ClienteService($repo, new \App\Service\ValidadorCliente());
+$erroDe = function (callable $f) { try { $f(); return null; } catch (\LogicException $e) { confere(false, 'Ainda ' . $e->getMessage() . '.'); } catch (\Throwable $e) { return $e; } };
+$ana = null;
+$x = $erroDe(function () use ($s, &$ana) { $ana = $s->criar(['nome' => ' Ana Souza ', 'email' => 'ana@exemplo.com', 'telefone' => '(11) 98765-4321']); });
+confere($x === null, 'criar() com dados válidos não deveria lançar ' . ($x ? get_class($x) : '') . '.');
+confere($ana instanceof \App\Entity\Cliente && $ana->id === 1, 'criar() deve devolver o Cliente salvo, com id 1.');
+confere($ana->nome === 'Ana Souza' && $ana->telefone === '11987654321', 'criar() deve guardar o nome com trim e o telefone normalizado.');
+$x = $erroDe(fn() => $s->criar(['nome' => '', 'email' => 'ana@']));
+confere($x instanceof \App\Exception\ValidacaoException && isset($x->getErros()['nome']), 'Dados inválidos devem lançar ValidacaoException com os erros do validador.');
+confere(count($repo->listar()) === 1, 'Com dados inválidos nada pode ser salvo.');
+$x = $erroDe(fn() => $s->criar(['nome' => 'Outra Ana', 'email' => 'ANA@exemplo.com']));
+confere($x instanceof \App\Exception\ValidacaoException && ($x->getErros()['email'] ?? '') === 'E-mail já cadastrado.', 'E-mail repetido (mesmo com maiúsculas) deve dar "E-mail já cadastrado." na chave email.');
+$x = $erroDe(fn() => $s->buscar(99));
+confere($x instanceof \App\Exception\ClienteNaoEncontradoException, 'buscar(99) deve lançar ClienteNaoEncontradoException.');
+confere($s->buscar(1)->nome === 'Ana Souza', 'buscar(1) deve devolver a Ana.');
+$x = $erroDe(fn() => $s->atualizar(1, ['nome' => 'Ana Lima', 'email' => 'ana@exemplo.com']));
+confere($x === null, 'Atualizar a Ana mantendo o próprio e-mail é permitido (compare o id com $idAtual).');
+confere($s->buscar(1)->nome === 'Ana Lima' && $s->buscar(1)->telefone === null, 'atualizar() deve trocar nome, e-mail e telefone.');
+$bia = $s->criar(['nome' => 'Bia', 'email' => 'bia@exemplo.com']);
+$x = $erroDe(fn() => $s->atualizar($bia->id, ['nome' => 'Bia', 'email' => 'ana@exemplo.com']));
+confere($x instanceof \App\Exception\ValidacaoException, 'A Bia não pode passar a usar o e-mail da Ana.');
+confere($s->buscar($bia->id)->email === 'bia@exemplo.com', 'Quando a atualização é recusada, o cliente não pode ter sido alterado (valide antes de mudar).');
+$x = $erroDe(fn() => $s->atualizar(99, ['nome' => 'X', 'email' => 'x@exemplo.com']));
+confere($x instanceof \App\Exception\ClienteNaoEncontradoException, 'atualizar(99) deve lançar ClienteNaoEncontradoException.');
+$x = $erroDe(fn() => $s->excluir(1));
+confere($x === null && count($s->listar()) === 1, 'excluir(1) deve apagar a Ana.');
+$x = $erroDe(fn() => $s->excluir(1));
+confere($x instanceof \App\Exception\ClienteNaoEncontradoException, 'Excluir de novo o mesmo id deve lançar ClienteNaoEncontradoException.');
+  </script>
+  <details><summary>Dica</summary><p>No <code>validar</code>: <code>if (!isset($erros['email'])) { $outro = $this-&gt;repositorio-&gt;buscarPorEmail(trim($dados['email'])); if ($outro !== null &amp;&amp; $outro-&gt;id !== $idAtual) { ... } }</code>. No <code>criar</code>: <code>new Cliente(null, trim($dados['nome']), trim($dados['email']), $this-&gt;validador-&gt;normalizarTelefone($dados['telefone'] ?? null))</code>.</p></details>
+  <details><summary>Ver uma solução</summary><p>Troque o bloco da classe <code>ClienteService</code> por este:</p><pre><code>namespace App\Service {
+    // ===== SUA PARTE: complete os TODOs =====
+    use App\Entity\Cliente;
+    use App\Exception\ClienteNaoEncontradoException;
+    use App\Exception\ValidacaoException;
+    use App\Repository\ClienteRepository;
+
+    class ClienteService
+    {
+        public function __construct(
+            private ClienteRepository $repositorio,
+            private ValidadorCliente $validador
+        ) {
+        }
+
+        /** @return Cliente[] */
+        public function listar(): array
+        {
+            return $this-&gt;repositorio-&gt;listar();
+        }
+
+        public function buscar(int $id): Cliente
+        {
+            $cliente = $this-&gt;repositorio-&gt;buscarPorId($id);
+            if ($cliente === null) {
+                throw new ClienteNaoEncontradoException($id);
+            }
+            return $cliente;
+        }
+
+        public function criar(array $dados): Cliente
+        {
+            $this-&gt;validar($dados, null);
+            $cliente = new Cliente(
+                null,
+                trim($dados['nome']),
+                trim($dados['email']),
+                $this-&gt;validador-&gt;normalizarTelefone($dados['telefone'] ?? null)
+            );
+            return $this-&gt;repositorio-&gt;salvar($cliente);
+        }
+
+        public function atualizar(int $id, array $dados): Cliente
+        {
+            $cliente = $this-&gt;buscar($id);
+            $this-&gt;validar($dados, $id);
+            $cliente-&gt;nome = trim($dados['nome']);
+            $cliente-&gt;email = trim($dados['email']);
+            $cliente-&gt;telefone = $this-&gt;validador-&gt;normalizarTelefone($dados['telefone'] ?? null);
+            return $this-&gt;repositorio-&gt;salvar($cliente);
+        }
+
+        public function excluir(int $id): void
+        {
+            if (!$this-&gt;repositorio-&gt;excluir($id)) {
+                throw new ClienteNaoEncontradoException($id);
+            }
+        }
+
+        // Junta as regras de formato (validador) com a regra que depende do banco (e-mail único)
+        private function validar(array $dados, ?int $idAtual): void
+        {
+            $erros = $this-&gt;validador-&gt;validar($dados);
+            if (!isset($erros['email'])) {
+                $outro = $this-&gt;repositorio-&gt;buscarPorEmail(trim($dados['email']));
+                if ($outro !== null &amp;&amp; $outro-&gt;id !== $idAtual) {
+                    $erros['email'] = 'E-mail já cadastrado.';
+                }
+            }
+            if ($erros !== []) {
+                throw new ValidacaoException($erros);
+            }
+        }
+    }
+}</code></pre></details>
+</div>
+
+<h2 id="etapa4">7. Etapa 4 · Controller e JSON</h2>
+<p>O Controller é o tradutor entre o mundo HTTP e o Service. Ele recebe a <b>ação</b> e os <b>dados</b>, chama o método certo do Service e devolve um array com o <code>status</code> e o <code>corpo</code>. É também ele que traduz as exceções: <code>ValidacaoException</code> vira 422 (com os erros em <code>campos</code>) e <code>ClienteNaoEncontradoException</code> vira 404.</p>
+<p>Por que o Controller <b>devolve</b> um array em vez de dar <code>echo</code>? Porque assim dá para testá-lo sem servidor nenhum: o teste chama <code>tratar()</code> e confere o array. Quem imprime é o <code>api.php</code>, no fim. Nesta etapa você também escreve esse trecho do <code>api.php</code>: ler a ação de <code>$_GET</code>, juntar com os dados do corpo JSON e enviar a resposta.</p>
+
+<div class="php" data-id="php-web/15-projeto-cadastro-crud-ex4" data-titulo="Etapa 4 · O ClienteController e o api.php" data-get='{"acao":"criar"}'>
+  <p class="php-enunciado">Complete o <code>switch</code> e o <code>try/catch</code> do <code>tratar</code> e, no fim, o trecho do <code>api.php</code>. O corpo JSON está simulado na variável <code>$corpoBruto</code>. Guarde o retorno de <code>tratar()</code> em <code>$resposta</code>.</p>
+  <textarea class="php-codigo">&lt;?php
+namespace App\Entity {
+    // ===== Pronto (etapas anteriores): não precisa mexer =====
+    class Cliente
+    {
+        public function __construct(
+            public ?int $id,
+            public string $nome,
+            public string $email,
+            public ?string $telefone = null
+        ) {
+        }
+
+        public function paraArray(): array
+        {
+            return [
+                'id' =&gt; $this-&gt;id,
+                'nome' =&gt; $this-&gt;nome,
+                'email' =&gt; $this-&gt;email,
+                'telefone' =&gt; $this-&gt;telefone,
+            ];
+        }
+    }
+}
+
+namespace App\Exception {
+    class ValidacaoException extends \Exception
+    {
+        // $erros: campo =&gt; mensagem, por exemplo ['email' =&gt; 'E-mail inválido.']
+        public function __construct(private array $erros)
+        {
+            parent::__construct('Dados inválidos.');
+        }
+
+        public function getErros(): array
+        {
+            return $this-&gt;erros;
+        }
+    }
+}
+
+namespace App\Exception {
+    class ClienteNaoEncontradoException extends \Exception
+    {
+        public function __construct(int $id)
+        {
+            parent::__construct("Cliente $id não encontrado.");
+        }
+    }
+}
+
+namespace App\Service {
+    class ValidadorCliente
+    {
+        // Devolve os erros no formato campo =&gt; mensagem. Array vazio = tudo certo.
+        public function validar(array $dados): array
+        {
+            $erros = [];
+            $nome = trim((string) ($dados['nome'] ?? ''));
+            $email = trim((string) ($dados['email'] ?? ''));
+            $telefone = $this-&gt;normalizarTelefone($dados['telefone'] ?? null);
+
+            if ($nome === '') {
+                $erros['nome'] = 'O nome é obrigatório.';
+            }
+            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                $erros['email'] = 'E-mail inválido.';
+            }
+            if ($telefone !== null &amp;&amp; preg_match('/^\d{10,11}$/', $telefone) !== 1) {
+                $erros['telefone'] = 'O telefone deve ter 10 ou 11 dígitos.';
+            }
+            return $erros;
+        }
+
+        // "(11) 98765-4321" vira "11987654321"; vazio vira null
+        public function normalizarTelefone($telefone): ?string
+        {
+            if ($telefone === null || trim((string) $telefone) === '') {
+                return null;
+            }
+            return preg_replace('/[\s().-]/', '', (string) $telefone);
+        }
+    }
+}
+
+namespace App\Repository {
+    use App\Entity\Cliente;
+
+    interface ClienteRepository
+    {
+        public function buscarPorId(int $id): ?Cliente;
+
+        public function buscarPorEmail(string $email): ?Cliente;
+
+        /** @return Cliente[] */
+        public function listar(): array;
+
+        // Sem id: insere e preenche o id. Com id: atualiza.
+        public function salvar(Cliente $cliente): Cliente;
+
+        // true se apagou, false se o id não existia
+        public function excluir(int $id): bool;
+    }
+}
+
+namespace App\Repository {
+    use App\Entity\Cliente;
+
+    // Guarda os clientes num array. Serve para testes: não precisa de banco.
+    class EmMemoriaClienteRepository implements ClienteRepository
+    {
+        private array $clientes = [];
+        private int $proximoId = 1;
+
+        public function buscarPorId(int $id): ?Cliente
+        {
+            return $this-&gt;clientes[$id] ?? null;
+        }
+
+        public function buscarPorEmail(string $email): ?Cliente
+        {
+            foreach ($this-&gt;clientes as $cliente) {
+                if (strtolower($cliente-&gt;email) === strtolower($email)) {
+                    return $cliente;
+                }
+            }
+            return null;
+        }
+
+        public function listar(): array
+        {
+            return array_values($this-&gt;clientes);
+        }
+
+        public function salvar(Cliente $cliente): Cliente
+        {
+            if ($cliente-&gt;id === null) {
+                $cliente-&gt;id = $this-&gt;proximoId++;
+            }
+            $this-&gt;clientes[$cliente-&gt;id] = $cliente;
+            return $cliente;
+        }
+
+        public function excluir(int $id): bool
+        {
+            if (!isset($this-&gt;clientes[$id])) {
+                return false;
+            }
+            unset($this-&gt;clientes[$id]);
+            return true;
+        }
+    }
+}
+
+namespace App\Service {
+    use App\Entity\Cliente;
+    use App\Exception\ClienteNaoEncontradoException;
+    use App\Exception\ValidacaoException;
+    use App\Repository\ClienteRepository;
+
+    class ClienteService
+    {
+        public function __construct(
+            private ClienteRepository $repositorio,
+            private ValidadorCliente $validador
+        ) {
+        }
+
+        /** @return Cliente[] */
+        public function listar(): array
+        {
+            return $this-&gt;repositorio-&gt;listar();
+        }
+
+        public function buscar(int $id): Cliente
+        {
+            $cliente = $this-&gt;repositorio-&gt;buscarPorId($id);
+            if ($cliente === null) {
+                throw new ClienteNaoEncontradoException($id);
+            }
+            return $cliente;
+        }
+
+        public function criar(array $dados): Cliente
+        {
+            $this-&gt;validar($dados, null);
+            $cliente = new Cliente(
+                null,
+                trim($dados['nome']),
+                trim($dados['email']),
+                $this-&gt;validador-&gt;normalizarTelefone($dados['telefone'] ?? null)
+            );
+            return $this-&gt;repositorio-&gt;salvar($cliente);
+        }
+
+        public function atualizar(int $id, array $dados): Cliente
+        {
+            $cliente = $this-&gt;buscar($id);
+            $this-&gt;validar($dados, $id);
+            $cliente-&gt;nome = trim($dados['nome']);
+            $cliente-&gt;email = trim($dados['email']);
+            $cliente-&gt;telefone = $this-&gt;validador-&gt;normalizarTelefone($dados['telefone'] ?? null);
+            return $this-&gt;repositorio-&gt;salvar($cliente);
+        }
+
+        public function excluir(int $id): void
+        {
+            if (!$this-&gt;repositorio-&gt;excluir($id)) {
+                throw new ClienteNaoEncontradoException($id);
+            }
+        }
+
+        // Junta as regras de formato (validador) com a regra que depende do banco (e-mail único)
+        private function validar(array $dados, ?int $idAtual): void
+        {
+            $erros = $this-&gt;validador-&gt;validar($dados);
+            if (!isset($erros['email'])) {
+                $outro = $this-&gt;repositorio-&gt;buscarPorEmail(trim($dados['email']));
+                if ($outro !== null &amp;&amp; $outro-&gt;id !== $idAtual) {
+                    $erros['email'] = 'E-mail já cadastrado.';
+                }
+            }
+            if ($erros !== []) {
+                throw new ValidacaoException($erros);
+            }
+        }
+    }
+}
+
+namespace App\Controller {
+    // ===== SUA PARTE: complete os TODOs =====
+    use App\Entity\Cliente;
+    use App\Exception\ClienteNaoEncontradoException;
+    use App\Exception\ValidacaoException;
+    use App\Service\ClienteService;
+
+    class ClienteController
+    {
+        public function __construct(private ClienteService $servico)
+        {
+        }
+
+        // Devolve ['status' =&gt; código HTTP, 'corpo' =&gt; array que vira JSON]
+        public function tratar(string $acao, array $dados): array
+        {
+            // TODO: envolva o switch num try/catch:
+            //   ValidacaoException            -&gt; falha(422, mensagem, $e-&gt;getErros())
+            //   ClienteNaoEncontradoException -&gt; falha(404, mensagem)
+            switch ($acao) {
+                case 'listar':
+                    $lista = array_map(fn(Cliente $c) =&gt; $c-&gt;paraArray(), $this-&gt;servico-&gt;listar());
+                    return $this-&gt;sucesso(200, $lista);
+                // TODO: buscar (200), criar (201), atualizar (200), excluir (200 com dados null)
+                default:
+                    return $this-&gt;falha(400, 'Ação desconhecida.');
+            }
+        }
+
+        private function id(array $dados): int
+        {
+            return (int) ($dados['id'] ?? 0);
+        }
+
+        private function sucesso(int $status, $dados): array
+        {
+            return ['status' =&gt; $status, 'corpo' =&gt; ['ok' =&gt; true, 'dados' =&gt; $dados]];
+        }
+
+        private function falha(int $status, string $erro, array $campos = []): array
+        {
+            $corpo = ['ok' =&gt; false, 'erro' =&gt; $erro];
+            if ($campos !== []) {
+                $corpo['campos'] = $campos;
+            }
+            return ['status' =&gt; $status, 'corpo' =&gt; $corpo];
+        }
+    }
+}
+
+namespace {
+    // ===== SUA PARTE também: o api.php =====
+    use App\Controller\ClienteController;
+    use App\Repository\EmMemoriaClienteRepository;
+    use App\Service\ClienteService;
+    use App\Service\ValidadorCliente;
+
+    // ===== api.php (simulado) =====
+    // No servidor: $corpoBruto = file_get_contents('php://input');
+    $corpoBruto = '{"nome": "Ana Souza", "email": "ana@exemplo.com"}';
+    $controller = new ClienteController(new ClienteService(new EmMemoriaClienteRepository(), new ValidadorCliente()));
+
+    // TODO: pegue a ação de $_GET (padrão ''), decodifique o JSON do corpo e junte com $_GET em $dados,
+    // chame $controller-&gt;tratar(...) guardando em $resposta, envie o status com
+    // http_response_code() e imprima o corpo com json_encode(..., JSON_UNESCAPED_UNICODE)
+}</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(isset($resposta) && is_array($resposta), 'Guarde o retorno de $controller->tratar(...) na variável $resposta.');
+confere($resposta['status'] === 201, 'Criar a Ana (acao=criar em $_GET, dados no JSON) deveria dar status 201, veio ' . var_export($resposta['status'] ?? null, true) . '.');
+$j = json_decode(trim($saida), true);
+confere(is_array($j) && ($j['ok'] ?? null) === true && ($j['dados']['email'] ?? '') === 'ana@exemplo.com', 'O programa deve imprimir o corpo em JSON, por exemplo {"ok":true,"dados":{...}}.');
+confere(strpos($saida, 'não') === false || strpos($saida, 'ã') === false, 'Use JSON_UNESCAPED_UNICODE.');
+$c = new \App\Controller\ClienteController(new \App\Service\ClienteService(new \App\Repository\EmMemoriaClienteRepository(), new \App\Service\ValidadorCliente()));
+$r = $c->tratar('criar', ['nome' => '', 'email' => 'x']);
+confere($r['status'] === 422 && $r['corpo']['ok'] === false && isset($r['corpo']['campos']['nome'], $r['corpo']['campos']['email']), 'Dados inválidos: status 422, ok false e os erros em "campos" (capture ValidacaoException).');
+$r = $c->tratar('criar', ['nome' => 'Ana', 'email' => 'ana@exemplo.com']);
+confere($r['status'] === 201 && $r['corpo']['dados']['id'] === 1, 'criar deve devolver 201 com o cliente (paraArray) em dados.');
+$r = $c->tratar('buscar', ['id' => '1']);
+confere($r['status'] === 200 && $r['corpo']['dados']['nome'] === 'Ana', 'buscar com id 1 deve devolver 200 e a Ana.');
+$r = $c->tratar('buscar', ['id' => '99']);
+confere($r['status'] === 404 && $r['corpo']['erro'] === 'Cliente 99 não encontrado.', 'buscar com id 99 deve devolver 404 com a mensagem da exceção.');
+$r = $c->tratar('atualizar', ['id' => '1', 'nome' => 'Ana Souza', 'email' => 'ana@exemplo.com']);
+confere($r['status'] === 200 && $r['corpo']['dados']['nome'] === 'Ana Souza', 'atualizar deve devolver 200 com o cliente atualizado.');
+$r = $c->tratar('excluir', ['id' => '1']);
+confere($r['status'] === 200 && $r['corpo'] === ['ok' => true, 'dados' => null], 'excluir deve devolver 200 com dados null.');
+$r = $c->tratar('excluir', ['id' => '1']);
+confere($r['status'] === 404, 'Excluir de novo deve devolver 404.');
+confere($c->tratar('voar', [])['status'] === 400, 'Ação desconhecida deve continuar devolvendo 400.');
+  </script>
+  <details><summary>Dica</summary><p>Cada <code>case</code> cabe numa linha, por exemplo: <code>case 'criar': return $this-&gt;sucesso(201, $this-&gt;servico-&gt;criar($dados)-&gt;paraArray());</code>. Para o id, use o método pronto <code>$this-&gt;id($dados)</code>. No <code>api.php</code>: <code>$json = json_decode($corpoBruto, true);</code> e <code>$dados = array_merge($_GET, is_array($json) ? $json : []);</code>.</p></details>
+  <details><summary>Ver uma solução</summary><p>Troque o bloco da classe <code>ClienteController</code> por este:</p><pre><code>namespace App\Controller {
+    // ===== SUA PARTE: complete os TODOs =====
+    use App\Entity\Cliente;
+    use App\Exception\ClienteNaoEncontradoException;
+    use App\Exception\ValidacaoException;
+    use App\Service\ClienteService;
+
+    class ClienteController
+    {
+        public function __construct(private ClienteService $servico)
+        {
+        }
+
+        // Devolve ['status' =&gt; código HTTP, 'corpo' =&gt; array que vira JSON]
+        public function tratar(string $acao, array $dados): array
+        {
+            try {
+                switch ($acao) {
+                    case 'listar':
+                        $lista = array_map(fn(Cliente $c) =&gt; $c-&gt;paraArray(), $this-&gt;servico-&gt;listar());
+                        return $this-&gt;sucesso(200, $lista);
+                    case 'buscar':
+                        return $this-&gt;sucesso(200, $this-&gt;servico-&gt;buscar($this-&gt;id($dados))-&gt;paraArray());
+                    case 'criar':
+                        return $this-&gt;sucesso(201, $this-&gt;servico-&gt;criar($dados)-&gt;paraArray());
+                    case 'atualizar':
+                        return $this-&gt;sucesso(200, $this-&gt;servico-&gt;atualizar($this-&gt;id($dados), $dados)-&gt;paraArray());
+                    case 'excluir':
+                        $this-&gt;servico-&gt;excluir($this-&gt;id($dados));
+                        return $this-&gt;sucesso(200, null);
+                    default:
+                        return $this-&gt;falha(400, 'Ação desconhecida.');
+                }
+            } catch (ValidacaoException $e) {
+                return $this-&gt;falha(422, $e-&gt;getMessage(), $e-&gt;getErros());
+            } catch (ClienteNaoEncontradoException $e) {
+                return $this-&gt;falha(404, $e-&gt;getMessage());
+            }
+        }
+
+        private function id(array $dados): int
+        {
+            return (int) ($dados['id'] ?? 0);
+        }
+
+        private function sucesso(int $status, $dados): array
+        {
+            return ['status' =&gt; $status, 'corpo' =&gt; ['ok' =&gt; true, 'dados' =&gt; $dados]];
+        }
+
+        private function falha(int $status, string $erro, array $campos = []): array
+        {
+            $corpo = ['ok' =&gt; false, 'erro' =&gt; $erro];
+            if ($campos !== []) {
+                $corpo['campos'] = $campos;
+            }
+            return ['status' =&gt; $status, 'corpo' =&gt; $corpo];
+        }
+    }
+}</code></pre><p>E o último bloco (o <code>api.php</code>) por este:</p><pre><code>namespace {
+    // ===== SUA PARTE também: o api.php =====
+    use App\Controller\ClienteController;
+    use App\Repository\EmMemoriaClienteRepository;
+    use App\Service\ClienteService;
+    use App\Service\ValidadorCliente;
+
+    // ===== api.php (simulado) =====
+    // No servidor: $corpoBruto = file_get_contents('php://input');
+    $corpoBruto = '{"nome": "Ana Souza", "email": "ana@exemplo.com"}';
+    $controller = new ClienteController(new ClienteService(new EmMemoriaClienteRepository(), new ValidadorCliente()));
+
+    $acao = $_GET['acao'] ?? '';
+    $json = json_decode($corpoBruto, true);
+    $dados = array_merge($_GET, is_array($json) ? $json : []);
+
+    $resposta = $controller-&gt;tratar($acao, $dados);
+
+    http_response_code($resposta['status']);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($resposta['corpo'], JSON_UNESCAPED_UNICODE);
+}</code></pre></details>
+</div>
+
+<h2 id="etapa5">8. Etapa 5 · Testes que pegam defeitos</h2>
+<p>Teste bom não é o que passa: é o que <b>falha quando o código quebra</b>. Nesta etapa você escreve testes para o Controller, usando um mini PHPUnit pronto (a função <code>verificarIgual</code> faz o papel do <code>assertSame</code>). Cada teste pede um controller novo com <code>$novoController()</code>, para começar com o “banco” vazio, igual ao <code>setUp()</code> do PHPUnit.</p>
+<p>Como a correção sabe se seus testes são bons? Ela roda os seus testes duas vezes: primeiro contra o sistema <b>correto</b> (todos precisam passar) e depois contra três versões <b>com defeito</b> escondido: uma que aceita e-mail repetido, uma que sempre lista zero clientes e uma que inventa um cliente para qualquer id. Para cada versão com defeito, pelo menos um dos seus testes precisa falhar. Profissionais chamam essa técnica de <b>teste de mutação</b>.</p>
+
+<div class="php" data-id="php-web/15-projeto-cadastro-crud-ex5" data-titulo="Etapa 5 · Seus testes">
+  <p class="php-enunciado">Na função <code>meusTestes</code>, escreva os três testes que faltam (marcados com <code>TODO</code>), um para cada linha importante do contrato.</p>
+  <textarea class="php-codigo">&lt;?php
+namespace App\Entity {
+    // ===== Pronto (etapas anteriores): não precisa mexer =====
+    class Cliente
+    {
+        public function __construct(
+            public ?int $id,
+            public string $nome,
+            public string $email,
+            public ?string $telefone = null
+        ) {
+        }
+
+        public function paraArray(): array
+        {
+            return [
+                'id' =&gt; $this-&gt;id,
+                'nome' =&gt; $this-&gt;nome,
+                'email' =&gt; $this-&gt;email,
+                'telefone' =&gt; $this-&gt;telefone,
+            ];
+        }
+    }
+}
+
+namespace App\Exception {
+    class ValidacaoException extends \Exception
+    {
+        // $erros: campo =&gt; mensagem, por exemplo ['email' =&gt; 'E-mail inválido.']
+        public function __construct(private array $erros)
+        {
+            parent::__construct('Dados inválidos.');
+        }
+
+        public function getErros(): array
+        {
+            return $this-&gt;erros;
+        }
+    }
+}
+
+namespace App\Exception {
+    class ClienteNaoEncontradoException extends \Exception
+    {
+        public function __construct(int $id)
+        {
+            parent::__construct("Cliente $id não encontrado.");
+        }
+    }
+}
+
+namespace App\Service {
+    class ValidadorCliente
+    {
+        // Devolve os erros no formato campo =&gt; mensagem. Array vazio = tudo certo.
+        public function validar(array $dados): array
+        {
+            $erros = [];
+            $nome = trim((string) ($dados['nome'] ?? ''));
+            $email = trim((string) ($dados['email'] ?? ''));
+            $telefone = $this-&gt;normalizarTelefone($dados['telefone'] ?? null);
+
+            if ($nome === '') {
+                $erros['nome'] = 'O nome é obrigatório.';
+            }
+            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                $erros['email'] = 'E-mail inválido.';
+            }
+            if ($telefone !== null &amp;&amp; preg_match('/^\d{10,11}$/', $telefone) !== 1) {
+                $erros['telefone'] = 'O telefone deve ter 10 ou 11 dígitos.';
+            }
+            return $erros;
+        }
+
+        // "(11) 98765-4321" vira "11987654321"; vazio vira null
+        public function normalizarTelefone($telefone): ?string
+        {
+            if ($telefone === null || trim((string) $telefone) === '') {
+                return null;
+            }
+            return preg_replace('/[\s().-]/', '', (string) $telefone);
+        }
+    }
+}
+
+namespace App\Repository {
+    use App\Entity\Cliente;
+
+    interface ClienteRepository
+    {
+        public function buscarPorId(int $id): ?Cliente;
+
+        public function buscarPorEmail(string $email): ?Cliente;
+
+        /** @return Cliente[] */
+        public function listar(): array;
+
+        // Sem id: insere e preenche o id. Com id: atualiza.
+        public function salvar(Cliente $cliente): Cliente;
+
+        // true se apagou, false se o id não existia
+        public function excluir(int $id): bool;
+    }
+}
+
+namespace App\Repository {
+    use App\Entity\Cliente;
+
+    // Guarda os clientes num array. Serve para testes: não precisa de banco.
+    class EmMemoriaClienteRepository implements ClienteRepository
+    {
+        private array $clientes = [];
+        private int $proximoId = 1;
+
+        public function buscarPorId(int $id): ?Cliente
+        {
+            return $this-&gt;clientes[$id] ?? null;
+        }
+
+        public function buscarPorEmail(string $email): ?Cliente
+        {
+            foreach ($this-&gt;clientes as $cliente) {
+                if (strtolower($cliente-&gt;email) === strtolower($email)) {
+                    return $cliente;
+                }
+            }
+            return null;
+        }
+
+        public function listar(): array
+        {
+            return array_values($this-&gt;clientes);
+        }
+
+        public function salvar(Cliente $cliente): Cliente
+        {
+            if ($cliente-&gt;id === null) {
+                $cliente-&gt;id = $this-&gt;proximoId++;
+            }
+            $this-&gt;clientes[$cliente-&gt;id] = $cliente;
+            return $cliente;
+        }
+
+        public function excluir(int $id): bool
+        {
+            if (!isset($this-&gt;clientes[$id])) {
+                return false;
+            }
+            unset($this-&gt;clientes[$id]);
+            return true;
+        }
+    }
+}
+
+namespace App\Service {
+    use App\Entity\Cliente;
+    use App\Exception\ClienteNaoEncontradoException;
+    use App\Exception\ValidacaoException;
+    use App\Repository\ClienteRepository;
+
+    class ClienteService
+    {
+        public function __construct(
+            private ClienteRepository $repositorio,
+            private ValidadorCliente $validador
+        ) {
+        }
+
+        /** @return Cliente[] */
+        public function listar(): array
+        {
+            return $this-&gt;repositorio-&gt;listar();
+        }
+
+        public function buscar(int $id): Cliente
+        {
+            $cliente = $this-&gt;repositorio-&gt;buscarPorId($id);
+            if ($cliente === null) {
+                throw new ClienteNaoEncontradoException($id);
+            }
+            return $cliente;
+        }
+
+        public function criar(array $dados): Cliente
+        {
+            $this-&gt;validar($dados, null);
+            $cliente = new Cliente(
+                null,
+                trim($dados['nome']),
+                trim($dados['email']),
+                $this-&gt;validador-&gt;normalizarTelefone($dados['telefone'] ?? null)
+            );
+            return $this-&gt;repositorio-&gt;salvar($cliente);
+        }
+
+        public function atualizar(int $id, array $dados): Cliente
+        {
+            $cliente = $this-&gt;buscar($id);
+            $this-&gt;validar($dados, $id);
+            $cliente-&gt;nome = trim($dados['nome']);
+            $cliente-&gt;email = trim($dados['email']);
+            $cliente-&gt;telefone = $this-&gt;validador-&gt;normalizarTelefone($dados['telefone'] ?? null);
+            return $this-&gt;repositorio-&gt;salvar($cliente);
+        }
+
+        public function excluir(int $id): void
+        {
+            if (!$this-&gt;repositorio-&gt;excluir($id)) {
+                throw new ClienteNaoEncontradoException($id);
+            }
+        }
+
+        // Junta as regras de formato (validador) com a regra que depende do banco (e-mail único)
+        private function validar(array $dados, ?int $idAtual): void
+        {
+            $erros = $this-&gt;validador-&gt;validar($dados);
+            if (!isset($erros['email'])) {
+                $outro = $this-&gt;repositorio-&gt;buscarPorEmail(trim($dados['email']));
+                if ($outro !== null &amp;&amp; $outro-&gt;id !== $idAtual) {
+                    $erros['email'] = 'E-mail já cadastrado.';
+                }
+            }
+            if ($erros !== []) {
+                throw new ValidacaoException($erros);
+            }
+        }
+    }
+}
+
+namespace App\Controller {
+    use App\Entity\Cliente;
+    use App\Exception\ClienteNaoEncontradoException;
+    use App\Exception\ValidacaoException;
+    use App\Service\ClienteService;
+
+    class ClienteController
+    {
+        public function __construct(private ClienteService $servico)
+        {
+        }
+
+        // Devolve ['status' =&gt; código HTTP, 'corpo' =&gt; array que vira JSON]
+        public function tratar(string $acao, array $dados): array
+        {
+            try {
+                switch ($acao) {
+                    case 'listar':
+                        $lista = array_map(fn(Cliente $c) =&gt; $c-&gt;paraArray(), $this-&gt;servico-&gt;listar());
+                        return $this-&gt;sucesso(200, $lista);
+                    case 'buscar':
+                        return $this-&gt;sucesso(200, $this-&gt;servico-&gt;buscar($this-&gt;id($dados))-&gt;paraArray());
+                    case 'criar':
+                        return $this-&gt;sucesso(201, $this-&gt;servico-&gt;criar($dados)-&gt;paraArray());
+                    case 'atualizar':
+                        return $this-&gt;sucesso(200, $this-&gt;servico-&gt;atualizar($this-&gt;id($dados), $dados)-&gt;paraArray());
+                    case 'excluir':
+                        $this-&gt;servico-&gt;excluir($this-&gt;id($dados));
+                        return $this-&gt;sucesso(200, null);
+                    default:
+                        return $this-&gt;falha(400, 'Ação desconhecida.');
+                }
+            } catch (ValidacaoException $e) {
+                return $this-&gt;falha(422, $e-&gt;getMessage(), $e-&gt;getErros());
+            } catch (ClienteNaoEncontradoException $e) {
+                return $this-&gt;falha(404, $e-&gt;getMessage());
+            }
+        }
+
+        private function id(array $dados): int
+        {
+            return (int) ($dados['id'] ?? 0);
+        }
+
+        private function sucesso(int $status, $dados): array
+        {
+            return ['status' =&gt; $status, 'corpo' =&gt; ['ok' =&gt; true, 'dados' =&gt; $dados]];
+        }
+
+        private function falha(int $status, string $erro, array $campos = []): array
+        {
+            $corpo = ['ok' =&gt; false, 'erro' =&gt; $erro];
+            if ($campos !== []) {
+                $corpo['campos'] = $campos;
+            }
+            return ['status' =&gt; $status, 'corpo' =&gt; $corpo];
+        }
+    }
+}
+
+namespace {
+    // ===== Mini PHPUnit + SUA PARTE (meusTestes) =====
+    use App\Controller\ClienteController;
+    use App\Repository\EmMemoriaClienteRepository;
+    use App\Service\ClienteService;
+    use App\Service\ValidadorCliente;
+
+    // ===== Mini PHPUnit (pronto) =====
+    class FalhaDeTeste extends \Exception
+    {
+    }
+
+    function verificarIgual($esperado, $obtido, string $mensagem = ''): void
+    {
+        if ($esperado !== $obtido) {
+            throw new FalhaDeTeste(($mensagem !== '' ? "$mensagem: " : '')
+                . 'esperava ' . var_export($esperado, true) . ', veio ' . var_export($obtido, true));
+        }
+    }
+
+    // Roda cada teste e devolve nome =&gt; true (passou) ou a mensagem do erro
+    function rodarTestes(array $testes): array
+    {
+        $resultados = [];
+        foreach ($testes as $nome =&gt; $teste) {
+            try {
+                $teste();
+                $resultados[$nome] = true;
+            } catch (\Throwable $e) {
+                $resultados[$nome] = $e-&gt;getMessage();
+            }
+        }
+        return $resultados;
+    }
+
+    // ===== SUA PARTE =====
+    // $novoController() devolve um controller novinho, com o "banco" vazio.
+    function meusTestes(callable $novoController): array
+    {
+        return [
+            'criar cliente válido devolve 201' =&gt; function () use ($novoController) {
+                $c = $novoController();
+                $r = $c-&gt;tratar('criar', ['nome' =&gt; 'Ana', 'email' =&gt; 'ana@exemplo.com']);
+                verificarIgual(201, $r['status']);
+            },
+            // TODO: 'e-mail repetido devolve 422'
+            // TODO: 'buscar id que não existe devolve 404'
+            // TODO: 'listar depois de criar 2 clientes devolve 2 itens'
+        ];
+    }
+
+    $fabrica = fn() =&gt; new ClienteController(new ClienteService(new EmMemoriaClienteRepository(), new ValidadorCliente()));
+    foreach (rodarTestes(meusTestes($fabrica)) as $nome =&gt; $resultado) {
+        echo $resultado === true ? "✓ $nome\n" : "✗ $nome: $resultado\n";
+    }
+}</textarea>
+  <script type="text/x-php" class="php-testes">
+class RepoAceitaEmailRepetido extends \App\Repository\EmMemoriaClienteRepository
+{
+    public function buscarPorEmail(string $email): ?\App\Entity\Cliente { return null; }
+}
+class RepoListaSempreVazia extends \App\Repository\EmMemoriaClienteRepository
+{
+    public function listar(): array { return []; }
+}
+class RepoAchaQualquerId extends \App\Repository\EmMemoriaClienteRepository
+{
+    public function buscarPorId(int $id): ?\App\Entity\Cliente
+    {
+        return parent::buscarPorId($id) ?? new \App\Entity\Cliente($id, 'Fantasma', 'fantasma@exemplo.com');
+    }
+}
+$com = fn(string $classe) => fn() => new \App\Controller\ClienteController(new \App\Service\ClienteService(new $classe(), new \App\Service\ValidadorCliente()));
+$real = rodarTestes(meusTestes($com(\App\Repository\EmMemoriaClienteRepository::class)));
+confere(count($real) >= 4, 'meusTestes() deveria devolver pelo menos 4 testes (tem ' . count($real) . ').');
+foreach ($real as $nome => $r) {
+    confere($r === true, "Com o sistema correto, o teste '$nome' deveria passar, mas falhou: $r");
+}
+$defeitos = [
+    RepoAceitaEmailRepetido::class => 'aceita e-mail repetido',
+    RepoListaSempreVazia::class => 'sempre lista zero clientes',
+    RepoAchaQualquerId::class => 'acha um cliente "fantasma" para qualquer id',
+];
+foreach ($defeitos as $classe => $descricao) {
+    $res = rodarTestes(meusTestes($com($classe)));
+    confere(count(array_filter($res, fn($r) => $r !== true)) > 0, "Seus testes não perceberam um sistema com defeito que $descricao. Falta um teste para esse caso.");
+}
+  </script>
+  <details><summary>Dica</summary><p>Copie o teste de exemplo e mude o miolo. Para o e-mail repetido, crie a Ana duas vezes no <b>mesmo</b> controller e confira 422 na segunda. Para a lista, crie dois clientes diferentes, chame <code>tratar('listar', [])</code> e confira <code>count($r['corpo']['dados'])</code>.</p></details>
+  <details><summary>Ver uma solução</summary><p>A função <code>meusTestes</code> completa (o resto do código não muda):</p><pre><code>function meusTestes(callable $novoController): array
+{
+    return [
+        'criar cliente válido devolve 201' =&gt; function () use ($novoController) {
+            $c = $novoController();
+            $r = $c-&gt;tratar('criar', ['nome' =&gt; 'Ana', 'email' =&gt; 'ana@exemplo.com']);
+            verificarIgual(201, $r['status']);
+        },
+        'e-mail repetido devolve 422' =&gt; function () use ($novoController) {
+            $c = $novoController();
+            $c-&gt;tratar('criar', ['nome' =&gt; 'Ana', 'email' =&gt; 'ana@exemplo.com']);
+            $r = $c-&gt;tratar('criar', ['nome' =&gt; 'Outra Ana', 'email' =&gt; 'ana@exemplo.com']);
+            verificarIgual(422, $r['status']);
+        },
+        'buscar id que não existe devolve 404' =&gt; function () use ($novoController) {
+            $c = $novoController();
+            $r = $c-&gt;tratar('buscar', ['id' =&gt; 99]);
+            verificarIgual(404, $r['status']);
+        },
+        'listar depois de criar 2 clientes devolve 2 itens' =&gt; function () use ($novoController) {
+            $c = $novoController();
+            $c-&gt;tratar('criar', ['nome' =&gt; 'Ana', 'email' =&gt; 'ana@exemplo.com']);
+            $c-&gt;tratar('criar', ['nome' =&gt; 'Bia', 'email' =&gt; 'bia@exemplo.com']);
+            $r = $c-&gt;tratar('listar', []);
+            verificarIgual(200, $r['status']);
+            verificarIgual(2, count($r['corpo']['dados']));
+        },
+    ];
+}</code></pre></details>
+</div>
+
+<h2 id="etapa6">9. Etapa 6 · A porta de entrada e os erros</h2>
+<p>Falta a <code>ApiJson</code>, a primeira classe que o pedido encontra. Ela cuida de três coisas que não são regra de negócio, mas que todo sistema web precisa:</p>
+<ol>
+  <li><b>Método certo</b>: criar, atualizar e excluir só com <code>POST</code>; senão, 405. Assim um simples link ou uma imagem maliciosa numa página não consegue apagar um cliente com um GET.</li>
+  <li><b>JSON bem formado</b>: se o corpo veio e não virou um array, 400 com <code>JSON inválido.</code></li>
+  <li><b>Erro inesperado</b>: banco fora do ar, tabela apagada, bug. A resposta é um 500 com mensagem <b>genérica</b>, e o detalhe vai para o <b>log</b>. Como você viu na aula 9, mostrar a mensagem técnica (caminhos, SQL, nomes de tabela) ajuda quem quer atacar e não ajuda em nada quem usa.</li>
+</ol>
+<p>Repare que a <code>ApiJson</code> recebe a função de log pelo construtor (<code>\Closure $registrarErro</code>). No servidor, o <code>bootstrap.php</code> passa uma função que chama <code>error_log()</code>; aqui no navegador, uma que guarda as mensagens no array <code>$log</code>. É a injeção de dependência de novo, deixando a classe fácil de testar.</p>
+
+<div class="php" data-id="php-web/15-projeto-cadastro-crud-ex6" data-titulo="Etapa 6 · A ApiJson, com banco de verdade" data-sqlite>
+  <p class="php-enunciado">Agora com o <code>PdoClienteRepository</code> e o container montando tudo. Complete o método <code>atender</code> da <code>ApiJson</code> com os três TODOs. Os testes chegam a apagar a tabela para ver se o erro 500 fica bem tratado.</p>
+  <textarea class="php-codigo">&lt;?php
+namespace App\Entity {
+    // ===== Pronto (etapas anteriores): não precisa mexer =====
+    class Cliente
+    {
+        public function __construct(
+            public ?int $id,
+            public string $nome,
+            public string $email,
+            public ?string $telefone = null
+        ) {
+        }
+
+        public function paraArray(): array
+        {
+            return [
+                'id' =&gt; $this-&gt;id,
+                'nome' =&gt; $this-&gt;nome,
+                'email' =&gt; $this-&gt;email,
+                'telefone' =&gt; $this-&gt;telefone,
+            ];
+        }
+    }
+}
+
+namespace App\Exception {
+    class ValidacaoException extends \Exception
+    {
+        // $erros: campo =&gt; mensagem, por exemplo ['email' =&gt; 'E-mail inválido.']
+        public function __construct(private array $erros)
+        {
+            parent::__construct('Dados inválidos.');
+        }
+
+        public function getErros(): array
+        {
+            return $this-&gt;erros;
+        }
+    }
+}
+
+namespace App\Exception {
+    class ClienteNaoEncontradoException extends \Exception
+    {
+        public function __construct(int $id)
+        {
+            parent::__construct("Cliente $id não encontrado.");
+        }
+    }
+}
+
+namespace App\Service {
+    class ValidadorCliente
+    {
+        // Devolve os erros no formato campo =&gt; mensagem. Array vazio = tudo certo.
+        public function validar(array $dados): array
+        {
+            $erros = [];
+            $nome = trim((string) ($dados['nome'] ?? ''));
+            $email = trim((string) ($dados['email'] ?? ''));
+            $telefone = $this-&gt;normalizarTelefone($dados['telefone'] ?? null);
+
+            if ($nome === '') {
+                $erros['nome'] = 'O nome é obrigatório.';
+            }
+            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                $erros['email'] = 'E-mail inválido.';
+            }
+            if ($telefone !== null &amp;&amp; preg_match('/^\d{10,11}$/', $telefone) !== 1) {
+                $erros['telefone'] = 'O telefone deve ter 10 ou 11 dígitos.';
+            }
+            return $erros;
+        }
+
+        // "(11) 98765-4321" vira "11987654321"; vazio vira null
+        public function normalizarTelefone($telefone): ?string
+        {
+            if ($telefone === null || trim((string) $telefone) === '') {
+                return null;
+            }
+            return preg_replace('/[\s().-]/', '', (string) $telefone);
+        }
+    }
+}
+
+namespace App\Repository {
+    use App\Entity\Cliente;
+
+    interface ClienteRepository
+    {
+        public function buscarPorId(int $id): ?Cliente;
+
+        public function buscarPorEmail(string $email): ?Cliente;
+
+        /** @return Cliente[] */
+        public function listar(): array;
+
+        // Sem id: insere e preenche o id. Com id: atualiza.
+        public function salvar(Cliente $cliente): Cliente;
+
+        // true se apagou, false se o id não existia
+        public function excluir(int $id): bool;
+    }
+}
+
+namespace App\Repository {
+    use App\Entity\Cliente;
+    use PDO;
+
+    class PdoClienteRepository implements ClienteRepository
+    {
+        public function __construct(private PDO $pdo)
+        {
+        }
+
+        public static function criarTabela(PDO $pdo): void
+        {
+            $pdo-&gt;exec('CREATE TABLE IF NOT EXISTS clientes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                telefone TEXT NULL
+            )');
+        }
+
+        public function buscarPorId(int $id): ?Cliente
+        {
+            $st = $this-&gt;pdo-&gt;prepare('SELECT id, nome, email, telefone FROM clientes WHERE id = ?');
+            $st-&gt;execute([$id]);
+            $linha = $st-&gt;fetch(PDO::FETCH_ASSOC);
+            return $linha ? $this-&gt;paraEntidade($linha) : null;
+        }
+
+        public function buscarPorEmail(string $email): ?Cliente
+        {
+            $st = $this-&gt;pdo-&gt;prepare('SELECT id, nome, email, telefone FROM clientes WHERE lower(email) = lower(?)');
+            $st-&gt;execute([$email]);
+            $linha = $st-&gt;fetch(PDO::FETCH_ASSOC);
+            return $linha ? $this-&gt;paraEntidade($linha) : null;
+        }
+
+        public function listar(): array
+        {
+            $st = $this-&gt;pdo-&gt;query('SELECT id, nome, email, telefone FROM clientes ORDER BY id');
+            return array_map(fn($linha) =&gt; $this-&gt;paraEntidade($linha), $st-&gt;fetchAll(PDO::FETCH_ASSOC));
+        }
+
+        public function salvar(Cliente $cliente): Cliente
+        {
+            if ($cliente-&gt;id === null) {
+                $st = $this-&gt;pdo-&gt;prepare('INSERT INTO clientes (nome, email, telefone) VALUES (?, ?, ?)');
+                $st-&gt;execute([$cliente-&gt;nome, $cliente-&gt;email, $cliente-&gt;telefone]);
+                $cliente-&gt;id = (int) $this-&gt;pdo-&gt;lastInsertId();
+            } else {
+                $st = $this-&gt;pdo-&gt;prepare('UPDATE clientes SET nome = ?, email = ?, telefone = ? WHERE id = ?');
+                $st-&gt;execute([$cliente-&gt;nome, $cliente-&gt;email, $cliente-&gt;telefone, $cliente-&gt;id]);
+            }
+            return $cliente;
+        }
+
+        public function excluir(int $id): bool
+        {
+            $st = $this-&gt;pdo-&gt;prepare('DELETE FROM clientes WHERE id = ?');
+            $st-&gt;execute([$id]);
+            return $st-&gt;rowCount() &gt; 0;
+        }
+
+        private function paraEntidade(array $linha): Cliente
+        {
+            return new Cliente((int) $linha['id'], $linha['nome'], $linha['email'], $linha['telefone']);
+        }
+    }
+}
+
+namespace App\Service {
+    use App\Entity\Cliente;
+    use App\Exception\ClienteNaoEncontradoException;
+    use App\Exception\ValidacaoException;
+    use App\Repository\ClienteRepository;
+
+    class ClienteService
+    {
+        public function __construct(
+            private ClienteRepository $repositorio,
+            private ValidadorCliente $validador
+        ) {
+        }
+
+        /** @return Cliente[] */
+        public function listar(): array
+        {
+            return $this-&gt;repositorio-&gt;listar();
+        }
+
+        public function buscar(int $id): Cliente
+        {
+            $cliente = $this-&gt;repositorio-&gt;buscarPorId($id);
+            if ($cliente === null) {
+                throw new ClienteNaoEncontradoException($id);
+            }
+            return $cliente;
+        }
+
+        public function criar(array $dados): Cliente
+        {
+            $this-&gt;validar($dados, null);
+            $cliente = new Cliente(
+                null,
+                trim($dados['nome']),
+                trim($dados['email']),
+                $this-&gt;validador-&gt;normalizarTelefone($dados['telefone'] ?? null)
+            );
+            return $this-&gt;repositorio-&gt;salvar($cliente);
+        }
+
+        public function atualizar(int $id, array $dados): Cliente
+        {
+            $cliente = $this-&gt;buscar($id);
+            $this-&gt;validar($dados, $id);
+            $cliente-&gt;nome = trim($dados['nome']);
+            $cliente-&gt;email = trim($dados['email']);
+            $cliente-&gt;telefone = $this-&gt;validador-&gt;normalizarTelefone($dados['telefone'] ?? null);
+            return $this-&gt;repositorio-&gt;salvar($cliente);
+        }
+
+        public function excluir(int $id): void
+        {
+            if (!$this-&gt;repositorio-&gt;excluir($id)) {
+                throw new ClienteNaoEncontradoException($id);
+            }
+        }
+
+        // Junta as regras de formato (validador) com a regra que depende do banco (e-mail único)
+        private function validar(array $dados, ?int $idAtual): void
+        {
+            $erros = $this-&gt;validador-&gt;validar($dados);
+            if (!isset($erros['email'])) {
+                $outro = $this-&gt;repositorio-&gt;buscarPorEmail(trim($dados['email']));
+                if ($outro !== null &amp;&amp; $outro-&gt;id !== $idAtual) {
+                    $erros['email'] = 'E-mail já cadastrado.';
+                }
+            }
+            if ($erros !== []) {
+                throw new ValidacaoException($erros);
+            }
+        }
+    }
+}
+
+namespace App\Controller {
+    use App\Entity\Cliente;
+    use App\Exception\ClienteNaoEncontradoException;
+    use App\Exception\ValidacaoException;
+    use App\Service\ClienteService;
+
+    class ClienteController
+    {
+        public function __construct(private ClienteService $servico)
+        {
+        }
+
+        // Devolve ['status' =&gt; código HTTP, 'corpo' =&gt; array que vira JSON]
+        public function tratar(string $acao, array $dados): array
+        {
+            try {
+                switch ($acao) {
+                    case 'listar':
+                        $lista = array_map(fn(Cliente $c) =&gt; $c-&gt;paraArray(), $this-&gt;servico-&gt;listar());
+                        return $this-&gt;sucesso(200, $lista);
+                    case 'buscar':
+                        return $this-&gt;sucesso(200, $this-&gt;servico-&gt;buscar($this-&gt;id($dados))-&gt;paraArray());
+                    case 'criar':
+                        return $this-&gt;sucesso(201, $this-&gt;servico-&gt;criar($dados)-&gt;paraArray());
+                    case 'atualizar':
+                        return $this-&gt;sucesso(200, $this-&gt;servico-&gt;atualizar($this-&gt;id($dados), $dados)-&gt;paraArray());
+                    case 'excluir':
+                        $this-&gt;servico-&gt;excluir($this-&gt;id($dados));
+                        return $this-&gt;sucesso(200, null);
+                    default:
+                        return $this-&gt;falha(400, 'Ação desconhecida.');
+                }
+            } catch (ValidacaoException $e) {
+                return $this-&gt;falha(422, $e-&gt;getMessage(), $e-&gt;getErros());
+            } catch (ClienteNaoEncontradoException $e) {
+                return $this-&gt;falha(404, $e-&gt;getMessage());
+            }
+        }
+
+        private function id(array $dados): int
+        {
+            return (int) ($dados['id'] ?? 0);
+        }
+
+        private function sucesso(int $status, $dados): array
+        {
+            return ['status' =&gt; $status, 'corpo' =&gt; ['ok' =&gt; true, 'dados' =&gt; $dados]];
+        }
+
+        private function falha(int $status, string $erro, array $campos = []): array
+        {
+            $corpo = ['ok' =&gt; false, 'erro' =&gt; $erro];
+            if ($campos !== []) {
+                $corpo['campos'] = $campos;
+            }
+            return ['status' =&gt; $status, 'corpo' =&gt; $corpo];
+        }
+    }
+}
+
+namespace App {
+    class Container
+    {
+        private array $fabricas = [];   // nome =&gt; função que cria o objeto
+        private array $instancias = []; // nome =&gt; objeto já criado
+
+        public function definir(string $nome, callable $fabrica): void
+        {
+            $this-&gt;fabricas[$nome] = $fabrica;
+        }
+
+        public function obter(string $nome)
+        {
+            if (!isset($this-&gt;instancias[$nome])) {
+                if (!isset($this-&gt;fabricas[$nome])) {
+                    throw new \RuntimeException("Nada registrado com o nome '$nome'.");
+                }
+                $this-&gt;instancias[$nome] = ($this-&gt;fabricas[$nome])($this);
+            }
+            return $this-&gt;instancias[$nome];
+        }
+    }
+}
+
+namespace App\Http {
+    // ===== SUA PARTE: complete os TODOs =====
+    use App\Controller\ClienteController;
+
+    class ApiJson
+    {
+        private const ACOES_DE_ESCRITA = ['criar', 'atualizar', 'excluir'];
+
+        public function __construct(
+            private ClienteController $controller,
+            private \Closure $registrarErro
+        ) {
+        }
+
+        public function atender(string $metodo, string $acao, array $get, string $corpoBruto): array
+        {
+            // TODO 1: ação de escrita com método diferente de POST -&gt; erro(405, 'Use POST para esta ação.')
+            // TODO 2: se o corpo não estiver vazio, decodifique o JSON; se não virar array
+            //         -&gt; erro(400, 'JSON inválido.'); senão junte com $get em $dados
+            // TODO 3: envolva tudo num try/catch (\Throwable): registre a mensagem com
+            //         ($this-&gt;registrarErro)(...) e devolva erro(500, 'Erro interno. Tente novamente mais tarde.')
+            return $this-&gt;controller-&gt;tratar($acao, $get);
+        }
+
+        private function erro(int $status, string $mensagem): array
+        {
+            return ['status' =&gt; $status, 'corpo' =&gt; ['ok' =&gt; false, 'erro' =&gt; $mensagem]];
+        }
+    }
+}
+
+namespace {
+    // ===== Montagem e requisições de exemplo =====
+    use App\Container;
+    use App\Controller\ClienteController;
+    use App\Http\ApiJson;
+    use App\Repository\PdoClienteRepository;
+    use App\Service\ClienteService;
+    use App\Service\ValidadorCliente;
+
+    // ===== bootstrap.php (simulado): monta as peças =====
+    $log = []; // no servidor, error_log() grava no log; aqui guardamos num array
+    $registrarErro = function (string $mensagem) use (&amp;$log) {
+        $log[] = $mensagem;
+    };
+    $container = new Container();
+    $container-&gt;definir('pdo', function () {
+        $pdo = new PDO('sqlite::memory:'); // no servidor: 'sqlite:' . __DIR__ . '/dados/clientes.sqlite'
+        $pdo-&gt;setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        PdoClienteRepository::criarTabela($pdo);
+        return $pdo;
+    });
+    $container-&gt;definir('repositorio', fn($c) =&gt; new PdoClienteRepository($c-&gt;obter('pdo')));
+    $container-&gt;definir('servico', fn($c) =&gt; new ClienteService($c-&gt;obter('repositorio'), new ValidadorCliente()));
+    $container-&gt;definir('controller', fn($c) =&gt; new ClienteController($c-&gt;obter('servico')));
+    $container-&gt;definir('api', fn($c) =&gt; new ApiJson($c-&gt;obter('controller'), $registrarErro));
+
+    // ===== Algumas requisições de exemplo =====
+    $api = $container-&gt;obter('api');
+    $pedidos = [
+        ['POST', 'criar', [], '{"nome": "Ana Souza", "email": "ana@exemplo.com"}'],
+        ['GET', 'criar', [], '{"nome": "Bia", "email": "bia@exemplo.com"}'],
+        ['POST', 'criar', [], '{"nome": "Bia", "email": '],
+        ['GET', 'listar', [], ''],
+    ];
+    foreach ($pedidos as [$metodo, $acao, $get, $corpo]) {
+        $r = $api-&gt;atender($metodo, $acao, $get, $corpo);
+        echo "$metodo $acao -&gt; {$r['status']} ", json_encode($r['corpo'], JSON_UNESCAPED_UNICODE), "\n";
+    }
+}</textarea>
+  <script type="text/x-php" class="php-testes">
+$api = $container->obter('api');
+$r = $api->atender('POST', 'criar', ['acao' => 'criar'], '{"nome": "Bruno Lima", "email": "bruno@exemplo.com"}');
+confere($r['status'] === 201, 'POST criar com JSON válido deveria dar 201 (junte o JSON do corpo com $get), veio ' . $r['status'] . '.');
+$r = $api->atender('GET', 'excluir', ['id' => '1'], '');
+confere($r['status'] === 405 && $r['corpo']['erro'] === 'Use POST para esta ação.', 'GET em excluir deveria dar 405 "Use POST para esta ação.".');
+confere($api->atender('POST', 'criar', [], '{nome:')['status'] === 400, 'Corpo com JSON quebrado deveria dar 400 "JSON inválido.".');
+confere($api->atender('POST', 'criar', [], '"só um texto"')['status'] === 400, 'JSON que não é objeto (ex.: só um texto) também deveria dar 400.');
+$r = $api->atender('GET', 'listar', [], '');
+confere($r['status'] === 200, 'GET listar deveria dar 200.');
+confere($api->atender('GET', 'buscar', ['id' => '99'], '')['status'] === 404, 'GET buscar id 99 deveria dar 404 (isso vem do controller).');
+$antes = count($log);
+$container->obter('pdo')->exec('DROP TABLE clientes'); // simula o banco quebrado
+$r = $api->atender('GET', 'listar', [], '');
+confere($r['status'] === 500, 'Com o banco quebrado, a API deveria responder 500 em vez de estourar o erro.');
+confere($r['corpo'] === ['ok' => false, 'erro' => 'Erro interno. Tente novamente mais tarde.'], 'A resposta 500 não pode mostrar detalhes do erro: use a mensagem genérica.');
+confere(count($log) === $antes + 1 && strpos(end($log), 'no such table') !== false, 'O erro de verdade (com a mensagem do PDO) deve ir para o log via $this->registrarErro.');
+  </script>
+  <details><summary>Dica</summary><p>Estrutura: <code>try { if (in_array($acao, self::ACOES_DE_ESCRITA, true) &amp;&amp; $metodo !== 'POST') { return ...405; } $dados = $get; if (trim($corpoBruto) !== '') { ... } return $this-&gt;controller-&gt;tratar($acao, $dados); } catch (\Throwable $e) { ($this-&gt;registrarErro)(get_class($e) . ': ' . $e-&gt;getMessage()); return ...500; }</code>. Os parênteses em volta de <code>$this-&gt;registrarErro</code> são necessários para chamar a função guardada na propriedade.</p></details>
+  <details><summary>Ver uma solução</summary><p>Troque o bloco da classe <code>ApiJson</code> por este:</p><pre><code>namespace App\Http {
+    // ===== SUA PARTE: complete os TODOs =====
+    use App\Controller\ClienteController;
+
+    // A porta de entrada: confere método e JSON, chama o controller e
+    // garante que nenhum erro inesperado vaze para quem chamou a API.
+    class ApiJson
+    {
+        private const ACOES_DE_ESCRITA = ['criar', 'atualizar', 'excluir'];
+
+        public function __construct(
+            private ClienteController $controller,
+            private \Closure $registrarErro
+        ) {
+        }
+
+        public function atender(string $metodo, string $acao, array $get, string $corpoBruto): array
+        {
+            try {
+                if (in_array($acao, self::ACOES_DE_ESCRITA, true) &amp;&amp; $metodo !== 'POST') {
+                    return $this-&gt;erro(405, 'Use POST para esta ação.');
+                }
+                $dados = $get;
+                if (trim($corpoBruto) !== '') {
+                    $json = json_decode($corpoBruto, true);
+                    if (!is_array($json)) {
+                        return $this-&gt;erro(400, 'JSON inválido.');
+                    }
+                    $dados = array_merge($dados, $json);
+                }
+                return $this-&gt;controller-&gt;tratar($acao, $dados);
+            } catch (\Throwable $e) {
+                ($this-&gt;registrarErro)(get_class($e) . ': ' . $e-&gt;getMessage());
+                return $this-&gt;erro(500, 'Erro interno. Tente novamente mais tarde.');
+            }
+        }
+
+        private function erro(int $status, string $mensagem): array
+        {
+            return ['status' =&gt; $status, 'corpo' =&gt; ['ok' =&gt; false, 'erro' =&gt; $mensagem]];
+        }
+    }
+}</code></pre></details>
+</div>
+
+<h2 id="local">10. Rodando no seu computador</h2>
+<p>Você precisa de PHP 8.0 ou mais novo, com a extensão <code>pdo_sqlite</code>, e do Composer (aula 12). Confira com <code>php -v</code>, <code>php -m</code> e <code>composer --version</code>.</p>
+
+<div class="atividade" data-id="php-web/15-projeto-cadastro-crud-at1"><b>Atividade 1 · Monte o projeto</b>
+<p>Crie a pasta <code>cadastro-clientes</code> com a estrutura da seção 3. Para cada classe, crie um arquivo em <code>src/</code> com o nome da classe. A conversão do que você fez no navegador é simples: troque <code>namespace App\Service {</code> … <code>}</code> por uma linha <code>namespace App\Service;</code> no topo do arquivo, com os <code>use</code> logo abaixo. Se preferir conferir, os arquivos completos estão aqui:</p>
+<div class="arquivos">
+<details><summary><code>composer.json</code></summary><pre><code>{
+    "name": "seu-usuario/cadastro-clientes",
+    "description": "Cadastro de clientes com API JSON, PDO e camadas",
+    "type": "project",
+    "require": {
+        "php": "&gt;=8.0",
+        "ext-pdo": "*",
+        "ext-json": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    }
+}</code></pre></details>
+<details><summary><code>.gitignore</code></summary><pre><code>/vendor/
+/dados/</code></pre></details>
+<details><summary><code>README.md</code></summary><pre><code># Cadastro de clientes
+
+API JSON em PHP (PDO + SQLite) organizada em camadas: Controller, Service, Repository e Entity.
+
+## Como rodar
+
+    composer install
+    php -S localhost:8000 -t public
+
+Teste com: `curl "http://localhost:8000/api.php?acao=listar"`
+
+## Testes
+
+    vendor/bin/phpunit tests</code></pre></details>
+<details><summary><code>bootstrap.php</code></summary><pre><code>&lt;?php
+
+// Monta todas as peças do sistema e devolve o container pronto.
+use App\Container;
+use App\Controller\ClienteController;
+use App\Http\ApiJson;
+use App\Repository\PdoClienteRepository;
+use App\Service\ClienteService;
+use App\Service\ValidadorCliente;
+
+$container = new Container();
+
+$container-&gt;definir('pdo', function () {
+    $pasta = __DIR__ . '/dados';
+    if (!is_dir($pasta)) {
+        mkdir($pasta, 0775, true);
+    }
+    $pdo = new PDO('sqlite:' . $pasta . '/clientes.sqlite');
+    $pdo-&gt;setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    PdoClienteRepository::criarTabela($pdo);
+    return $pdo;
+});
+$container-&gt;definir('repositorio', fn($c) =&gt; new PdoClienteRepository($c-&gt;obter('pdo')));
+$container-&gt;definir('servico', fn($c) =&gt; new ClienteService($c-&gt;obter('repositorio'), new ValidadorCliente()));
+$container-&gt;definir('controller', fn($c) =&gt; new ClienteController($c-&gt;obter('servico')));
+$container-&gt;definir('api', fn($c) =&gt; new ApiJson(
+    $c-&gt;obter('controller'),
+    function (string $mensagem) {
+        error_log($mensagem); // vai para o log do servidor, nunca para a resposta
+    }
+));
+
+return $container;</code></pre></details>
+<details><summary><code>public/api.php</code></summary><pre><code>&lt;?php
+
+// Em produção, erros vão para o log e nunca para a tela.
+ini_set('display_errors', '0');
+
+require __DIR__ . '/../vendor/autoload.php';
+$container = require __DIR__ . '/../bootstrap.php';
+
+try {
+    $resposta = $container-&gt;obter('api')-&gt;atender(
+        $_SERVER['REQUEST_METHOD'] ?? 'GET',
+        $_GET['acao'] ?? '',
+        $_GET,
+        file_get_contents('php://input') ?: ''
+    );
+} catch (\Throwable $e) {
+    // Falhas ao montar as peças (por exemplo, o banco não abre) também viram 500 genérico
+    error_log(get_class($e) . ': ' . $e-&gt;getMessage());
+    $resposta = ['status' =&gt; 500, 'corpo' =&gt; ['ok' =&gt; false, 'erro' =&gt; 'Erro interno. Tente novamente mais tarde.']];
+}
+
+http_response_code($resposta['status']);
+header('Content-Type: application/json; charset=utf-8');
+echo json_encode($resposta['corpo'], JSON_UNESCAPED_UNICODE);</code></pre></details>
+<details><summary><code>src/Container.php</code></summary><pre><code>&lt;?php
+
+namespace App;
+
+class Container
+{
+    private array $fabricas = [];   // nome =&gt; função que cria o objeto
+    private array $instancias = []; // nome =&gt; objeto já criado
+
+    public function definir(string $nome, callable $fabrica): void
+    {
+        $this-&gt;fabricas[$nome] = $fabrica;
+    }
+
+    public function obter(string $nome)
+    {
+        if (!isset($this-&gt;instancias[$nome])) {
+            if (!isset($this-&gt;fabricas[$nome])) {
+                throw new \RuntimeException("Nada registrado com o nome '$nome'.");
+            }
+            $this-&gt;instancias[$nome] = ($this-&gt;fabricas[$nome])($this);
+        }
+        return $this-&gt;instancias[$nome];
+    }
+}</code></pre></details>
+<details><summary><code>src/Entity/Cliente.php</code></summary><pre><code>&lt;?php
+
+namespace App\Entity;
+
+class Cliente
+{
+    public function __construct(
+        public ?int $id,
+        public string $nome,
+        public string $email,
+        public ?string $telefone = null
+    ) {
+    }
+
+    public function paraArray(): array
+    {
+        return [
+            'id' =&gt; $this-&gt;id,
+            'nome' =&gt; $this-&gt;nome,
+            'email' =&gt; $this-&gt;email,
+            'telefone' =&gt; $this-&gt;telefone,
+        ];
+    }
+}</code></pre></details>
+<details><summary><code>src/Exception/ValidacaoException.php</code></summary><pre><code>&lt;?php
+
+namespace App\Exception;
+
+class ValidacaoException extends \Exception
+{
+    // $erros: campo =&gt; mensagem, por exemplo ['email' =&gt; 'E-mail inválido.']
+    public function __construct(private array $erros)
+    {
+        parent::__construct('Dados inválidos.');
+    }
+
+    public function getErros(): array
+    {
+        return $this-&gt;erros;
+    }
+}</code></pre></details>
+<details><summary><code>src/Exception/ClienteNaoEncontradoException.php</code></summary><pre><code>&lt;?php
+
+namespace App\Exception;
+
+class ClienteNaoEncontradoException extends \Exception
+{
+    public function __construct(int $id)
+    {
+        parent::__construct("Cliente $id não encontrado.");
+    }
+}</code></pre></details>
+<details><summary><code>src/Repository/ClienteRepository.php</code></summary><pre><code>&lt;?php
+
+namespace App\Repository;
+
+use App\Entity\Cliente;
+
+interface ClienteRepository
+{
+    public function buscarPorId(int $id): ?Cliente;
+
+    public function buscarPorEmail(string $email): ?Cliente;
+
+    /** @return Cliente[] */
+    public function listar(): array;
+
+    // Sem id: insere e preenche o id. Com id: atualiza.
+    public function salvar(Cliente $cliente): Cliente;
+
+    // true se apagou, false se o id não existia
+    public function excluir(int $id): bool;
+}</code></pre></details>
+<details><summary><code>src/Repository/EmMemoriaClienteRepository.php</code></summary><pre><code>&lt;?php
+
+namespace App\Repository;
+
+use App\Entity\Cliente;
+
+// Guarda os clientes num array. Serve para testes: não precisa de banco.
+class EmMemoriaClienteRepository implements ClienteRepository
+{
+    private array $clientes = [];
+    private int $proximoId = 1;
+
+    public function buscarPorId(int $id): ?Cliente
+    {
+        return $this-&gt;clientes[$id] ?? null;
+    }
+
+    public function buscarPorEmail(string $email): ?Cliente
+    {
+        foreach ($this-&gt;clientes as $cliente) {
+            if (strtolower($cliente-&gt;email) === strtolower($email)) {
+                return $cliente;
+            }
+        }
+        return null;
+    }
+
+    public function listar(): array
+    {
+        return array_values($this-&gt;clientes);
+    }
+
+    public function salvar(Cliente $cliente): Cliente
+    {
+        if ($cliente-&gt;id === null) {
+            $cliente-&gt;id = $this-&gt;proximoId++;
+        }
+        $this-&gt;clientes[$cliente-&gt;id] = $cliente;
+        return $cliente;
+    }
+
+    public function excluir(int $id): bool
+    {
+        if (!isset($this-&gt;clientes[$id])) {
+            return false;
+        }
+        unset($this-&gt;clientes[$id]);
+        return true;
+    }
+}</code></pre></details>
+<details><summary><code>src/Repository/PdoClienteRepository.php</code></summary><pre><code>&lt;?php
+
+namespace App\Repository;
+
+use App\Entity\Cliente;
+use PDO;
+
+class PdoClienteRepository implements ClienteRepository
+{
+    public function __construct(private PDO $pdo)
+    {
+    }
+
+    public static function criarTabela(PDO $pdo): void
+    {
+        $pdo-&gt;exec('CREATE TABLE IF NOT EXISTS clientes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE,
+            telefone TEXT NULL
+        )');
+    }
+
+    public function buscarPorId(int $id): ?Cliente
+    {
+        $st = $this-&gt;pdo-&gt;prepare('SELECT id, nome, email, telefone FROM clientes WHERE id = ?');
+        $st-&gt;execute([$id]);
+        $linha = $st-&gt;fetch(PDO::FETCH_ASSOC);
+        return $linha ? $this-&gt;paraEntidade($linha) : null;
+    }
+
+    public function buscarPorEmail(string $email): ?Cliente
+    {
+        $st = $this-&gt;pdo-&gt;prepare('SELECT id, nome, email, telefone FROM clientes WHERE lower(email) = lower(?)');
+        $st-&gt;execute([$email]);
+        $linha = $st-&gt;fetch(PDO::FETCH_ASSOC);
+        return $linha ? $this-&gt;paraEntidade($linha) : null;
+    }
+
+    public function listar(): array
+    {
+        $st = $this-&gt;pdo-&gt;query('SELECT id, nome, email, telefone FROM clientes ORDER BY id');
+        return array_map(fn($linha) =&gt; $this-&gt;paraEntidade($linha), $st-&gt;fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    public function salvar(Cliente $cliente): Cliente
+    {
+        if ($cliente-&gt;id === null) {
+            $st = $this-&gt;pdo-&gt;prepare('INSERT INTO clientes (nome, email, telefone) VALUES (?, ?, ?)');
+            $st-&gt;execute([$cliente-&gt;nome, $cliente-&gt;email, $cliente-&gt;telefone]);
+            $cliente-&gt;id = (int) $this-&gt;pdo-&gt;lastInsertId();
+        } else {
+            $st = $this-&gt;pdo-&gt;prepare('UPDATE clientes SET nome = ?, email = ?, telefone = ? WHERE id = ?');
+            $st-&gt;execute([$cliente-&gt;nome, $cliente-&gt;email, $cliente-&gt;telefone, $cliente-&gt;id]);
+        }
+        return $cliente;
+    }
+
+    public function excluir(int $id): bool
+    {
+        $st = $this-&gt;pdo-&gt;prepare('DELETE FROM clientes WHERE id = ?');
+        $st-&gt;execute([$id]);
+        return $st-&gt;rowCount() &gt; 0;
+    }
+
+    private function paraEntidade(array $linha): Cliente
+    {
+        return new Cliente((int) $linha['id'], $linha['nome'], $linha['email'], $linha['telefone']);
+    }
+}</code></pre></details>
+<details><summary><code>src/Service/ValidadorCliente.php</code></summary><pre><code>&lt;?php
+
+namespace App\Service;
+
+class ValidadorCliente
+{
+    // Devolve os erros no formato campo =&gt; mensagem. Array vazio = tudo certo.
+    public function validar(array $dados): array
+    {
+        $erros = [];
+        $nome = trim((string) ($dados['nome'] ?? ''));
+        $email = trim((string) ($dados['email'] ?? ''));
+        $telefone = $this-&gt;normalizarTelefone($dados['telefone'] ?? null);
+
+        if ($nome === '') {
+            $erros['nome'] = 'O nome é obrigatório.';
+        }
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            $erros['email'] = 'E-mail inválido.';
+        }
+        if ($telefone !== null &amp;&amp; preg_match('/^\d{10,11}$/', $telefone) !== 1) {
+            $erros['telefone'] = 'O telefone deve ter 10 ou 11 dígitos.';
+        }
+        return $erros;
+    }
+
+    // "(11) 98765-4321" vira "11987654321"; vazio vira null
+    public function normalizarTelefone($telefone): ?string
+    {
+        if ($telefone === null || trim((string) $telefone) === '') {
+            return null;
+        }
+        return preg_replace('/[\s().-]/', '', (string) $telefone);
+    }
+}</code></pre></details>
+<details><summary><code>src/Service/ClienteService.php</code></summary><pre><code>&lt;?php
+
+namespace App\Service;
+
+use App\Entity\Cliente;
+use App\Exception\ClienteNaoEncontradoException;
+use App\Exception\ValidacaoException;
+use App\Repository\ClienteRepository;
+
+class ClienteService
+{
+    public function __construct(
+        private ClienteRepository $repositorio,
+        private ValidadorCliente $validador
+    ) {
+    }
+
+    /** @return Cliente[] */
+    public function listar(): array
+    {
+        return $this-&gt;repositorio-&gt;listar();
+    }
+
+    public function buscar(int $id): Cliente
+    {
+        $cliente = $this-&gt;repositorio-&gt;buscarPorId($id);
+        if ($cliente === null) {
+            throw new ClienteNaoEncontradoException($id);
+        }
+        return $cliente;
+    }
+
+    public function criar(array $dados): Cliente
+    {
+        $this-&gt;validar($dados, null);
+        $cliente = new Cliente(
+            null,
+            trim($dados['nome']),
+            trim($dados['email']),
+            $this-&gt;validador-&gt;normalizarTelefone($dados['telefone'] ?? null)
+        );
+        return $this-&gt;repositorio-&gt;salvar($cliente);
+    }
+
+    public function atualizar(int $id, array $dados): Cliente
+    {
+        $cliente = $this-&gt;buscar($id);
+        $this-&gt;validar($dados, $id);
+        $cliente-&gt;nome = trim($dados['nome']);
+        $cliente-&gt;email = trim($dados['email']);
+        $cliente-&gt;telefone = $this-&gt;validador-&gt;normalizarTelefone($dados['telefone'] ?? null);
+        return $this-&gt;repositorio-&gt;salvar($cliente);
+    }
+
+    public function excluir(int $id): void
+    {
+        if (!$this-&gt;repositorio-&gt;excluir($id)) {
+            throw new ClienteNaoEncontradoException($id);
+        }
+    }
+
+    // Junta as regras de formato (validador) com a regra que depende do banco (e-mail único)
+    private function validar(array $dados, ?int $idAtual): void
+    {
+        $erros = $this-&gt;validador-&gt;validar($dados);
+        if (!isset($erros['email'])) {
+            $outro = $this-&gt;repositorio-&gt;buscarPorEmail(trim($dados['email']));
+            if ($outro !== null &amp;&amp; $outro-&gt;id !== $idAtual) {
+                $erros['email'] = 'E-mail já cadastrado.';
+            }
+        }
+        if ($erros !== []) {
+            throw new ValidacaoException($erros);
+        }
+    }
+}</code></pre></details>
+<details><summary><code>src/Controller/ClienteController.php</code></summary><pre><code>&lt;?php
+
+namespace App\Controller;
+
+use App\Entity\Cliente;
+use App\Exception\ClienteNaoEncontradoException;
+use App\Exception\ValidacaoException;
+use App\Service\ClienteService;
+
+class ClienteController
+{
+    public function __construct(private ClienteService $servico)
+    {
+    }
+
+    // Devolve ['status' =&gt; código HTTP, 'corpo' =&gt; array que vira JSON]
+    public function tratar(string $acao, array $dados): array
+    {
+        try {
+            switch ($acao) {
+                case 'listar':
+                    $lista = array_map(fn(Cliente $c) =&gt; $c-&gt;paraArray(), $this-&gt;servico-&gt;listar());
+                    return $this-&gt;sucesso(200, $lista);
+                case 'buscar':
+                    return $this-&gt;sucesso(200, $this-&gt;servico-&gt;buscar($this-&gt;id($dados))-&gt;paraArray());
+                case 'criar':
+                    return $this-&gt;sucesso(201, $this-&gt;servico-&gt;criar($dados)-&gt;paraArray());
+                case 'atualizar':
+                    return $this-&gt;sucesso(200, $this-&gt;servico-&gt;atualizar($this-&gt;id($dados), $dados)-&gt;paraArray());
+                case 'excluir':
+                    $this-&gt;servico-&gt;excluir($this-&gt;id($dados));
+                    return $this-&gt;sucesso(200, null);
+                default:
+                    return $this-&gt;falha(400, 'Ação desconhecida.');
+            }
+        } catch (ValidacaoException $e) {
+            return $this-&gt;falha(422, $e-&gt;getMessage(), $e-&gt;getErros());
+        } catch (ClienteNaoEncontradoException $e) {
+            return $this-&gt;falha(404, $e-&gt;getMessage());
+        }
+    }
+
+    private function id(array $dados): int
+    {
+        return (int) ($dados['id'] ?? 0);
+    }
+
+    private function sucesso(int $status, $dados): array
+    {
+        return ['status' =&gt; $status, 'corpo' =&gt; ['ok' =&gt; true, 'dados' =&gt; $dados]];
+    }
+
+    private function falha(int $status, string $erro, array $campos = []): array
+    {
+        $corpo = ['ok' =&gt; false, 'erro' =&gt; $erro];
+        if ($campos !== []) {
+            $corpo['campos'] = $campos;
+        }
+        return ['status' =&gt; $status, 'corpo' =&gt; $corpo];
+    }
+}</code></pre></details>
+<details><summary><code>src/Http/ApiJson.php</code></summary><pre><code>&lt;?php
+
+namespace App\Http;
+
+use App\Controller\ClienteController;
+
+// A porta de entrada: confere método e JSON, chama o controller e
+// garante que nenhum erro inesperado vaze para quem chamou a API.
+class ApiJson
+{
+    private const ACOES_DE_ESCRITA = ['criar', 'atualizar', 'excluir'];
+
+    public function __construct(
+        private ClienteController $controller,
+        private \Closure $registrarErro
+    ) {
+    }
+
+    public function atender(string $metodo, string $acao, array $get, string $corpoBruto): array
+    {
+        try {
+            if (in_array($acao, self::ACOES_DE_ESCRITA, true) &amp;&amp; $metodo !== 'POST') {
+                return $this-&gt;erro(405, 'Use POST para esta ação.');
+            }
+            $dados = $get;
+            if (trim($corpoBruto) !== '') {
+                $json = json_decode($corpoBruto, true);
+                if (!is_array($json)) {
+                    return $this-&gt;erro(400, 'JSON inválido.');
+                }
+                $dados = array_merge($dados, $json);
+            }
+            return $this-&gt;controller-&gt;tratar($acao, $dados);
+        } catch (\Throwable $e) {
+            ($this-&gt;registrarErro)(get_class($e) . ': ' . $e-&gt;getMessage());
+            return $this-&gt;erro(500, 'Erro interno. Tente novamente mais tarde.');
+        }
+    }
+
+    private function erro(int $status, string $mensagem): array
+    {
+        return ['status' =&gt; $status, 'corpo' =&gt; ['ok' =&gt; false, 'erro' =&gt; $mensagem]];
+    }
+}</code></pre></details>
+<details><summary><code>tests/ClienteServiceTest.php</code></summary><pre><code>&lt;?php
+
+namespace App\Tests;
+
+use App\Exception\ClienteNaoEncontradoException;
+use App\Exception\ValidacaoException;
+use App\Repository\EmMemoriaClienteRepository;
+use App\Service\ClienteService;
+use App\Service\ValidadorCliente;
+use PHPUnit\Framework\TestCase;
+
+class ClienteServiceTest extends TestCase
+{
+    private ClienteService $servico;
+
+    protected function setUp(): void
+    {
+        // Cada teste começa com um "banco" vazio, em memória
+        $this-&gt;servico = new ClienteService(new EmMemoriaClienteRepository(), new ValidadorCliente());
+    }
+
+    public function testCriaClienteValidoENormalizaTelefone(): void
+    {
+        $cliente = $this-&gt;servico-&gt;criar(['nome' =&gt; ' Ana ', 'email' =&gt; 'ana@exemplo.com', 'telefone' =&gt; '(11) 98765-4321']);
+
+        $this-&gt;assertSame(1, $cliente-&gt;id);
+        $this-&gt;assertSame('Ana', $cliente-&gt;nome);
+        $this-&gt;assertSame('11987654321', $cliente-&gt;telefone);
+    }
+
+    public function testRecusaEmailRepetido(): void
+    {
+        $this-&gt;servico-&gt;criar(['nome' =&gt; 'Ana', 'email' =&gt; 'ana@exemplo.com']);
+
+        try {
+            $this-&gt;servico-&gt;criar(['nome' =&gt; 'Outra Ana', 'email' =&gt; 'ANA@exemplo.com']);
+            $this-&gt;fail('Deveria ter recusado o e-mail repetido.');
+        } catch (ValidacaoException $e) {
+            $this-&gt;assertSame('E-mail já cadastrado.', $e-&gt;getErros()['email']);
+        }
+    }
+
+    public function testBuscarIdInexistenteLancaExcecao(): void
+    {
+        $this-&gt;expectException(ClienteNaoEncontradoException::class);
+        $this-&gt;servico-&gt;buscar(99);
+    }
+
+    public function testExcluirRemoveDaLista(): void
+    {
+        $ana = $this-&gt;servico-&gt;criar(['nome' =&gt; 'Ana', 'email' =&gt; 'ana@exemplo.com']);
+        $this-&gt;servico-&gt;criar(['nome' =&gt; 'Bia', 'email' =&gt; 'bia@exemplo.com']);
+
+        $this-&gt;servico-&gt;excluir($ana-&gt;id);
+
+        $this-&gt;assertCount(1, $this-&gt;servico-&gt;listar());
+    }
+}</code></pre></details>
+<details><summary><code>tests/ClienteControllerTest.php</code></summary><pre><code>&lt;?php
+
+namespace App\Tests;
+
+use App\Controller\ClienteController;
+use App\Repository\EmMemoriaClienteRepository;
+use App\Service\ClienteService;
+use App\Service\ValidadorCliente;
+use PHPUnit\Framework\TestCase;
+
+class ClienteControllerTest extends TestCase
+{
+    private ClienteController $controller;
+
+    protected function setUp(): void
+    {
+        $servico = new ClienteService(new EmMemoriaClienteRepository(), new ValidadorCliente());
+        $this-&gt;controller = new ClienteController($servico);
+    }
+
+    public function testCriarDevolve201(): void
+    {
+        $resposta = $this-&gt;controller-&gt;tratar('criar', ['nome' =&gt; 'Ana', 'email' =&gt; 'ana@exemplo.com']);
+
+        $this-&gt;assertSame(201, $resposta['status']);
+        $this-&gt;assertTrue($resposta['corpo']['ok']);
+    }
+
+    public function testDadosInvalidosDevolvem422ComOsCampos(): void
+    {
+        $resposta = $this-&gt;controller-&gt;tratar('criar', ['nome' =&gt; '', 'email' =&gt; 'sem-arroba']);
+
+        $this-&gt;assertSame(422, $resposta['status']);
+        $this-&gt;assertArrayHasKey('nome', $resposta['corpo']['campos']);
+        $this-&gt;assertArrayHasKey('email', $resposta['corpo']['campos']);
+    }
+
+    public function testBuscarInexistenteDevolve404(): void
+    {
+        $resposta = $this-&gt;controller-&gt;tratar('buscar', ['id' =&gt; 99]);
+
+        $this-&gt;assertSame(404, $resposta['status']);
+    }
+}</code></pre></details>
+</div>
+<p>Depois, na pasta do projeto, gere o autoload:</p>
+<pre><code>$ composer dump-autoload
+Generating autoload files
+Generated autoload files</code></pre>
+<b>Resultado esperado:</b> aparece a pasta <code>vendor/</code> com o arquivo <code>autoload.php</code>. Se der <code>Class "App\..." not found</code> mais tarde, confira se o nome do arquivo é igual ao da classe (com as mesmas maiúsculas) e se a pasta bate com o namespace.</div>
+
+<div class="atividade" data-id="php-web/15-projeto-cadastro-crud-at2"><b>Atividade 2 · Rode os testes com PHPUnit</b>
+<p>Instale o PHPUnit só para desenvolvimento e rode a pasta <code>tests/</code> (os dois arquivos de teste estão na lista da atividade 1):</p>
+<pre><code>$ composer require --dev phpunit/phpunit
+Using version ^12.5 for phpunit/phpunit
+...
+$ vendor/bin/phpunit tests
+PHPUnit 12.5... by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.3...
+
+.......                                                             7 / 7 (100%)
+
+Time: 00:00.007, Memory: 14.00 MB
+
+OK (7 tests, 12 assertions)</code></pre>
+<b>Resultado esperado:</b> <code>OK (7 tests, 12 assertions)</code>. A versão do PHPUnit depende do seu PHP: no PHP 8.3 o Composer escolhe a 12; no PHP 8.0, a 9.6 (os testes desta aula funcionam nas duas). No Windows, rode <code>vendor\bin\phpunit tests</code>. Para ver os nomes dos testes em forma de frase, use <code>vendor/bin/phpunit --testdox tests</code>. Experimente quebrar uma regra no <code>ClienteService</code> e rode de novo: o teste correspondente deve ficar vermelho.</div>
+
+<div class="atividade" data-id="php-web/15-projeto-cadastro-crud-at3"><b>Atividade 3 · Suba o servidor e converse com a API</b>
+<p>Num terminal, suba o servidor embutido do PHP apontando para a pasta <code>public</code> e deixe-o aberto:</p>
+<pre><code>$ php -S localhost:8000 -t public
+PHP 8.3... Development Server (http://localhost:8000) started</code></pre>
+<p>Em <b>outro</b> terminal, use o <code>curl</code> (já vem no Linux, no macOS e no Windows 10 ou mais novo). A opção <code>-i</code> mostra o status; <code>-X POST</code> escolhe o método; <code>-d</code> manda o corpo:</p>
+<pre><code>$ curl -i -X POST "http://localhost:8000/api.php?acao=criar" -d '{"nome":"Ana Souza","email":"ana@exemplo.com","telefone":"(11) 98765-4321"}'
+HTTP/1.1 201 Created
+...
+{"ok":true,"dados":{"id":1,"nome":"Ana Souza","email":"ana@exemplo.com","telefone":"11987654321"}}
+
+$ curl -X POST "http://localhost:8000/api.php?acao=criar" -d '{"nome":"","email":"ana@exemplo"}'
+{"ok":false,"erro":"Dados inválidos.","campos":{"nome":"O nome é obrigatório.","email":"E-mail inválido."}}
+
+$ curl "http://localhost:8000/api.php?acao=listar"
+{"ok":true,"dados":[{"id":1,"nome":"Ana Souza","email":"ana@exemplo.com","telefone":"11987654321"}]}
+
+$ curl -i "http://localhost:8000/api.php?acao=buscar&amp;id=99"
+HTTP/1.1 404 Not Found
+...
+{"ok":false,"erro":"Cliente 99 não encontrado."}
+
+$ curl -i "http://localhost:8000/api.php?acao=excluir&amp;id=1"
+HTTP/1.1 405 Method Not Allowed
+...
+{"ok":false,"erro":"Use POST para esta ação."}
+
+$ curl -X POST "http://localhost:8000/api.php?acao=excluir&amp;id=1"
+{"ok":true,"dados":null}</code></pre>
+<b>Resultado esperado:</b> as mesmas respostas acima, e uma pasta <code>dados/</code> com o arquivo <code>clientes.sqlite</code>. Pare o servidor e suba de novo: os clientes continuam lá, porque agora o banco é um arquivo. Teste também <code>atualizar</code> (com <code>&amp;id=</code> na URL e o JSON no corpo). Dois detalhes: o servidor embutido mostra o 422 como <code>HTTP/1.1 422 Unknown Status Code</code>, o que é normal; e no PowerShell do Windows as aspas do <code>-d</code> funcionam melhor no <code>cmd</code> ou escrevendo <code>curl.exe</code>. Se aparecer <code>could not find driver</code>, ative a linha <code>extension=pdo_sqlite</code> no seu <code>php.ini</code>.</div>
+
+<div class="armadilha"><b>Armadilha: o servidor embutido é só para desenvolvimento</b>
+O <code>php -S</code> é ótimo para estudar e testar, mas o próprio manual avisa que ele não foi feito para produção. Em produção, sistemas PHP rodam atrás de um servidor web como Apache ou Nginx (com PHP-FPM), com <code>display_errors</code> desligado e o log configurado.</div>
+
+<h2 id="github">11. Publicando no GitHub</h2>
+<div class="atividade" data-id="php-web/15-projeto-cadastro-crud-at4"><b>Atividade 4 · Versione e publique</b>
+<p>O <code>.gitignore</code> do projeto (na lista de arquivos) deixa de fora <code>vendor/</code> (o Composer recria com <code>composer install</code>) e <code>dados/</code> (o banco local, que pode ter dados de verdade). O <code>composer.lock</code> <b>entra</b> no Git: ele garante que todo mundo instale as mesmas versões.</p>
+<pre><code>$ git init -b main
+$ git add .
+$ git status --short
+A  .gitignore
+A  README.md
+A  bootstrap.php
+A  composer.json
+A  composer.lock
+A  public/api.php
+A  src/Container.php
+...
+A  tests/ClienteServiceTest.php
+$ git commit -m "Cadastro de clientes com API JSON"</code></pre>
+<p>No GitHub, crie um repositório novo e <b>vazio</b> (sem README) chamado <code>cadastro-clientes</code>, e então conecte e envie (troque <code>SEU-USUARIO</code>):</p>
+<pre><code>$ git remote add origin https://github.com/SEU-USUARIO/cadastro-clientes.git
+$ git push -u origin main</code></pre>
+<b>Resultado esperado:</b> no <code>git status --short</code> <b>não</b> aparecem <code>vendor/</code> nem <code>dados/</code>; no GitHub, a página do repositório mostra as pastas <code>public</code>, <code>src</code> e <code>tests</code> e o README. Para provar que funciona do zero, clone o repositório em outra pasta, rode <code>composer install</code> e <code>vendor/bin/phpunit tests</code>.</div>
+
+<h2 id="pronto">12. Critérios de pronto</h2>
+<p>Seu projeto está pronto quando:</p>
+<ul class="checklist">
+  <li>As seis etapas desta página mostram <b>✓ Resolvido</b>.</li>
+  <li>Todas as linhas da tabela da seção 2 funcionam pelo <code>curl</code>, com o status certo.</li>
+  <li>Nenhum SQL é montado juntando textos: só <code>prepare</code> com <code>?</code>.</li>
+  <li>Um erro inesperado devolve 500 com mensagem genérica, e o detalhe aparece só no terminal do <code>php -S</code> (é lá que o <code>error_log</code> escreve).</li>
+  <li><code>vendor/bin/phpunit tests</code> termina com <code>OK</code>.</li>
+  <li>O repositório no GitHub tem README, <code>composer.json</code>, <code>composer.lock</code>, e <b>não</b> tem <code>vendor/</code> nem o banco.</li>
+</ul>
+
+<h2 id="alem">13. Ideias para ir além</h2>
+<ul>
+  <li><b>Uma tela</b>: crie <code>public/index.html</code> com um formulário e uma tabela que usam <code>fetch()</code> para falar com a API. Mostre os textos com <code>textContent</code> (e não <code>innerHTML</code>) para não abrir brecha de XSS.</li>
+  <li><b>Paginação e busca</b>: <code>listar</code> com <code>?pagina=2</code> e <code>?q=ana</code>, usando <code>LIMIT</code>, <code>OFFSET</code> e <code>LIKE ?</code>.</li>
+  <li><b>MySQL no lugar do SQLite</b>: escreva só a fábrica do <code>pdo</code> no <code>bootstrap.php</code> com outro DSN. Se o resto não mudar, suas camadas estão bem separadas.</li>
+  <li><b>Login</b>: proteja as ações de escrita com a sessão da aula 7.</li>
+  <li><b>Qualidade</b>: rode PHPStan e PHPCS (aula 14) e corrija o que aparecer; adicione <code>declare(strict_types=1);</code> no topo dos arquivos e veja o que muda.</li>
+  <li><b>Integração contínua</b>: com o GitHub Actions, faça os testes rodarem sozinhos a cada <code>git push</code>.</li>
+</ul>
+
+<h2 id="videos">14. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=uG64BgrlX7o" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/uG64BgrlX7o/hqdefault.jpg" alt="" loading="lazy"><span>CRUD com PHP orientado a objetos, PDO e MySQL<small>WDEV · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=sgktTOOW5k8" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/sgktTOOW5k8/hqdefault.jpg" alt="" loading="lazy"><span>CRUD API - PHP<small>Hélio Esperidião · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=jYqelkOIX6I" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/jYqelkOIX6I/hqdefault.jpg" alt="" loading="lazy"><span>Como subir seu primeiro projeto no GitHub: Passo a passo simples e completo!<small>DDI INFORMÁTICA-ATM · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://www.php.net/manual/pt_BR/features.commandline.webserver.php" target="_blank" rel="noopener">Manual do PHP: servidor web embutido</a>: como funciona o <code>php -S</code> e por que ele não é para produção.</li>
+  <li><a href="https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Status" target="_blank" rel="noopener">MDN: códigos de status de respostas HTTP</a>: o significado de 200, 201, 400, 404, 405, 422, 500 e outros.</li>
+  <li><a href="https://docs.github.com/pt/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github" target="_blank" rel="noopener">GitHub Docs: adicionar ao GitHub um código que está no seu computador</a>.</li>
+</ul>
+
+<h2 id="quiz">15. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="Saber se o e-mail já existe exige consultar os dados salvos. O validador só olha o formato; o Service junta o validador com o repositório.">
+  <div class="q">1. Por que a regra “e-mail já cadastrado” fica no Service e não no ValidadorCliente?</div>
+  <button class="op">Porque o validador não consegue usar a função filter_var</button>
+  <button class="op">Porque o PHP proíbe duas classes de validar o mesmo campo</button>
+  <button class="op">Porque ela precisa consultar os clientes que já estão salvos</button>
+  <button class="op">Porque o Controller só aceita exceções vindas do Service</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="422 indica que o pedido chegou bem formado, mas os dados não passaram nas regras. 400 fica para pedidos malformados, como JSON quebrado.">
+  <div class="q">2. O cliente mandou um JSON correto, mas com o e-mail “ana@”. Qual status a API devolve?</div>
+  <button class="op">422, porque os dados não passaram nas regras</button>
+  <button class="op">404, porque o e-mail informado não foi encontrado</button>
+  <button class="op">500, porque aconteceu um erro dentro do servidor</button>
+  <button class="op">201, porque o pedido chegou e foi registrado</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="Detalhes técnicos (SQL, tabelas, caminhos) ajudam quem quer atacar. A mensagem genérica protege o sistema e o log guarda o detalhe para a equipe.">
+  <div class="q">3. Num erro inesperado, por que a API responde uma mensagem genérica e grava o detalhe no log?</div>
+  <button class="op">Porque o JSON não consegue guardar mensagens de erro longas</button>
+  <button class="op">Porque o PHP apaga a mensagem da exceção antes do catch</button>
+  <button class="op">Porque o status 500 só pode ser usado com textos curtos</button>
+  <button class="op">Para não revelar detalhes internos a quem chama a API</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="Como o Service depende só da interface ClienteRepository, dá para trocar o banco por um array nos testes: eles ficam rápidos e não precisam de banco.">
+  <div class="q">4. Para que serve o EmMemoriaClienteRepository?</div>
+  <button class="op">Para guardar uma cópia de segurança do banco de produção</button>
+  <button class="op">Para testar o Service sem banco, trocando a implementação</button>
+  <button class="op">Para deixar o sistema mais rápido quando está em produção</button>
+  <button class="op">Para que o Controller consiga escrever SQL sem usar o PDO</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="vendor/ é recriada com composer install a partir do composer.json e do composer.lock; o banco local pode ter dados reais e não deve ir para o repositório.">
+  <div class="q">5. O que o .gitignore deste projeto deixa de fora do Git?</div>
+  <button class="op">O composer.json e o composer.lock, que são gerados</button>
+  <button class="op">A pasta src/, porque o Composer recria as classes</button>
+  <button class="op">A pasta vendor/ e a pasta dados/ com o banco local</button>
+  <button class="op">A pasta tests/, porque testes não vão para produção</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat. Parabéns por chegar ao fim do curso!</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/php.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

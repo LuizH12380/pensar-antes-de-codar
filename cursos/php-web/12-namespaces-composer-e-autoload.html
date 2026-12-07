@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Namespaces, Composer e autoload (PSR-4) · PHP para sistemas web</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">PHP para sistemas web · Aula 12 de 15</p>
+  <h1>Namespaces, Composer e autoload (PSR-4)</h1>
+  <p class="lead">Sistemas reais têm centenas de classes. Nesta aula você vai aprender a dar “sobrenome” a elas com <b>namespaces</b>, a deixar o PHP encontrar cada arquivo sozinho com o <b>autoload</b> e a usar o <b>Composer</b>, a ferramenta que todo projeto PHP moderno usa para isso e para instalar bibliotecas.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#problema">O problema: require para todo lado</a></li>
+    <li><a href="#namespaces">Namespaces: o sobrenome das classes</a></li>
+    <li><a href="#use">Importando com use (e apelidos)</a></li>
+    <li><a href="#autoload">Autoload: carregar só quando precisar</a></li>
+    <li><a href="#psr4">PSR-4: a regra que liga nome e pasta</a></li>
+    <li><a href="#composer">Composer e o composer.json</a></li>
+    <li><a href="#git">vendor/ fica fora do Git</a></li>
+    <li><a href="#praticar">Pratique no navegador</a></li>
+    <li><a href="#computador">Pratique no seu computador</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="problema">1. O problema: require para todo lado</h2>
+<p>Na aula 5 você usou <code>require</code> para trazer um arquivo para dentro de outro. Em sistemas antigos é comum ver o começo de cada tela assim:</p>
+<pre><code>&lt;?php
+require 'config.php';
+require 'classes/Cliente.php';
+require 'classes/Chamado.php';
+require 'classes/ClienteRepositorio.php';
+require 'classes/Email.php';
+// ... mais 20 linhas</code></pre>
+<p>Isso traz três problemas:</p>
+<ul>
+  <li><b>Esquecimento</b>: faltou um <code>require</code>, a tela quebra com “Class not found”.</li>
+  <li><b>Desperdício</b>: arquivos são carregados mesmo quando aquela requisição não usa a classe.</li>
+  <li><b>Conflito de nomes</b>: se você instalar uma biblioteca que também tem uma classe <code>Cliente</code>, o PHP reclama: <code>Cannot declare class Cliente, because the name is already in use</code>.</li>
+</ul>
+<p>Namespaces resolvem o conflito. Autoload resolve o esquecimento e o desperdício.</p>
+
+<h2 id="namespaces">2. Namespaces: o sobrenome das classes</h2>
+<p>Um <b>namespace</b> (espaço de nomes) é um prefixo que agrupa classes. Ele é declarado na primeira linha do arquivo, logo depois de <code>&lt;?php</code>:</p>
+<pre><code>&lt;?php
+// arquivo src/Entity/Cliente.php
+namespace App\Entity;
+
+class Cliente
+{
+    public function __construct(public string $nome) {}
+}</code></pre>
+<p>O nome completo da classe agora é <code>App\Entity\Cliente</code> (chamado de <b>FQCN</b>, <i>fully qualified class name</i>, nome totalmente qualificado). O separador é a <b>barra invertida</b> <code>\</code>. Pode existir outra <code>Cliente</code> em <code>App\Api\Cliente</code> sem conflito nenhum.</p>
+
+<div class="analogia"><b>Analogia</b>
+Numa escola há três alunas chamadas Ana. Ninguém se confunde porque elas têm sobrenome: Ana Lima, Ana Souza, Ana Costa. O namespace é o sobrenome da classe. Dentro da própria família (o mesmo namespace), basta chamar pelo primeiro nome.</div>
+
+<p>Por convenção, o namespace segue as <b>pastas</b>: <code>App\Entity</code> fica em <code>src/Entity/</code>, <code>App\Repository</code> em <code>src/Repository/</code>. Nas próximas aulas usaremos esta estrutura:</p>
+<pre><code>cadastro/
+├── composer.json
+├── public/index.php            ← o arquivo que o navegador acessa
+├── src/
+│   ├── Controller/ClienteController.php   → App\Controller\ClienteController
+│   ├── Service/ClienteService.php         → App\Service\ClienteService
+│   ├── Repository/ClienteRepository.php   → App\Repository\ClienteRepository
+│   ├── Entity/Cliente.php                 → App\Entity\Cliente
+│   └── Exception/ValidacaoException.php   → App\Exception\ValidacaoException
+└── vendor/                     ← criado pelo Composer (não vai para o Git)</code></pre>
+
+<div class="armadilha"><b>Exercícios no navegador x arquivos de verdade</b>
+No projeto real, cada classe fica no seu arquivo, com <code>namespace App\Entity;</code> no topo. Aqui no navegador só temos <b>um</b> trecho de código por exercício, então vamos usar a forma com chaves, que permite vários namespaces no mesmo arquivo:
+<pre><code>namespace App\Entity {
+    class Cliente { }
+}
+namespace {            // sem nome = namespace global, onde fica o "script"
+    $c = new App\Entity\Cliente();
+}</code></pre>
+Isso é só para estudar. Em projetos, use um namespace por arquivo, sem chaves.</div>
+
+<h2 id="use">3. Importando com use (e apelidos)</h2>
+<p>Dentro de um namespace, um nome curto é procurado <b>no próprio namespace</b>. Veja o erro clássico:</p>
+<pre><code>namespace App\Service;
+
+class ClienteService
+{
+    public function criar(string $nome): Cliente
+    {
+        return new Cliente($nome);  // Error: Class "App\Service\Cliente" not found
+    }
+}</code></pre>
+<p>O PHP procurou <code>Cliente</code> dentro de <code>App\Service</code>. Para usar a classe de outro namespace, importe com <code>use</code> no topo do arquivo:</p>
+<pre><code>namespace App\Service;
+
+use App\Entity\Cliente;
+
+class ClienteService
+{
+    public function criar(string $nome): Cliente
+    {
+        return new Cliente($nome);  // agora é App\Entity\Cliente
+    }
+}</code></pre>
+<p>Duas classes com o mesmo nome curto? Dê um <b>apelido</b> com <code>as</code>:</p>
+<pre><code>use App\Entity\Cliente;
+use App\Api\Cliente as ClienteApi;</code></pre>
+<ul>
+  <li>Funções e classes nativas do PHP (<code>PDO</code>, <code>Exception</code>, <code>DateTime</code>) moram no namespace <b>global</b>. Dentro de um namespace, escreva <code>\PDO</code> e <code>\Exception</code>, ou importe com <code>use PDO;</code>. Sem isso: <code>Class "App\Repository\PDO" not found</code>.</li>
+  <li><code>Cliente::class</code> devolve o nome completo como texto (<code>"App\Entity\Cliente"</code>). Útil para mensagens e para o container da aula 13.</li>
+</ul>
+<div class="ideia"><b>Ideia central</b>
+<code>use</code> só cria um <b>atalho de nome</b>. Ele <b>não carrega</b> arquivo nenhum. Quem carrega é o autoload.</div>
+
+<h2 id="autoload">4. Autoload: carregar só quando precisar</h2>
+<p>O PHP tem um gancho: quando o código usa uma classe que ainda não existe na memória, antes de dar erro ele chama uma função sua, passando o nome completo da classe. É o <b>autoload</b>. Você registra essa função com <code>spl_autoload_register</code>:</p>
+<pre><code>spl_autoload_register(function (string $classe) {
+    // $classe chega como "App\Entity\Cliente"
+    $arquivo = __DIR__ . '/src/' . str_replace('App\\', '', $classe) . '.php';
+    $arquivo = str_replace('\\', '/', $arquivo);
+    if (is_file($arquivo)) {
+        require $arquivo;
+    }
+});
+
+$c = new App\Entity\Cliente('Ana'); // só agora src/Entity/Cliente.php é carregado</code></pre>
+<p>Repare no <code>'App\\'</code>: dentro de aspas, <code>\\</code> é uma barra invertida só. A função só roda para classes que <b>ainda não foram carregadas</b>, e só no momento em que são usadas.</p>
+
+<h2 id="psr4">5. PSR-4: a regra que liga nome e pasta</h2>
+<p>As <b>PSRs</b> (<i>PHP Standards Recommendations</i>) são recomendações escritas pelo PHP-FIG, um grupo formado por projetos da comunidade PHP. A <b>PSR-4</b> define a regra de autoload que quase todo projeto usa:</p>
+<ol>
+  <li>Um <b>prefixo de namespace</b> aponta para uma <b>pasta base</b>. Ex.: <code>App\</code> → <code>src/</code>.</li>
+  <li>O resto do nome vira o caminho dentro da pasta, trocando <code>\</code> por <code>/</code>.</li>
+  <li>No fim, acrescenta <code>.php</code>. O nome do arquivo é <b>igual</b> ao da classe, com as mesmas maiúsculas.</li>
+</ol>
+<figure>
+  <img src="assets/12-psr4.svg" alt="Fluxo: new App\Repository\ClienteRepository. O prefixo App\ vira a pasta src/. O resto, Repository\ClienteRepository, tem as barras invertidas trocadas por barras normais. Resultado: src/Repository/ClienteRepository.php, que é carregado pelo vendor/autoload.php." style="max-width:760px;margin:0 auto">
+  <figcaption>Como a PSR-4 transforma o nome da classe no caminho do arquivo.</figcaption>
+</figure>
+<div class="armadilha"><b>Armadilhas de PSR-4</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Maiúsculas</b>: no Windows, <code>clienterepository.php</code> e <code>ClienteRepository.php</code> parecem o mesmo arquivo. No servidor Linux, não. O sistema “funciona na minha máquina” e quebra em produção com <code>Class not found</code>.</li>
+  <li><b>Namespace diferente da pasta</b>: arquivo em <code>src/Service/</code> com <code>namespace App\Services;</code> (com “s”) não é encontrado.</li>
+  <li><b>Uma classe por arquivo</b>. Duas classes no mesmo arquivo: a segunda nunca é achada pelo autoload.</li>
+</ul></div>
+
+<h2 id="composer">6. Composer e o composer.json</h2>
+<p>Você não precisa escrever o autoload à mão. O <b>Composer</b> é o gerenciador de dependências do PHP: ele lê um arquivo <code>composer.json</code>, baixa as bibliotecas que o projeto usa (as <b>dependências</b>) para a pasta <code>vendor/</code> e gera o arquivo <code>vendor/autoload.php</code>, que já sabe carregar as suas classes e as das bibliotecas.</p>
+<pre><code>{
+    "name": "estudos/cadastro",
+    "type": "project",
+    "require": {
+        "php": "&gt;=7.4",
+        "ramsey/uuid": "^4.10"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    }
+}</code></pre>
+<ul>
+  <li><b>autoload / psr-4</b>: a regra da seção anterior. <code>"App\\"</code> tem duas barras porque em JSON a barra invertida também precisa ser escapada.</li>
+  <li><b>require</b>: o que o sistema precisa para <b>funcionar</b> (versão do PHP e bibliotecas). Bibliotecas são identificadas por <code>fornecedor/pacote</code> e ficam no site <a href="https://packagist.org/" target="_blank" rel="noopener">Packagist</a>.</li>
+  <li><b>require-dev</b>: o que só o <b>desenvolvedor</b> precisa (testes, análise de código). Não vai para o servidor de produção.</li>
+  <li><code>^4.10</code> quer dizer “4.10 ou mais nova, mas abaixo da 5.0”: aceita correções e novidades compatíveis, não mudanças que quebram.</li>
+</ul>
+<p>Em todo ponto de entrada (o <code>index.php</code>), uma única linha substitui a pilha de <code>require</code>:</p>
+<pre><code>&lt;?php
+require __DIR__ . '/../vendor/autoload.php';
+
+use App\Service\ClienteService;
+
+$servico = new ClienteService();   // o Composer acha src/Service/ClienteService.php</code></pre>
+
+<h3>Os comandos do dia a dia</h3>
+<table>
+  <thead><tr><th>Comando</th><th>O que faz</th></tr></thead>
+  <tbody>
+    <tr><td><code>composer init</code></td><td>Cria um <code>composer.json</code> fazendo perguntas (nome, autoload…).</td></tr>
+    <tr><td><code>composer require fornecedor/pacote</code></td><td>Adiciona uma biblioteca em <code>require</code>, baixa e atualiza o autoload.</td></tr>
+    <tr><td><code>composer require --dev fornecedor/pacote</code></td><td>O mesmo, mas em <code>require-dev</code>.</td></tr>
+    <tr><td><code>composer install</code></td><td>Instala exatamente as versões do <code>composer.lock</code>. É o que você roda depois de clonar um projeto.</td></tr>
+    <tr><td><code>composer install --no-dev</code></td><td>Instala sem as dependências de desenvolvimento (uso em produção).</td></tr>
+    <tr><td><code>composer update</code></td><td>Procura versões mais novas dentro das regras e reescreve o <code>composer.lock</code>. Use com cuidado.</td></tr>
+    <tr><td><code>composer dump-autoload</code></td><td>Gera de novo o <code>vendor/autoload.php</code>. Necessário quando você muda a seção <code>autoload</code> do <code>composer.json</code>.</td></tr>
+  </tbody>
+</table>
+<p>O <b>composer.lock</b> é criado pelo Composer e anota a versão <b>exata</b> de cada pacote instalado. Ele vai para o Git: assim todo mundo do time (e o servidor) instala as mesmas versões.</p>
+
+<h2 id="git">7. vendor/ fica fora do Git</h2>
+<p>A pasta <code>vendor/</code> pode ter milhares de arquivos de outras pessoas, e ela é recriada com um comando. Por isso ela <b>não</b> vai para o repositório. Crie um <code>.gitignore</code> na raiz com:</p>
+<pre><code>vendor/</code></pre>
+<p>Quem clonar o projeto roda <code>composer install</code> e recebe tudo de novo, nas versões do <code>composer.lock</code>.</p>
+<div class="ideia"><b>Resumo do que vai para o Git</b>
+Vai: <code>composer.json</code>, <code>composer.lock</code>, <code>src/</code>, <code>public/</code>, <code>.gitignore</code>. Não vai: <code>vendor/</code> e arquivos com senhas (como <code>.env</code>, aula 9).</div>
+
+<h2 id="praticar">8. Pratique no navegador</h2>
+<p>Aqui não há pastas nem Composer, então simulamos: vários namespaces com chaves num trecho só, e um autoloader que lê “arquivos” de um array.</p>
+
+<div class="php" data-id="php-web/12-namespaces-composer-e-autoload-ex1" data-titulo="Exercício 1 · Seu primeiro namespace">
+  <p class="php-enunciado">Coloque a classe <code>Cliente</code> no namespace <code>App\Entity</code> e a classe <code>ClienteService</code> no namespace <code>App\Service</code>, cada uma no seu bloco <code>namespace ... { }</code>. O serviço precisa importar o <code>Cliente</code> com <code>use</code>. No bloco global (<code>namespace { }</code>), crie <code>$cliente</code> usando o serviço com o nome <code>Ana</code> e imprima o nome completo da classe com <code>get_class($cliente)</code>.</p>
+  <textarea class="php-codigo"><?php
+class Cliente
+{
+    public string $nome;
+
+    public function __construct(string $nome)
+    {
+        $this->nome = $nome;
+    }
+}
+
+class ClienteService
+{
+    public function criar(string $nome): Cliente
+    {
+        return new Cliente($nome);
+    }
+}
+
+$servico = new ClienteService();
+$cliente = $servico->criar('Ana');
+echo get_class($cliente);
+</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(class_exists('App\Entity\Cliente'), 'Não achei a classe App\Entity\Cliente. Ela está dentro de namespace App\Entity { ... }?');
+confere(class_exists('App\Service\ClienteService'), 'Não achei a classe App\Service\ClienteService.');
+confere(!class_exists('Cliente', false) && !class_exists('ClienteService', false), 'As classes não deveriam continuar no namespace global.');
+confere(isset($cliente) && $cliente instanceof \App\Entity\Cliente, 'A variável $cliente deveria ser um App\Entity\Cliente.');
+confere($cliente->nome === 'Ana', 'O cliente deveria se chamar Ana.');
+confere(trim($saida) === 'App\Entity\Cliente', 'A saída deveria ser exatamente App\Entity\Cliente');
+  </script>
+  <details><summary>Dica</summary><p>Estrutura: <code>namespace App\Entity { class Cliente ... }</code>, depois <code>namespace App\Service { use App\Entity\Cliente; class ClienteService ... }</code> e por fim <code>namespace { ... }</code> com o script, criando o serviço por <code>new App\Service\ClienteService()</code>. Quando um arquivo usa blocos com chaves, <b>todo</b> código precisa estar dentro de algum bloco.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+namespace App\Entity {
+    class Cliente
+    {
+        public string $nome;
+
+        public function __construct(string $nome)
+        {
+            $this-&gt;nome = $nome;
+        }
+    }
+}
+
+namespace App\Service {
+    use App\Entity\Cliente;
+
+    class ClienteService
+    {
+        public function criar(string $nome): Cliente
+        {
+            return new Cliente($nome);
+        }
+    }
+}
+
+namespace {
+    use App\Service\ClienteService;
+
+    $servico = new ClienteService();
+    $cliente = $servico-&gt;criar('Ana');
+    echo get_class($cliente);
+}</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/12-namespaces-composer-e-autoload-ex2" data-titulo="Exercício 2 · Dois Clientes, um apelido">
+  <p class="php-enunciado">O sistema tem duas classes chamadas <code>Cliente</code>: a entidade do cadastro (<code>App\Entity\Cliente</code>) e um cliente HTTP que conversa com outra API (<code>App\Api\Cliente</code>). Rode o código e leia o erro. Depois, no bloco <code>App\Controller</code>, importe as duas: a entidade com o nome <code>Cliente</code> e a da API com o apelido <code>ClienteApi</code>. Não mude o código dentro da classe <code>ClienteController</code>.</p>
+  <textarea class="php-codigo"><?php
+namespace App\Entity {
+    class Cliente
+    {
+        public function tipo(): string { return 'entidade'; }
+    }
+}
+
+namespace App\Api {
+    class Cliente
+    {
+        public function tipo(): string { return 'http'; }
+    }
+}
+
+namespace App\Controller {
+    // importe as duas classes aqui
+
+    class ClienteController
+    {
+        public function tipos(): array
+        {
+            $entidade = new Cliente();
+            $api = new ClienteApi();
+            return [$entidade->tipo(), $api->tipo()];
+        }
+    }
+}
+
+namespace {
+    $tipos = (new App\Controller\ClienteController())->tipos();
+    echo implode(' e ', $tipos);
+}
+</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(isset($tipos) && $tipos === ['entidade', 'http'], 'ClienteController->tipos() deveria devolver ["entidade", "http"].');
+confere(trim($saida) === 'entidade e http', 'A saída deveria ser: entidade e http');
+confere(!class_exists('App\Controller\Cliente', false), 'Não crie uma classe nova em App\Controller: importe as que já existem com use.');
+  </script>
+  <details><summary>Dica</summary><p>O erro diz <code>Class "App\Controller\Cliente" not found</code>: o PHP procurou no namespace atual. Duas linhas resolvem: <code>use App\Entity\Cliente;</code> e <code>use App\Api\Cliente as ClienteApi;</code></p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+namespace App\Entity {
+    class Cliente
+    {
+        public function tipo(): string { return 'entidade'; }
+    }
+}
+
+namespace App\Api {
+    class Cliente
+    {
+        public function tipo(): string { return 'http'; }
+    }
+}
+
+namespace App\Controller {
+    use App\Entity\Cliente;
+    use App\Api\Cliente as ClienteApi;
+
+    class ClienteController
+    {
+        public function tipos(): array
+        {
+            $entidade = new Cliente();
+            $api = new ClienteApi();
+            return [$entidade-&gt;tipo(), $api-&gt;tipo()];
+        }
+    }
+}
+
+namespace {
+    $tipos = (new App\Controller\ClienteController())-&gt;tipos();
+    echo implode(' e ', $tipos);
+}</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/12-namespaces-composer-e-autoload-ex3" data-titulo="Exercício 3 · A regra da PSR-4">
+  <p class="php-enunciado">Escreva <code>psr4Caminho(string $classe, string $prefixo, string $pasta): ?string</code>, que faz o que o Composer faz por dentro:<br>
+  • Se <code>$classe</code> começar com <code>\</code>, ignore essa barra inicial.<br>
+  • Se a classe <b>não</b> começar com o <code>$prefixo</code>, devolva <code>null</code> (não é deste projeto).<br>
+  • Senão, tire o prefixo, troque <code>\</code> por <code>/</code>, junte com a <code>$pasta</code> na frente e <code>.php</code> no fim.<br>
+  Exemplo: <code>psr4Caminho('App\Repository\ClienteRepository', 'App\\', 'src/')</code> devolve <code>'src/Repository/ClienteRepository.php'</code>.</p>
+  <textarea class="php-codigo"><?php
+function psr4Caminho(string $classe, string $prefixo, string $pasta): ?string
+{
+    // seu código aqui
+    return null;
+}
+
+var_dump(psr4Caminho('App\Repository\ClienteRepository', 'App\\', 'src/'));
+var_dump(psr4Caminho('Ramsey\Uuid\Uuid', 'App\\', 'src/'));
+</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(psr4Caminho('App\Repository\ClienteRepository', 'App\\', 'src/') === 'src/Repository/ClienteRepository.php', 'App\Repository\ClienteRepository deveria virar src/Repository/ClienteRepository.php');
+confere(psr4Caminho('App\Entity\Cliente', 'App\\', 'src/') === 'src/Entity/Cliente.php', 'App\Entity\Cliente deveria virar src/Entity/Cliente.php');
+confere(psr4Caminho('App\Kernel', 'App\\', 'src/') === 'src/Kernel.php', 'App\Kernel deveria virar src/Kernel.php');
+confere(psr4Caminho('\App\Entity\Cliente', 'App\\', 'src/') === 'src/Entity/Cliente.php', 'Com barra no início (\App\Entity\Cliente) o resultado deveria ser o mesmo: src/Entity/Cliente.php');
+confere(psr4Caminho('Tests\Unit\ClienteTest', 'Tests\\', 'tests/') === 'tests/Unit/ClienteTest.php', 'Com prefixo Tests\ e pasta tests/, Tests\Unit\ClienteTest deveria virar tests/Unit/ClienteTest.php');
+confere(psr4Caminho('Ramsey\Uuid\Uuid', 'App\\', 'src/') === null, 'Uma classe que não começa com o prefixo deveria devolver null.');
+confere(psr4Caminho('Application\Teste', 'App\\', 'src/') === null, 'Application\Teste não começa com "App\" (com a barra): deveria devolver null.');
+  </script>
+  <details><summary>Dica</summary><p>Use <code>ltrim($classe, '\\')</code> para tirar a barra inicial. Para conferir o começo: <code>strpos($classe, $prefixo) !== 0</code> (ou <code>str_starts_with</code>, que existe a partir do PHP 8). Depois <code>substr($classe, strlen($prefixo))</code> e <code>str_replace('\\', '/', ...)</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+function psr4Caminho(string $classe, string $prefixo, string $pasta): ?string
+{
+    $classe = ltrim($classe, '\\');
+    if (strpos($classe, $prefixo) !== 0) {
+        return null;
+    }
+    $resto = substr($classe, strlen($prefixo));
+    return $pasta . str_replace('\\', '/', $resto) . '.php';
+}
+
+var_dump(psr4Caminho('App\Repository\ClienteRepository', 'App\\', 'src/'));
+var_dump(psr4Caminho('Ramsey\Uuid\Uuid', 'App\\', 'src/'));</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/12-namespaces-composer-e-autoload-ex4" data-titulo="Exercício 4 · Monte um autoloader">
+  <p class="php-enunciado">Como aqui não há pastas, o array <code>$arquivos</code> faz o papel do disco: a chave é o caminho e o valor é o conteúdo do arquivo. A função <code>psr4Caminho</code> do exercício anterior já está pronta.<br>
+  Registre um autoloader com <code>spl_autoload_register</code> que: calcula o caminho da classe (prefixo <code>App\</code>, pasta <code>src/</code>); se o caminho existir em <code>$arquivos</code>, anota o caminho no fim de <code>$carregados</code> e executa o conteúdo com <code>eval</code> (no projeto real seria <code>require</code>).<br>
+  Repare na ordem em que os arquivos são carregados e no que <b>não</b> é carregado.</p>
+  <textarea class="php-codigo"><?php
+function psr4Caminho(string $classe, string $prefixo, string $pasta): ?string
+{
+    $classe = ltrim($classe, '\\');
+    if (strpos($classe, $prefixo) !== 0) {
+        return null;
+    }
+    return $pasta . str_replace('\\', '/', substr($classe, strlen($prefixo))) . '.php';
+}
+
+// O "disco" do projeto
+$arquivos = [
+    'src/Entity/Cliente.php' =>
+        'namespace App\Entity;
+         class Cliente { public string $nome; public function __construct(string $nome) { $this->nome = $nome; } }',
+    'src/Service/ClienteService.php' =>
+        'namespace App\Service;
+         use App\Entity\Cliente;
+         class ClienteService { public function criar(string $nome): Cliente { return new Cliente($nome); } }',
+    'src/Repository/ClienteRepository.php' =>
+        'namespace App\Repository;
+         class ClienteRepository { }',
+];
+
+$carregados = [];
+
+// Registre o autoloader aqui
+
+
+$servico = new App\Service\ClienteService();
+$cliente = $servico->criar('Bia');
+echo $cliente->nome, "\n";
+print_r($carregados);
+</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(isset($cliente) && $cliente instanceof \App\Entity\Cliente && $cliente->nome === 'Bia', 'O script deveria criar um App\Entity\Cliente chamado Bia.');
+confere($carregados === ['src/Service/ClienteService.php', 'src/Entity/Cliente.php'], 'Esperava $carregados = [src/Service/ClienteService.php, src/Entity/Cliente.php], nesta ordem. Veio: ' . json_encode($carregados));
+confere(!class_exists('App\Repository\ClienteRepository', false), 'ClienteRepository não foi usado, então não deveria ter sido carregado.');
+confere(class_exists('App\Repository\ClienteRepository'), 'Ao pedir App\Repository\ClienteRepository, o seu autoloader deveria carregá-lo.');
+confere(end($carregados) === 'src/Repository/ClienteRepository.php', 'Ao carregar ClienteRepository, o caminho deveria ser anotado em $carregados.');
+confere(class_exists('App\Nada\NaoExiste') === false, 'Uma classe sem arquivo deveria simplesmente não ser encontrada (sem erro).');
+confere(count($carregados) === 3, 'Uma classe sem arquivo não deveria ser anotada em $carregados.');
+  </script>
+  <details><summary>Dica</summary><p>A função anônima precisa enxergar as variáveis de fora: <code>function (string $classe) use ($arquivos, &amp;$carregados) { ... }</code>. O <code>&amp;</code> faz a função alterar o array original. Dentro: calcule o caminho; se <code>$caminho !== null &amp;&amp; isset($arquivos[$caminho])</code>, faça <code>$carregados[] = $caminho;</code> e <code>eval($arquivos[$caminho]);</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+function psr4Caminho(string $classe, string $prefixo, string $pasta): ?string
+{
+    $classe = ltrim($classe, '\\');
+    if (strpos($classe, $prefixo) !== 0) {
+        return null;
+    }
+    return $pasta . str_replace('\\', '/', substr($classe, strlen($prefixo))) . '.php';
+}
+
+// O "disco" do projeto
+$arquivos = [
+    'src/Entity/Cliente.php' =&gt;
+        'namespace App\Entity;
+         class Cliente { public string $nome; public function __construct(string $nome) { $this-&gt;nome = $nome; } }',
+    'src/Service/ClienteService.php' =&gt;
+        'namespace App\Service;
+         use App\Entity\Cliente;
+         class ClienteService { public function criar(string $nome): Cliente { return new Cliente($nome); } }',
+    'src/Repository/ClienteRepository.php' =&gt;
+        'namespace App\Repository;
+         class ClienteRepository { }',
+];
+
+$carregados = [];
+
+spl_autoload_register(function (string $classe) use ($arquivos, &amp;$carregados) {
+    $caminho = psr4Caminho($classe, 'App\\', 'src/');
+    if ($caminho !== null &amp;&amp; isset($arquivos[$caminho])) {
+        $carregados[] = $caminho;
+        eval($arquivos[$caminho]);
+    }
+});
+
+$servico = new App\Service\ClienteService();
+$cliente = $servico-&gt;criar('Bia');
+echo $cliente-&gt;nome, "\n";
+print_r($carregados);</code></pre>
+  <p>Repare: o <code>use App\Entity\Cliente</code> dentro do serviço não carregou nada. A entidade só foi carregada quando o <code>new Cliente</code> rodou. E o repositório nunca foi carregado, porque ninguém o usou.</p></details>
+</div>
+
+<div class="php" data-id="php-web/12-namespaces-composer-e-autoload-ex5" data-titulo="Exercício 5 · Lendo um composer.json">
+  <p class="php-enunciado">Escreva <code>pacotes(string $json): array</code>, que recebe o conteúdo de um <code>composer.json</code> e devolve <code>['producao' =&gt; [...], 'dev' =&gt; [...]]</code> com os <b>nomes</b> das bibliotecas de <code>require</code> e de <code>require-dev</code>, na ordem em que aparecem. Ignore <code>php</code> e as extensões (nomes que começam com <code>ext-</code>), porque não são bibliotecas. Se uma seção não existir, a lista fica vazia.</p>
+  <textarea class="php-codigo"><?php
+$composerJson = '{
+    "name": "estudos/cadastro",
+    "require": {
+        "php": ">=7.4",
+        "ext-pdo": "*",
+        "ramsey/uuid": "^4.10",
+        "monolog/monolog": "^2.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6",
+        "phpstan/phpstan": "^1.10"
+    },
+    "autoload": { "psr-4": { "App\\\\": "src/" } }
+}';
+
+function pacotes(string $json): array
+{
+    // seu código aqui
+    return [];
+}
+
+print_r(pacotes($composerJson));
+</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(pacotes($composerJson) === ['producao' => ['ramsey/uuid', 'monolog/monolog'], 'dev' => ['phpunit/phpunit', 'phpstan/phpstan']], 'Para o composer.json do exemplo, esperava producao = [ramsey/uuid, monolog/monolog] e dev = [phpunit/phpunit, phpstan/phpstan]. Veio: ' . json_encode(pacotes($composerJson)));
+confere(pacotes('{"require": {"php": "^8.0", "ext-json": "*"}}') === ['producao' => [], 'dev' => []], 'Só com php e ext-*, as duas listas deveriam ficar vazias.');
+confere(pacotes('{"name": "x/y"}') === ['producao' => [], 'dev' => []], 'Sem require e require-dev, as duas listas deveriam ficar vazias (sem avisos).');
+confere(pacotes('{"require-dev": {"phpunit/phpunit": "^9"}}') === ['producao' => [], 'dev' => ['phpunit/phpunit']], 'Só com require-dev, producao fica vazia e dev = [phpunit/phpunit].');
+  </script>
+  <details><summary>Dica</summary><p><code>json_decode($json, true)</code> vira um array. As bibliotecas são as <b>chaves</b> de <code>require</code>: use <code>array_keys($dados['require'] ?? [])</code>. Para filtrar, confira se o nome é <code>'php'</code> ou se <code>strpos($nome, 'ext-') === 0</code>. Lembre de <code>array_values</code> depois de <code>array_filter</code>, para as posições ficarem 0, 1, 2…</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+$composerJson = '{
+    "name": "estudos/cadastro",
+    "require": {
+        "php": "&gt;=7.4",
+        "ext-pdo": "*",
+        "ramsey/uuid": "^4.10",
+        "monolog/monolog": "^2.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6",
+        "phpstan/phpstan": "^1.10"
+    },
+    "autoload": { "psr-4": { "App\\\\": "src/" } }
+}';
+
+function soBibliotecas(array $secao): array
+{
+    $nomes = array_filter(array_keys($secao), function ($nome) {
+        return $nome !== 'php' &amp;&amp; strpos($nome, 'ext-') !== 0;
+    });
+    return array_values($nomes);
+}
+
+function pacotes(string $json): array
+{
+    $dados = json_decode($json, true);
+    return [
+        'producao' =&gt; soBibliotecas($dados['require'] ?? []),
+        'dev' =&gt; soBibliotecas($dados['require-dev'] ?? []),
+    ];
+}
+
+print_r(pacotes($composerJson));</code></pre></details>
+</div>
+
+<h2 id="computador">9. Pratique no seu computador</h2>
+<p>Agora com PHP e Composer de verdade. As saídas abaixo foram geradas rodando os comandos; números de versão e caminhos no seu computador podem ser diferentes.</p>
+
+<div class="atividade" data-id="php-web/12-namespaces-composer-e-autoload-at1"><b>Atividade 1 · Instale o PHP e o Composer</b>
+<ul>
+  <li><b>Linux (Debian/Ubuntu)</b>: instale o PHP pelo gerenciador de pacotes do sistema (por exemplo, <code>sudo apt install php-cli unzip</code>) e siga as instruções de <a href="https://getcomposer.org/download/" target="_blank" rel="noopener">getcomposer.org/download</a>.</li>
+  <li><b>Windows</b>: instale o PHP pelo site oficial <a href="https://www.php.net/downloads.php" target="_blank" rel="noopener">php.net/downloads</a> e o Composer pelo instalador <code>Composer-Setup.exe</code>, também em <a href="https://getcomposer.org/download/" target="_blank" rel="noopener">getcomposer.org/download</a>.</li>
+  <li><b>macOS</b>: com o Homebrew instalado, <code>brew install php composer</code>.</li>
+</ul>
+Depois, num terminal novo:
+<pre><code>$ php -v
+PHP 8.3.32 (cli) (built: ...)
+$ composer --version
+Composer version 2.11.3 ...</code></pre>
+<b>Resultado esperado:</b> os dois comandos mostram uma versão. Se aparecer “comando não encontrado”, feche e abra o terminal de novo (o instalador muda o PATH, a lista de pastas onde o sistema procura programas).</div>
+
+<div class="atividade" data-id="php-web/12-namespaces-composer-e-autoload-at2"><b>Atividade 2 · Um projeto com autoload PSR-4</b>
+Crie a pasta <code>cadastro</code> com estes arquivos:
+<pre><code>cadastro/
+├── composer.json
+├── index.php
+└── src/
+    ├── Entity/Cliente.php
+    └── Service/Saudacao.php</code></pre>
+<p><code>composer.json</code>:</p>
+<pre><code>{
+    "name": "estudos/cadastro",
+    "type": "project",
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "require": {
+        "php": "&gt;=7.4"
+    }
+}</code></pre>
+<p><code>src/Entity/Cliente.php</code>:</p>
+<pre><code>&lt;?php
+
+namespace App\Entity;
+
+class Cliente
+{
+    private string $nome;
+
+    public function __construct(string $nome)
+    {
+        $this-&gt;nome = $nome;
+    }
+
+    public function getNome(): string
+    {
+        return $this-&gt;nome;
+    }
+}</code></pre>
+<p><code>src/Service/Saudacao.php</code>:</p>
+<pre><code>&lt;?php
+
+namespace App\Service;
+
+use App\Entity\Cliente;
+
+class Saudacao
+{
+    public function ola(Cliente $cliente): string
+    {
+        return "Olá, " . $cliente-&gt;getNome() . "!";
+    }
+}</code></pre>
+<p><code>index.php</code>:</p>
+<pre><code>&lt;?php
+
+require __DIR__ . '/vendor/autoload.php';
+
+use App\Entity\Cliente;
+use App\Service\Saudacao;
+
+$saudacao = new Saudacao();
+echo $saudacao-&gt;ola(new Cliente('Ana')) . PHP_EOL;</code></pre>
+<p>No terminal, dentro de <code>cadastro</code>:</p>
+<pre><code>$ composer install
+No composer.lock file present. Updating dependencies to latest instead of installing from lock file. ...
+Writing lock file
+Installing dependencies from lock file (including require-dev)
+Nothing to install, update or remove
+Generating autoload files
+$ php index.php
+Olá, Ana!</code></pre>
+<b>Resultado esperado:</b> apareceram a pasta <code>vendor/</code> e o arquivo <code>composer.lock</code>, e o script imprime <code>Olá, Ana!</code> sem nenhum <code>require</code> das classes. Abra <code>vendor/composer/autoload_psr4.php</code>: lá está <code>'App\\' =&gt; array($baseDir . '/src')</code>.<br>
+<i>Alternativa:</i> <code>composer init</code> cria o <code>composer.json</code> fazendo perguntas, e ele mesmo sugere um namespace a partir do nome do pacote (por exemplo, <code>Estudos\Cadastro\</code>). Para seguir o curso, troque para <code>App\</code> e rode <code>composer dump-autoload</code>.</div>
+
+<div class="atividade" data-id="php-web/12-namespaces-composer-e-autoload-at3"><b>Atividade 3 · Bibliotecas, require-dev e dump-autoload</b>
+<pre><code>$ composer require ramsey/uuid
+Using version ^4.10 for ramsey/uuid
+...
+  - Installing ramsey/uuid (4.10.0): Extracting archive
+Generating autoload files
+$ composer require --dev phpunit/phpunit
+Using version ^12.5 for phpunit/phpunit
+...
+Generating autoload files</code></pre>
+<p>Abra o <code>composer.json</code>: <code>ramsey/uuid</code> entrou em <code>require</code> e <code>phpunit/phpunit</code> em <code>require-dev</code>. As versões escolhidas dependem da versão do seu PHP.</p>
+<p>Agora crie <code>src/Repository/ClienteRepository.php</code> com <code>namespace App\Repository;</code> e uma classe <code>ClienteRepository</code> com um método <code>contar()</code> que devolve 3. Rode:</p>
+<pre><code>$ php -r 'require "vendor/autoload.php"; echo (new App\Repository\ClienteRepository())-&gt;contar(), PHP_EOL;'
+3</code></pre>
+<p>Funcionou <b>sem</b> <code>dump-autoload</code>: a regra PSR-4 acha arquivos novos sozinha. O <code>dump-autoload</code> só é necessário quando você muda a seção <code>autoload</code> do <code>composer.json</code>.</p>
+<p>Por fim, teste a armadilha das maiúsculas: renomeie o arquivo para <code>clienterepository.php</code> e rode o mesmo comando.</p>
+<pre><code>Fatal error: Uncaught Error: Class "App\Repository\ClienteRepository" not found</code></pre>
+<b>Resultado esperado:</b> no Linux, o erro acima (no Windows e no macOS o resultado pode variar, porque os sistemas de arquivos costumam ignorar maiúsculas). Volte o nome para <code>ClienteRepository.php</code>. (No Windows, troque as aspas simples do <code>php -r</code> por aspas duplas e as internas por simples.)</div>
+
+<div class="atividade" data-id="php-web/12-namespaces-composer-e-autoload-at4"><b>Atividade 4 · vendor/ fora do Git e composer install num clone</b>
+<pre><code>$ echo "vendor/" &gt; .gitignore
+$ git init
+$ git add .
+$ git commit -m "Projeto cadastro com Composer"
+$ git ls-files
+.gitignore
+composer.json
+composer.lock
+index.php
+src/Entity/Cliente.php
+src/Repository/ClienteRepository.php
+src/Service/Saudacao.php</code></pre>
+<p>Nada de <code>vendor/</code> no repositório. Agora simule outra pessoa clonando o projeto:</p>
+<pre><code>$ cd ..
+$ git clone cadastro copia
+$ cd copia
+$ php index.php
+Warning: require(.../copia/vendor/autoload.php): Failed to open stream: No such file or directory
+$ composer install
+Installing dependencies from lock file (including require-dev)
+...
+Generating autoload files
+$ php index.php
+Olá, Ana!</code></pre>
+<b>Resultado esperado:</b> o clone quebra até rodar <code>composer install</code>; depois funciona com as mesmas versões do <code>composer.lock</code>. Experimente também <code>composer install --no-dev</code> e veja o Composer <b>remover</b> o PHPUnit e as dependências dele da pasta <code>vendor/</code>: é assim que se instala em produção.</div>
+
+<h2 id="videos">10. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=9LT5oFsko_0" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/9LT5oFsko_0/hqdefault.jpg" alt="" loading="lazy"><span>Composer e PSR-4: O Jeito Certo de Carregar Classes no PHP<small>VillaresTech · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=UEl97FUkc-o" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/UEl97FUkc-o/hqdefault.jpg" alt="" loading="lazy"><span>[PHP] - Autoload PSR-4 com Composer<small>Code Experts · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://www.php.net/manual/pt_BR/language.namespaces.php" target="_blank" rel="noopener">Manual do PHP: Namespaces</a>: inclui a forma com vários namespaces num arquivo e a importação com <code>use</code>.</li>
+  <li><a href="https://getcomposer.org/doc/01-basic-usage.md" target="_blank" rel="noopener">Composer: Basic usage</a> (em inglês): <code>require</code>, <code>composer.lock</code> e autoload na documentação oficial.</li>
+  <li><a href="https://www.php-fig.org/psr/psr-4/" target="_blank" rel="noopener">PSR-4: Autoloader</a> (em inglês): o texto da recomendação, curto e com tabela de exemplos.</li>
+</ul>
+
+<h2 id="quiz">11. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="1" data-porque="O nome curto é procurado no namespace atual. Sem use, o PHP procura App\Service\Cliente.">
+  <div class="q">1. Dentro de <code>namespace App\Service;</code>, sem nenhum <code>use</code>, <code>new Cliente()</code> procura qual classe?</div>
+  <button class="op">App\Entity\Cliente, a mais próxima</button>
+  <button class="op">App\Service\Cliente, no namespace atual</button>
+  <button class="op">Cliente, sempre no namespace global</button>
+  <button class="op">Qualquer Cliente já carregada na memória</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="use só cria um atalho de nome. Quem carrega o arquivo é o autoload, quando a classe é usada de verdade.">
+  <div class="q">2. O que a linha <code>use App\Entity\Cliente;</code> faz?</div>
+  <button class="op">Carrega o arquivo src/Entity/Cliente.php na hora</button>
+  <button class="op">Cria um objeto Cliente para usar depois no arquivo</button>
+  <button class="op">Copia o código da classe Cliente para dentro do arquivo</button>
+  <button class="op">Cria um atalho: Cliente passa a significar o nome completo</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O prefixo App\ vira src/, as barras invertidas viram / e o nome do arquivo é igual ao da classe.">
+  <div class="q">3. Com <code>"App\\": "src/"</code>, onde fica <code>App\Service\ClienteService</code>?</div>
+  <button class="op">src/Service/ClienteService.php</button>
+  <button class="op">src/App/Service/ClienteService.php</button>
+  <button class="op">src/service/clienteservice.php</button>
+  <button class="op">vendor/App/Service/ClienteService.php</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="vendor/ é recriado com composer install a partir do composer.lock, então não vai para o Git.">
+  <div class="q">4. O que deve ir para o repositório Git?</div>
+  <button class="op">vendor/ e composer.json, mas não o composer.lock</button>
+  <button class="op">Apenas vendor/, para ninguém precisar do Composer</button>
+  <button class="op">composer.json e composer.lock, mas não a pasta vendor/</button>
+  <button class="op">Nenhum arquivo do Composer, só a pasta src/</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="require-dev guarda ferramentas de desenvolvimento, como PHPUnit, que não precisam ir para produção.">
+  <div class="q">5. Onde o PHPUnit (ferramenta de testes) deve ser declarado?</div>
+  <button class="op">Em require, junto com as bibliotecas do sistema</button>
+  <button class="op">Em require-dev, porque só o desenvolvedor usa</button>
+  <button class="op">Em autoload, porque os testes também são classes</button>
+  <button class="op">Em lugar nenhum: copie os arquivos para dentro de src/</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/php.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>

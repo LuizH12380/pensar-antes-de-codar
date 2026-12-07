@@ -70,6 +70,108 @@ window.CATALOGO = {
    ]
   },
   {
+   "id": "php-web",
+   "titulo": "PHP para sistemas web",
+   "nivel": "Para quem está começando",
+   "ordem": 5,
+   "cor": "#818CF8",
+   "descricao": "PHP do zero até um sistema web organizado: requisições, JSON, sessões, banco com PDO, segurança, orientação a objetos, Composer, camadas e testes.",
+   "extra": "exercícios de PHP no navegador",
+   "aulas": [
+    {
+     "id": "01-o-que-e-php",
+     "titulo": "O que é PHP e como ele roda no servidor",
+     "arquivo": "cursos/php-web/01-o-que-e-php.html",
+     "minutos": 25
+    },
+    {
+     "id": "02-variaveis-tipos-e-strings",
+     "titulo": "Variáveis, tipos, strings e constantes",
+     "arquivo": "cursos/php-web/02-variaveis-tipos-e-strings.html",
+     "minutos": 30
+    },
+    {
+     "id": "03-arrays",
+     "titulo": "Arrays: listas, chaves e arrays aninhados",
+     "arquivo": "cursos/php-web/03-arrays.html",
+     "minutos": 35
+    },
+    {
+     "id": "04-condicoes-e-lacos",
+     "titulo": "Condições e laços",
+     "arquivo": "cursos/php-web/04-condicoes-e-lacos.html",
+     "minutos": 30
+    },
+    {
+     "id": "05-funcoes-include-e-escopo",
+     "titulo": "Funções, include/require e escopo",
+     "arquivo": "cursos/php-web/05-funcoes-include-e-escopo.html",
+     "minutos": 35
+    },
+    {
+     "id": "06-requisicoes-get-post-e-json",
+     "titulo": "Requisições: GET, POST e respostas JSON",
+     "arquivo": "cursos/php-web/06-requisicoes-get-post-e-json.html",
+     "minutos": 35
+    },
+    {
+     "id": "07-sessoes-e-login",
+     "titulo": "Sessões e login com senha segura",
+     "arquivo": "cursos/php-web/07-sessoes-e-login.html",
+     "minutos": 30
+    },
+    {
+     "id": "08-banco-de-dados-com-pdo",
+     "titulo": "Banco de dados com PDO",
+     "arquivo": "cursos/php-web/08-banco-de-dados-com-pdo.html",
+     "minutos": 40
+    },
+    {
+     "id": "09-seguranca-em-php",
+     "titulo": "Segurança em PHP",
+     "arquivo": "cursos/php-web/09-seguranca-em-php.html",
+     "minutos": 35
+    },
+    {
+     "id": "10-orientacao-a-objetos",
+     "titulo": "Orientação a objetos: classes e herança",
+     "arquivo": "cursos/php-web/10-orientacao-a-objetos.html",
+     "minutos": 40
+    },
+    {
+     "id": "11-interfaces-traits-e-excecoes",
+     "titulo": "Interfaces, traits e exceções",
+     "arquivo": "cursos/php-web/11-interfaces-traits-e-excecoes.html",
+     "minutos": 35
+    },
+    {
+     "id": "12-namespaces-composer-e-autoload",
+     "titulo": "Namespaces, Composer e autoload (PSR-4)",
+     "arquivo": "cursos/php-web/12-namespaces-composer-e-autoload.html",
+     "minutos": 30
+    },
+    {
+     "id": "13-camadas-controller-service-repository",
+     "titulo": "Organizando em camadas: controller, service e repository",
+     "arquivo": "cursos/php-web/13-camadas-controller-service-repository.html",
+     "minutos": 40
+    },
+    {
+     "id": "14-testes-e-qualidade",
+     "titulo": "Testes (PHPUnit), análise estática e PHP 7.4 → 8",
+     "arquivo": "cursos/php-web/14-testes-e-qualidade.html",
+     "minutos": 35
+    },
+    {
+     "id": "15-projeto-cadastro-crud",
+     "titulo": "Projeto: cadastro completo (CRUD) com API JSON",
+     "arquivo": "cursos/php-web/15-projeto-cadastro-crud.html",
+     "minutos": 60,
+     "tipo": "projeto"
+    }
+   ]
+  },
+  {
    "id": "python-basico",
    "titulo": "Lógica e programação com Python",
    "nivel": "Para quem está começando",

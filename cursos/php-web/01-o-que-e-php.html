@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>O que é PHP e como ele roda no servidor · PHP para sistemas web</title>
+<link rel="stylesheet" href="../../_compartilhado/estilo.css">
+<link rel="stylesheet" href="../../_plataforma/plataforma.css">
+</head>
+<body>
+<main>
+
+<header class="capa">
+  <p class="serie">PHP para sistemas web · Aula 1 de 15</p>
+  <h1>O que é PHP e como ele roda no servidor</h1>
+  <p class="lead">Nesta aula você vai entender onde o PHP roda (spoiler: não é no navegador), como uma página PHP vira HTML ou JSON, escrever seus primeiros <code>echo</code> e deixar o PHP rodando no seu computador com um único comando.</p>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <b>Nesta aula</b>
+  <ol>
+    <li><a href="#oque">O que é PHP</a></li>
+    <li><a href="#ciclo">Servidor x navegador: o ciclo da requisição</a></li>
+    <li><a href="#tag">A tag <code>&lt;?php</code> e o <code>echo</code></a></li>
+    <li><a href="#html-json">PHP gera HTML… ou JSON</a></li>
+    <li><a href="#versoes">Versões: PHP 7.4 x PHP 8</a></li>
+    <li><a href="#local">Rodando no seu computador</a></li>
+    <li><a href="#praticar">Pratique</a></li>
+    <li><a href="#videos">Vídeos e leituras</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ol>
+</nav>
+
+<h2 id="oque">1. O que é PHP</h2>
+<p><b>PHP</b> é uma linguagem de programação criada para a web. Ela roda num <b>servidor</b> (um computador que fica ligado esperando pedidos) e serve para montar páginas e respostas na hora em que alguém pede.</p>
+<p>Uma página HTML comum é como um cartaz impresso: todo mundo vê a mesma coisa. Uma página PHP é diferente: ela pode olhar quem está pedindo, buscar dados num banco e montar uma resposta sob medida. A tela “Meus chamados” de um sistema de suporte, por exemplo, mostra uma lista diferente para cada pessoa logada. Isso é trabalho de uma linguagem de servidor, como o PHP.</p>
+<p>O PHP existe desde 1995 e ainda move uma parte enorme da web: blogs, lojas virtuais, sistemas de gestão, painéis administrativos e APIs. Muitos desses sistemas são <b>legados</b> (antigos, mas em produção, usados todos os dias) e convivem com partes novas, escritas de forma moderna. Este curso prepara você para os dois mundos.</p>
+
+<div class="analogia"><b>Analogia</b>
+Pense num restaurante. O <b>navegador</b> é o cliente na mesa: ele faz o pedido e recebe o prato pronto. O <b>servidor</b> é a cozinha, e o <b>PHP</b> é o cozinheiro: ele lê o pedido, pega os ingredientes (os dados do banco) e monta o prato (o HTML). O cliente nunca vê a receita, só o prato.</div>
+
+<h2 id="ciclo">2. Servidor x navegador: o ciclo da requisição</h2>
+<p>Toda vez que você abre uma página, acontece um ciclo chamado <b>requisição e resposta</b>:</p>
+<ol>
+  <li>O navegador envia uma <b>requisição</b> (um pedido) ao servidor, por exemplo <code>GET /clientes.php?id=7</code>.</li>
+  <li>O servidor web (programas como Apache ou Nginx) percebe que é um arquivo <code>.php</code> e entrega ao PHP.</li>
+  <li>O PHP executa o código de cima para baixo e vai produzindo um <b>texto</b>: HTML ou JSON.</li>
+  <li>O servidor devolve esse texto como <b>resposta</b>. O navegador só recebe o resultado.</li>
+</ol>
+<figure>
+  <img src="assets/01-ciclo-requisicao.svg" alt="Diagrama de sequência: o navegador envia GET /clientes.php?id=7 ao servidor web; o servidor manda o PHP executar clientes.php; o PHP lê $_GET, consulta o banco e monta a resposta; devolve HTML ou JSON ao servidor, que responde 200 OK ao navegador. O navegador desenha a página e nunca vê o código PHP.">
+  <figcaption>O PHP roda no servidor, a cada requisição. O navegador recebe só o texto que o PHP produziu.</figcaption>
+</figure>
+
+<div class="ideia"><b>Ideia central</b>
+O PHP roda <b>no servidor</b>, uma vez por requisição, e o resultado é <b>texto</b> (HTML ou JSON). O código PHP nunca chega ao navegador. Por isso dá para guardar nele senhas de banco e regras de negócio, coisas que jamais poderiam ficar no JavaScript da página.</div>
+
+<p>Um detalhe importante para mais tarde: cada requisição começa “do zero”. As variáveis de uma requisição não existem na próxima. Para lembrar de algo entre uma página e outra (por exemplo, quem está logado), você vai usar <b>sessões</b> (aula 7) ou um <b>banco de dados</b> (aula 8).</p>
+
+<h2 id="tag">3. A tag <code>&lt;?php</code> e o <code>echo</code></h2>
+<p>Um arquivo PHP pode misturar HTML e código. O PHP só executa o que está <b>dentro</b> da tag <code>&lt;?php … ?&gt;</code>. O resto é enviado do jeito que está.</p>
+<p>O comando <code>echo</code> escreve um texto na resposta. Toda instrução PHP termina com <b>ponto e vírgula</b> <code>;</code>.</p>
+<pre><code>&lt;?php
+echo "Olá, mundo!";</code></pre>
+<p>Clique em <b>Executar</b> abaixo. O PHP está rodando aqui no navegador só para você treinar (é uma versão especial, compilada para o navegador). Num sistema real, ele roda no servidor.</p>
+
+<div class="php" data-id="php-web/01-demo" data-titulo="Experimente">
+  <p class="php-enunciado">Rode o código. Depois troque os textos e rode de novo. Repare que <code>"\n"</code> é uma quebra de linha.</p>
+  <textarea class="php-codigo"><?php
+echo "Olá, mundo!\n";
+echo "Estou aprendendo PHP.\n";
+echo 2 + 3;</textarea>
+</div>
+
+<p>Misturando HTML e PHP, o arquivo fica assim:</p>
+<pre><code>&lt;h1&gt;Chamados&lt;/h1&gt;
+&lt;p&gt;Abertos hoje: &lt;?php echo 3; ?&gt;&lt;/p&gt;
+&lt;p&gt;Gerado às &lt;?= date('H:i') ?&gt;&lt;/p&gt;</code></pre>
+<p>A forma <code>&lt;?= … ?&gt;</code> é um atalho para <code>&lt;?php echo … ?&gt;</code>. Você vai ver muito isso em telas antigas, onde o HTML e o PHP ficam no mesmo arquivo.</p>
+<p>Comentários servem para explicar o código a pessoas e são ignorados pelo PHP:</p>
+<pre><code>&lt;?php
+// comentário de uma linha
+# também é comentário de uma linha
+/* comentário
+   de várias linhas */</code></pre>
+
+<div class="armadilha"><b>Armadilhas de quem está começando</b>
+<ul style="margin:.3rem 0 0">
+  <li><b>Esquecer o ponto e vírgula.</b> O PHP mostra <code>ParseError: syntax error</code>, muitas vezes apontando a linha <b>seguinte</b> à do erro.</li>
+  <li><b>Abrir o arquivo .php direto no navegador</b> (dando dois cliques). O navegador não sabe executar PHP: ele mostra o código ou baixa o arquivo. É preciso passar por um servidor, como você vai fazer na seção 6.</li>
+  <li><b>Arquivo só com PHP terminando em <code>?&gt;</code></b> seguido de uma linha em branco: essa linha vai para a resposta e pode estragar um JSON. Em arquivos só de código, o costume é <b>não fechar</b> a tag <code>?&gt;</code>.</li>
+</ul></div>
+
+<h2 id="html-json">4. PHP gera HTML… ou JSON</h2>
+<p>Há dois tipos de resposta que você vai produzir o tempo todo:</p>
+<ul>
+  <li><b>HTML</b>: uma página pronta para o navegador desenhar. É o estilo clássico: o PHP monta a tela inteira.</li>
+  <li><b>JSON</b>: dados puros, num formato de texto que qualquer linguagem entende, como <code>{"id": 7, "nome": "Ana"}</code>. Uma página com JavaScript pede esses dados e monta a tela sozinha. Um PHP que responde JSON é chamado de <b>API</b> ou <b>endpoint</b>.</li>
+</ul>
+<p>Sistemas reais costumam ter os dois: telas antigas que geram HTML e endpoints novos que devolvem JSON para o JavaScript. Para responder JSON, o PHP avisa o tipo da resposta com um <b>cabeçalho</b> (uma informação extra que vai junto da resposta) e escreve o texto:</p>
+<pre><code>&lt;?php
+header('Content-Type: application/json; charset=utf-8');
+echo json_encode(['status' =&gt; 'ok', 'abertos' =&gt; 3]);
+// resposta: {"status":"ok","abertos":3}</code></pre>
+<p>Não se preocupe com os colchetes e a setinha <code>=&gt;</code>: eles criam um <b>array</b>, assunto da aula 3. Por enquanto, saiba que <code>json_encode</code> transforma dados do PHP em texto JSON.</p>
+
+<h2 id="versoes">5. Versões: PHP 7.4 x PHP 8</h2>
+<p>O PHP evolui por versões. Na vida real você vai encontrar muito código em <b>PHP 7.4</b> (lançado em 2019) sendo migrado para o <b>PHP 8</b> (8.0 saiu em novembro de 2020; depois vieram 8.1, 8.2, 8.3 e outras). O 7.4 já não recebe nem correções de segurança, por isso as empresas migram.</p>
+<table>
+  <tr><th>Tema</th><th>PHP 7.4</th><th>PHP 8.x</th></tr>
+  <tr><td>Escolher um valor por caso</td><td>só <code>switch</code></td><td>também <code>match</code> (aula 4)</td></tr>
+  <tr><td>Procurar texto dentro de texto</td><td><code>strpos(...) !== false</code></td><td>também <code>str_contains()</code></td></tr>
+  <tr><td>Comparar <code>0 == "abc"</code></td><td><code>true</code> (surpresa!)</td><td><code>false</code> (aula 4)</td></tr>
+  <tr><td>Erros em funções internas</td><td>muitas vezes só um aviso</td><td>mais casos viram erro (<code>TypeError</code>)</td></tr>
+</table>
+<p>Ao longo do curso, sempre que algo mudar entre 7.4 e 8, você verá um aviso. Os exercícios desta plataforma rodam em <b>PHP 8.0</b>.</p>
+
+<div class="ideia"><b>Dica de trabalho</b>
+No terminal, <code>php -v</code> mostra a versão instalada. Num projeto, a versão exigida costuma estar no arquivo <code>composer.json</code> (aula 12). Antes de usar um recurso novo, confira se o servidor de produção tem a versão certa.</div>
+
+<h2 id="local">6. Rodando no seu computador</h2>
+<p>O PHP já vem com um <b>servidor embutido</b>, perfeito para estudar. Dentro de uma pasta com arquivos <code>.php</code>, rode:</p>
+<pre><code>php -S localhost:8000</code></pre>
+<p>Isso liga um servidor na <b>porta</b> 8000 do seu computador (<code>localhost</code> quer dizer “esta máquina”). Aí é só abrir <code>http://localhost:8000</code> no navegador. Para desligar, aperte <kbd>Ctrl</kbd>+<kbd>C</kbd> no terminal. Ele é só para desenvolvimento: em produção usa-se Apache ou Nginx.</p>
+
+<div class="atividade" data-id="php-web/01-at1"><b>Atividade no terminal · Instale o PHP</b>
+<p>Escolha o seu sistema:</p>
+<ul>
+  <li><b>Linux (Ubuntu/Debian):</b> <code>sudo apt update</code> e depois <code>sudo apt install php-cli php-sqlite3</code>.</li>
+  <li><b>macOS:</b> instale o <a href="https://brew.sh/" target="_blank" rel="noopener">Homebrew</a> (se ainda não tiver) e rode <code>brew install php</code>.</li>
+  <li><b>Windows:</b> baixe o arquivo .zip “VS16 x64 Non Thread Safe” da versão 8 mais recente em <a href="https://windows.php.net/download/" target="_blank" rel="noopener">windows.php.net/download</a>, extraia em <code>C:\php</code> e adicione <code>C:\php</code> à variável de ambiente <code>Path</code> (pesquise “variáveis de ambiente” no menu Iniciar). Copie <code>php.ini-development</code> para <code>php.ini</code>. Feche e abra o terminal de novo.</li>
+</ul>
+<p>Depois, em qualquer sistema, rode <code>php -v</code>.</p>
+<p><b>O que você deve ver:</b> algo como <code>PHP 8.3.x (cli) …</code>. O número exato depende da sua instalação. Se aparecer “comando não encontrado”, o PHP não está no <code>Path</code>: confira o passo de instalação.</p></div>
+
+<div class="atividade" data-id="php-web/01-at2"><b>Atividade no terminal e navegador · Seu primeiro servidor PHP</b>
+<ol>
+  <li>Crie uma pasta <code>estudo-php</code> e, dentro dela, um arquivo <code>index.php</code> com:
+<pre><code>&lt;h1&gt;Meu primeiro PHP&lt;/h1&gt;
+&lt;p&gt;Versão do PHP: &lt;?= PHP_VERSION ?&gt;&lt;/p&gt;
+&lt;p&gt;2 + 2 = &lt;?php echo 2 + 2; ?&gt;&lt;/p&gt;</code></pre></li>
+  <li>No terminal, dentro da pasta, rode <code>php -S localhost:8000</code>.</li>
+  <li>Abra <code>http://localhost:8000</code> no navegador. <b>Você deve ver</b> o título, a versão e “2 + 2 = 4”. No terminal aparece uma linha para cada requisição feita.</li>
+  <li>Aperte <kbd>Ctrl</kbd>+<kbd>U</kbd> (ver código-fonte). <b>Repare:</b> não há nenhum <code>&lt;?php</code> ali, só o HTML que o PHP gerou.</li>
+  <li>Crie <code>status.php</code> com <code>&lt;?php header('Content-Type: application/json'); echo json_encode(['status' =&gt; 'ok']);</code> e abra <code>http://localhost:8000/status.php</code>. <b>Você deve ver</b> <code>{"status":"ok"}</code>. No DevTools (<kbd>F12</kbd>), aba <b>Rede</b>, confira o cabeçalho <code>Content-Type: application/json</code>.</li>
+</ol></div>
+
+<h2 id="praticar">7. Pratique</h2>
+
+<div class="php" data-id="php-web/01-ex1" data-titulo="Exercício 1 · Primeiro echo">
+  <p class="php-enunciado">Faça o PHP escrever <b>exatamente</b> o texto <code>Olá, PHP!</code></p>
+  <textarea class="php-codigo"><?php
+// escreva seu código abaixo
+</textarea>
+  <script type="text/x-php" class="php-testes">
+confere(trim($saida) !== '', 'O programa não escreveu nada. Use echo.');
+confere(trim($saida) === 'Olá, PHP!', 'A saída deveria ser exatamente: Olá, PHP! (confira vírgula, acento e exclamação)');
+  </script>
+  <details><summary>Dica</summary><p>Use <code>echo</code> com o texto entre aspas e termine com <code>;</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+echo "Olá, PHP!";</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/01-ex2" data-titulo="Exercício 2 · Conserte o código">
+  <p class="php-enunciado">Este código tem <b>dois erros</b> e não roda. Corrija para que ele escreva o HTML <code>&lt;h1&gt;Chamados&lt;/h1&gt;</code> e, em seguida, <code>&lt;p&gt;3 abertos&lt;/p&gt;</code>.</p>
+  <textarea class="php-codigo"><?php
+echo "<h1>Chamados</h1>"
+ecco "<p>3 abertos</p>";</textarea>
+  <script type="text/x-php" class="php-testes">
+$s = preg_replace('/\s+/', '', $saida);
+confere(str_contains($s, '<h1>Chamados</h1>'), 'Falta o título <h1>Chamados</h1>.');
+confere(str_contains($s, '<p>3abertos</p>'), 'Falta o parágrafo <p>3 abertos</p>.');
+confere(strpos($s, '<h1>') < strpos($s, '<p>'), 'O título deve vir antes do parágrafo.');
+  </script>
+  <details><summary>Dica</summary><p>Rode e leia a mensagem: um erro é de pontuação no fim da linha 2, o outro é de digitação na linha 3.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+echo "&lt;h1&gt;Chamados&lt;/h1&gt;";
+echo "&lt;p&gt;3 abertos&lt;/p&gt;";</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/01-ex3" data-titulo="Exercício 3 · HTML com um pedaço de PHP">
+  <p class="php-enunciado">Este arquivo mistura HTML e PHP, como nas telas antigas. Complete o segundo item da lista para que o PHP escreva <code>Gerado pelo PHP</code> dentro do <code>&lt;li&gt;</code>. Use <code>&lt;?php echo ... ?&gt;</code> ou o atalho <code>&lt;?= ... ?&gt;</code>.</p>
+  <textarea class="php-codigo"><ul>
+  <li>Item fixo do HTML</li>
+  <li><!-- coloque o PHP aqui --></li>
+</ul></textarea>
+  <script type="text/x-php" class="php-testes">
+confere(str_contains($saida, '<li>Item fixo do HTML</li>'), 'Não apague o primeiro item da lista.');
+confere(!str_contains($saida, '<!--'), 'Troque o comentário HTML pelo código PHP.');
+confere(preg_match('#<li>\s*Gerado pelo PHP\s*</li>#', $saida) === 1, 'O segundo <li> deveria conter: Gerado pelo PHP');
+  </script>
+  <details><summary>Dica</summary><p>Dentro do <code>&lt;li&gt;&lt;/li&gt;</code>, escreva <code>&lt;?= "Gerado pelo PHP" ?&gt;</code>.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;ul&gt;
+  &lt;li&gt;Item fixo do HTML&lt;/li&gt;
+  &lt;li&gt;&lt;?= "Gerado pelo PHP" ?&gt;&lt;/li&gt;
+&lt;/ul&gt;</code></pre></details>
+</div>
+
+<div class="php" data-id="php-web/01-ex4" data-titulo="Exercício 4 · Sua primeira resposta JSON">
+  <p class="php-enunciado">Um endpoint de “status” precisa responder este JSON: <code>{"status":"ok","aula":1}</code>. Use <code>json_encode</code> com o array já começado (só complete o que falta) e escreva o resultado com <code>echo</code>. Não escreva mais nada além do JSON.</p>
+  <textarea class="php-codigo"><?php
+header('Content-Type: application/json; charset=utf-8');
+$resposta = ['status' => 'ok'];
+// acrescente 'aula' => 1 dentro dos colchetes acima
+// e depois: echo json_encode($resposta);
+</textarea>
+  <script type="text/x-php" class="php-testes">
+$dados = json_decode(trim($saida), true);
+confere($dados !== null, 'A saída não é um JSON válido. Ela deve conter só o resultado de json_encode.');
+confere(($dados['status'] ?? null) === 'ok', 'Falta "status": "ok".');
+confere(array_key_exists('aula', $dados), 'Falta a chave "aula".');
+confere($dados['aula'] === 1, 'A aula deve ser o número 1 (sem aspas).');
+confere(trim($saida) === '{"status":"ok","aula":1}', 'O JSON deveria ser exatamente {"status":"ok","aula":1}');
+  </script>
+  <details><summary>Dica</summary><p>Dentro dos colchetes, os pares são separados por vírgula: <code>['status' =&gt; 'ok', 'aula' =&gt; 1]</code>. O número vai sem aspas.</p></details>
+  <details><summary>Ver uma solução</summary><pre><code>&lt;?php
+header('Content-Type: application/json; charset=utf-8');
+$resposta = ['status' =&gt; 'ok', 'aula' =&gt; 1];
+echo json_encode($resposta);</code></pre></details>
+</div>
+
+<h2 id="videos">8. Vídeos e leituras</h2>
+<div class="videos-grade">
+  <a class="video-card" href="https://www.youtube.com/watch?v=qFLWokqyYb4" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/qFLWokqyYb4/hqdefault.jpg" alt="" loading="lazy"><span>Como funciona o PHP?<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=yK7bXIqLk9Q" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/yK7bXIqLk9Q/hqdefault.jpg" alt="" loading="lazy"><span>Primeiro programa em PHP<small>Curso em Vídeo · PT</small></span></a>
+  <a class="video-card" href="https://www.youtube.com/watch?v=AqDj3OSV0mM" target="_blank" rel="noopener"><img src="https://img.youtube.com/vi/AqDj3OSV0mM/hqdefault.jpg" alt="" loading="lazy"><span>PHP (A linguagem mais querida da internet?) // Dicionário do Programador<small>Código Fonte TV · PT</small></span></a>
+</div>
+<ul>
+  <li><a href="https://www.php.net/manual/pt_BR/tutorial.php" target="_blank" rel="noopener">Um simples tutorial (manual oficial do PHP, em português)</a></li>
+  <li><a href="https://www.php.net/manual/pt_BR/features.commandline.webserver.php" target="_blank" rel="noopener">Servidor web embutido do PHP (manual oficial)</a></li>
+  <li><a href="https://www.php.net/supported-versions.php" target="_blank" rel="noopener">Versões do PHP com suporte (php.net, em inglês)</a></li>
+</ul>
+
+<h2 id="quiz">9. Quiz</h2>
+<p>Placar: <span id="placar"></span></p>
+
+<div class="quiz" data-certa="2" data-porque="O PHP roda no servidor a cada requisição; o navegador só recebe o texto produzido.">
+  <div class="q">1. Onde o código PHP é executado?</div>
+  <button class="op">No navegador, junto com o JavaScript da página</button>
+  <button class="op">No banco de dados, antes de cada consulta SQL</button>
+  <button class="op">No servidor, a cada requisição que chega</button>
+  <button class="op">No computador de quem acessa, após o download</button>
+</div>
+<div class="quiz" data-certa="0" data-porque="O navegador recebe apenas o resultado (HTML ou JSON). O código PHP fica no servidor.">
+  <div class="q">2. Ao usar “ver código-fonte” numa página feita em PHP, o que aparece?</div>
+  <button class="op">Só o HTML que o PHP gerou, sem o código PHP</button>
+  <button class="op">O código PHP completo, com as tags de abertura</button>
+  <button class="op">Uma mensagem dizendo que a página é protegida</button>
+  <button class="op">O código PHP misturado com as senhas do banco</button>
+</div>
+<div class="quiz" data-certa="3" data-porque="&lt;?= x ?&gt; é a forma curta de &lt;?php echo x; ?&gt;.">
+  <div class="q">3. O que faz <code>&lt;?= $nome ?&gt;</code>?</div>
+  <button class="op">Compara se a variável $nome é igual a vazio</button>
+  <button class="op">Cria uma variável nova chamada $nome</button>
+  <button class="op">Comenta a linha para o PHP ignorar o trecho</button>
+  <button class="op">Escreve o valor de $nome, como um echo curto</button>
+</div>
+<div class="quiz" data-certa="1" data-porque="php -S liga o servidor embutido, próprio para desenvolvimento, no endereço indicado.">
+  <div class="q">4. Para que serve <code>php -S localhost:8000</code>?</div>
+  <button class="op">Mostrar a versão do PHP instalada na máquina</button>
+  <button class="op">Ligar um servidor de desenvolvimento na porta 8000</button>
+  <button class="op">Publicar o site na internet usando a porta 8000</button>
+  <button class="op">Instalar o PHP 8 no lugar do PHP 7.4 antigo</button>
+</div>
+<div class="quiz" data-certa="2" data-porque="O match chegou no PHP 8.0. Em 7.4, só existe switch.">
+  <div class="q">5. Qual destes recursos <b>não</b> existe no PHP 7.4?</div>
+  <button class="op">O comando echo para escrever textos</button>
+  <button class="op">A função json_encode para gerar JSON</button>
+  <button class="op">A expressão match para escolher valores</button>
+  <button class="op">A estrutura switch para testar casos</button>
+</div>
+
+<footer class="fim">Dúvidas? Pergunte ao Professor no chat.</footer>
+</main>
+<script src="../../_plataforma/catalogo.js"></script>
+<script src="../../_plataforma/plataforma.js"></script>
+<script src="../../_plataforma/php.js"></script>
+<script src="../../_compartilhado/quiz.js"></script>
+</body>
+</html>
