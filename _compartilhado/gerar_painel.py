@@ -1,6 +1,6 @@
-"""Gera ~/Estudos/painel.html juntando todos os topico.json.
+"""Gera painel.html na raiz do repositório juntando todos os topico.json.
 
-Uso: python3 ~/Estudos/_compartilhado/gerar_painel.py
+Uso: python3 _compartilhado/gerar_painel.py
 Rode de novo sempre que um tópico for adicionado ou alterado.
 """
 import datetime
@@ -8,7 +8,7 @@ import json
 import pathlib
 import sys
 
-RAIZ = pathlib.Path.home() / "Estudos"
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
 TEMPLATE = RAIZ / "_compartilhado" / "painel-template.html"
 SAIDA = RAIZ / "painel.html"
 

@@ -1,6 +1,6 @@
 """Gera _plataforma/catalogo.js (menu e progresso da plataforma) e o painel da trilha avançada.
 
-Uso: python3 ~/Estudos/_plataforma/gerar_catalogo.py
+Uso: python3 _plataforma/gerar_catalogo.py
 Fontes: cursos/*/curso.json (cursos para iniciantes) e os topico.json da trilha avançada.
 """
 import json
@@ -46,6 +46,7 @@ saida = RAIZ / "_plataforma" / "catalogo.js"
 saida.write_text("window.CATALOGO = " + json.dumps(catalogo, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
 print(f"{len(cursos)} cursos, {sum(len(c['aulas']) for c in cursos)} aulas -> {saida}")
 
-subprocess.run([sys.executable, str(RAIZ / "_compartilhado" / "gerar_painel.py")], check=False)
+painel = subprocess.run([sys.executable, str(RAIZ / "_compartilhado" / "gerar_painel.py")], check=False)
 for a in avisos:
     print("AVISO:", a)
+sys.exit(painel.returncode)
